@@ -1,49 +1,61 @@
 # Estudia y genera ingresos — GO.BUSINESS
 
-Landing page construida con **Astro 5 (SSG híbrido)**, **Tailwind CSS 4**, **GSAP 3 + ScrollTrigger** y carga optimizada de imágenes y video.
+Landing page construida con **Astro 5 (SSG híbrido)**, **Tailwind CSS 4**, **GSAP 3 + ScrollTrigger**, **SEO técnico oficial de Astro** y carga optimizada de imágenes y video.
 
-## Arquitectura SSG + Formulario dinámico
+## Arquitectura SSG + Formulario dinámico (bajo consumo de recursos)
 
-- **Landing 100% SSG (`src/pages/index.astro` con `export const prerender = true`):** todo el HTML, CSS en línea e imágenes responsivas (`AVIF` + `WebP`) se generan en tiempo de compilación para una carga instantánea y excelente rendimiento de LCP/CLS.
-- **Formulario dinámico SSR (`src/pages/api/postulacion.ts` con `export const prerender = false`):** único endpoint ejecutado en servidor (con `@astrojs/node` en modo `standalone`) para validar datos en servidor, evitar duplicados por `submissionId` y guardar directamente en **Google Sheets** sin exponer credenciales en el navegador.
+- **Landing 100% SSG (`src/pages/index.astro` con `export const prerender = true`):** todo el HTML, CSS en línea, `robots.txt`, `sitemap-index.xml` e imágenes responsivas (`AVIF` + `WebP`) se generan en compilación. El servidor no renderiza HTML por visita: sirve estáticos con consumo mínimo de CPU y ~40 MB de RAM.
+- **Formulario dinámico SSR (`src/pages/api/postulacion.ts` con `export const prerender = false`):** único endpoint que ejecuta lógica en Node (`@astrojs/node` standalone) al enviar el formulario. Valida datos, evita duplicados por `submissionId`, filtra bots por *honeypot* y escribe en **Google Sheets** sin usar SDK pesados (`googleapis`) ni exponer credenciales en el cliente.
+- **Healthcheck (`GET /api/health`):** endpoint liviano para monitoreo en Railway / VPS.
 
-## Comandos
+## SEO técnico (documentación oficial de Astro)
 
-Usa Node 24 y npm desde esta carpeta:
+- **`astro.config.ts`:** configura `site` desde `SITE_URL` y el plugin oficial `@astrojs/sitemap` (genera `sitemap-index.xml` y `sitemap-0.xml` excluyendo `/api/`).
+- **`src/components/BaseHead.astro`:** URL canónica absoluta (`<link rel="canonical">`), descubrimiento `<link rel="sitemap">`, meta `robots` con `max-image-preview:large`, Open Graph (`es_PE`, `og:image` 1200×630 absoluto), Twitter Cards y **JSON-LD (`@graph`: `Organization`, `WebSite`, `WebPage` y `VideoObject`)**.
+- **`src/pages/robots.txt.ts`:** genera `robots.txt` estático en compilación apuntando automáticamente al `Sitemap` del dominio configurado en `SITE_URL`.
+
+## Conexión con Google Sheets (Railway o Hostinger)
+
+Copia `.env.example` a `.env` y define `SITE_URL` con tu dominio real (ejemplo: `https://postula.gobusiness.pe`). Luego elige una opción (nunca uses el prefijo `PUBLIC_`):
+
+### Opción 1 (Recomendada — más rápida y 0 mantenimiento): Google Apps Script Web App
+1. Abre tu hoja de Google Sheets → **Extensiones → Apps Script**.
+2. Pega el contenido de [`scripts/google-apps-script.gs`](scripts/google-apps-script.gs) y guarda.
+3. En **Configuración del proyecto → Propiedades de script**, añade `WEBHOOK_SECRET` con una clave segura.
+4. Haz clic en **Implementar → Nueva implementación → Aplicación web** (*Ejecutar como: Yo*, *Quién tiene acceso: Cualquier persona*).
+5. Configura en Railway / Hostinger:
+   - `GOOGLE_SHEETS_WEBHOOK_URL` = URL `/exec` generada
+   - `GOOGLE_SHEETS_WEBHOOK_SECRET` = la misma clave de `WEBHOOK_SECRET`
+
+### Opción 2 (Empresarial): Google Sheets API v4 (Cuenta de Servicio)
+1. Crea una Service Account en Google Cloud con permisos de **Google Sheets API** y comparte la hoja como **Editor** con su correo.
+2. Configura `GOOGLE_SHEETS_ID`, `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_PRIVATE_KEY` y opcionalmente `GOOGLE_SHEETS_RANGE` (`Postulaciones!A:G`).
+3. Usa firma JWT nativa con `node:crypto` (sin librerías externas) y escribe filas en modo `RAW`.
+
+### Despliegue en Railway o Hostinger
+- **Railway (recomendado para híbrido SSG + API):**
+  - Build Command: `npm run build`
+  - Start Command: `node ./dist/server/entry.mjs`
+  - Variables: `SITE_URL`, `HOST=0.0.0.0` (Railway inyecta `PORT` automáticamente) + variables de Google Sheets.
+  - Healthcheck Path: `/api/health`.
+- **Hostinger:**
+  - En **Hostinger Node.js / VPS**: usa los mismos comandos que Railway (`npm run build` y `node ./dist/server/entry.mjs`).
+  - En **Hostinger Hosting Web Estático (sin Node.js)**: sube únicamente `dist/client/` y configura el formulario apuntando directo a un micro-endpoint/worker o Apps Script.
+
+## Comandos locales
 
 ```bash
 npm ci
 npm run dev
-```
-
-Para verificar tipos, compilar el sitio SSG + servidor de formulario y ejecutarlo:
-
-```bash
 npm run check
 npm run build
 npm run preview
-# o en producción directamente:
+# o en producción:
 node ./dist/server/entry.mjs
 ```
 
-## Conexión con Google Sheets
-
-Copia `.env.example` a `.env` y configura una de las dos opciones (nunca uses el prefijo `PUBLIC_`):
-
-1. **Google Sheets API v4 (Cuenta de Servicio, recomendado):** define `GOOGLE_SHEETS_ID`, `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_PRIVATE_KEY` y opcionalmente `GOOGLE_SHEETS_RANGE` (por defecto `Postulaciones!A:G`). Escribe filas en modo `RAW` con las columnas:
-   `Fecha ISO | ID Envío | Nombre completo | Celular | Distrito | Institución educativa | Privacidad`.
-2. **Webhook de Google Apps Script:** define `GOOGLE_SHEETS_WEBHOOK_URL` (y opcionalmente `GOOGLE_SHEETS_WEBHOOK_SECRET`).
-
-Si no hay variables configuradas, `/api/postulacion` opera en modo vista previa seguro (valida en servidor y confirma sin escribir externamente).
-
-## Utilidades de multimedia y marca
+## Utilidades de multimedia, marca y tipografía
 
 - **Logo oficial `GO.BUSINESS`:** extraído en vector SVG desde el brandbook (`src/components/BrandLogo.astro`, `public/logo-go-business.svg`, `public/favicon.svg`).
-- **Tipografías del Brandbook:** la pila de títulos (`--font-display`) prioriza **CocogooseProTrial** y la de cuerpo (`--font-sans`) prioriza **Axiforma**, respaldadas en SSG por sus equivalentes geométricos open-source autohospedados (`League Spartan Variable` y `Poppins` Latin, ambos con `a` geométrica de un piso y soporte completo de español). Si dispones de los archivos `.woff2` con licencia, colócalos en `public/fonts/CocogooseProTrial-Regular.woff2` y `public/fonts/Axiforma-Book.woff2` y Astro los precargará automáticamente al compilar.
-- **Imágenes optimizadas en SSG:** `src/assets/Maya.png` y `src/assets/presentacion-poster.webp` se compilan a `AVIF` + `WebP` responsivos con `<Picture>` (`fetchpriority="high"` solo en la imagen LCP del hero; `loading="lazy"` en vistas previas bajo el pliegue). `src/assets/campana-og.jpg` genera la vista previa Open Graph (`og:image`).
-- **Video optimizado bajo demanda:** `public/campana.webm` (VP9 + Opus) como fuente primaria y `public/campana.mp4` (H.264 + AAC `+faststart`) como respaldo. El reproductor modal difiere tanto el póster como las fuentes de video hasta que el usuario interactúa.
-- **Importación y optimización desde carpeta o ZIP:**
-  ```bash
-  npm run importar -- "ruta/a/LANDING PAGE"
-  ```
-- **Animaciones GSAP (`src/motion.ts`):** usa `gsap.defaults()`, `gsap.matchMedia()` (responsive + `prefers-reduced-motion`), timelines con etiquetas, `ScrollTrigger.batch()`, parallax `scrub` en escritorio, `gsap.quickTo()` en hover y `ScrollTrigger.refresh()` tras cargar fuentes.
+- **Tipografías del Brandbook:** `--font-display` prioriza **CocogooseProTrial** y `--font-sans` prioriza **Axiforma**, respaldadas en SSG por sus equivalentes geométricos autohospedados (`League Spartan Variable` y `Poppins` Latin). Si agregas los `.woff2` con licencia en `public/fonts/CocogooseProTrial-Regular.woff2` y `public/fonts/Axiforma-Book.woff2`, Astro los carga y precarga automáticamente.
+- **Imágenes y video optimizados:** `<Picture formats={['avif', 'webp']}>`, `public/campana.webm` (VP9 + Opus) + `public/campana.mp4` (`+faststart`) bajo demanda, e importador desde carpeta o ZIP con `npm run importar -- "ruta/a/LANDING PAGE"`.

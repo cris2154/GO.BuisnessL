@@ -10,6 +10,8 @@ import '@fontsource/poppins/latin-600.css'
 import '@fontsource/poppins/latin-700.css'
 import '../styles.css'
 import campanaOg from '../assets/campana-og.jpg'
+import posterSource from '../assets/presentacion-poster.webp'
+import BaseHead from '../components/BaseHead.astro'
 import Header from '../components/Header.astro'
 import Hero from '../components/Hero.astro'
 import Opportunity from '../components/Opportunity.astro'
@@ -38,29 +40,31 @@ const ogImage = await getImage({
   format: 'jpeg',
   quality: 82
 })
+
+const posterImage = await getImage({
+  src: posterSource,
+  width: 450,
+  height: 800,
+  format: 'webp',
+  quality: 80
+})
 ---
 <!doctype html>
 <html lang="es">
   <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="only light" />
-    <meta name="theme-color" content="#061935" />
-    <meta name="description" content="Estudia y genera ingresos en el área comercial de GO.BUSINESS. Gana experiencia en ventas con horarios flexibles sin dejar tus estudios." />
-    <meta property="og:type" content="website" />
-    <meta property="og:title" content="Estudia y genera ingresos | GO.BUSINESS" />
-    <meta property="og:description" content="Gana experiencia en ventas y desarrolla tus habilidades comerciales con horarios flexibles." />
-    <meta property="og:image" content={ogImage.src} />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:image" content={ogImage.src} />
-    <meta http-equiv="Content-Security-Policy" content="form-action 'self'; base-uri 'self'" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <BaseHead
+      title="Estudia y genera ingresos | GO.BUSINESS — Área comercial"
+      description="Gana experiencia en ventas y genera ingresos mientras estudias. Horarios flexibles, con o sin experiencia previa y comisiones por resultados en GO.BUSINESS."
+      image={ogImage.src}
+      imageAlt="Estudia y genera ingresos en el área comercial de GO.BUSINESS"
+      imageWidth={1200}
+      imageHeight={630}
+      videoUrl="/campana.mp4"
+      videoPoster={posterImage.src}
+    />
     {hasCocogoose && <link rel="preload" href="/fonts/CocogooseProTrial-Regular.woff2" as="font" type="font/woff2" crossorigin />}
     {hasAxiforma && <link rel="preload" href="/fonts/Axiforma-Book.woff2" as="font" type="font/woff2" crossorigin />}
     {customFontFaceCss && <style is:inline set:html={customFontFaceCss} />}
-    <title>Estudia y genera ingresos | GO.BUSINESS</title>
   </head>
   <body>
     <a class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-4" href="#postular">Ir al formulario</a>

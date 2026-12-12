@@ -148,7 +148,7 @@ export async function appendPostulacionToSheet(
     return { mode: 'sheets-api', submissionId }
   }
 
-  // 2. Google Apps Script Web App webhook fallback
+  // 2. Google Apps Script Web App webhook fallback (zero-dependency, low RAM)
   if (webhookUrl) {
     const res = await fetch(webhookUrl, {
       method: 'POST',
@@ -157,6 +157,7 @@ export async function appendPostulacionToSheet(
         ...(webhookSecret ? { 'X-Webhook-Secret': webhookSecret } : {})
       },
       body: JSON.stringify({
+        ...(webhookSecret ? { secret: webhookSecret } : {}),
         fechaIso,
         submissionId,
         nombreCompleto: datos.nombreCompleto,
@@ -170,6 +171,11 @@ export async function appendPostulacionToSheet(
 
     if (!res.ok) {
       throw new Error(`El webhook de Google Sheets respondió con estado ${res.status}.`)
+    }
+
+    const body = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null
+    if (body && body.ok === false) {
+      throw new Error(`El webhook rechazó la escritura: ${body.error || 'error desconocido'}.`)
     }
 
     processedSubmissions.set(submissionId, now)

@@ -1,0 +1,131 @@
+---
+export interface Props {
+  title: string
+  description: string
+  image: string
+  imageAlt: string
+  imageWidth?: number
+  imageHeight?: number
+  videoUrl?: string
+  videoPoster?: string
+  canonicalPath?: string
+  noindex?: boolean
+}
+
+const {
+  title,
+  description,
+  image,
+  imageAlt,
+  imageWidth = 1200,
+  imageHeight = 630,
+  videoUrl = '/campana.mp4',
+  videoPoster = '/presentacion.webp',
+  canonicalPath = Astro.url.pathname,
+  noindex = false
+} = Astro.props
+
+const siteOrigin = Astro.site ?? new URL('https://gobusiness.pe')
+const canonicalURL = new URL(canonicalPath, siteOrigin).href
+const socialImageURL = new URL(image, siteOrigin).href
+const logoURL = new URL('/logo-go-business.svg', siteOrigin).href
+const videoContentURL = new URL(videoUrl, siteOrigin).href
+const videoThumbnailURL = new URL(videoPoster, siteOrigin).href
+const robotsContent = noindex
+  ? 'noindex,nofollow'
+  : 'index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1'
+
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Organization',
+      '@id': `${siteOrigin.origin}/#organization`,
+      name: 'GO.BUSINESS',
+      url: siteOrigin.origin,
+      logo: {
+        '@type': 'ImageObject',
+        url: logoURL
+      }
+    },
+    {
+      '@type': 'WebSite',
+      '@id': `${siteOrigin.origin}/#website`,
+      url: siteOrigin.origin,
+      name: 'GO.BUSINESS — Área comercial',
+      inLanguage: 'es',
+      publisher: { '@id': `${siteOrigin.origin}/#organization` }
+    },
+    {
+      '@type': 'WebPage',
+      '@id': `${canonicalURL}#webpage`,
+      url: canonicalURL,
+      name: title,
+      description,
+      inLanguage: 'es',
+      isPartOf: { '@id': `${siteOrigin.origin}/#website` },
+      about: { '@id': `${siteOrigin.origin}/#organization` },
+      primaryImageOfPage: {
+        '@type': 'ImageObject',
+        url: socialImageURL,
+        width: imageWidth,
+        height: imageHeight
+      }
+    },
+    {
+      '@type': 'VideoObject',
+      '@id': `${canonicalURL}#video-presentacion`,
+      name: 'Presentación de la oportunidad comercial — GO.BUSINESS',
+      description: 'Video corto de 27 segundos sobre cómo estudiar y generar ingresos ganando experiencia en el área comercial de GO.BUSINESS.',
+      thumbnailUrl: [videoThumbnailURL, socialImageURL],
+      contentUrl: videoContentURL,
+      duration: 'PT27S',
+      inLanguage: 'es',
+      uploadDate: '2026-12-10T00:00:00-05:00',
+      publisher: { '@id': `${siteOrigin.origin}/#organization` }
+    }
+  ]
+}
+---
+<!-- Global Metadata -->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="only light" />
+<meta name="theme-color" content="#061935" />
+<meta name="generator" content={Astro.generator} />
+<meta name="robots" content={robotsContent} />
+<meta http-equiv="Content-Security-Policy" content="form-action 'self'; base-uri 'self'" />
+
+<!-- Icons & Sitemap Discovery -->
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="sitemap" href="/sitemap-index.xml" />
+<link rel="canonical" href={canonicalURL} />
+
+<!-- Primary SEO Meta Tags -->
+<title>{title}</title>
+<meta name="title" content={title} />
+<meta name="description" content={description} />
+<meta name="author" content="GO.BUSINESS" />
+
+<!-- Open Graph / Facebook / WhatsApp -->
+<meta property="og:type" content="website" />
+<meta property="og:locale" content="es_PE" />
+<meta property="og:site_name" content="GO.BUSINESS" />
+<meta property="og:url" content={canonicalURL} />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:image" content={socialImageURL} />
+<meta property="og:image:width" content={String(imageWidth)} />
+<meta property="og:image:height" content={String(imageHeight)} />
+<meta property="og:image:alt" content={imageAlt} />
+
+<!-- Twitter / X -->
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:url" content={canonicalURL} />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={socialImageURL} />
+<meta name="twitter:image:alt" content={imageAlt} />
+
+<!-- Structured Data (JSON-LD) -->
+<script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
