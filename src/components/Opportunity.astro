@@ -3,8 +3,8 @@ import { Picture } from 'astro:assets'
 import { CalendarClock, Play, UsersRound } from 'lucide-astro'
 import posterSource from '../assets/presentacion-poster.webp'
 ---
-<section id="oportunidad" data-opportunity aria-labelledby="titulo-oportunidad" class="hero-section bg-white py-24 text-ink md:py-28">
-  <div class="wrap grid items-center gap-10 md:grid-cols-[.95fr_1.05fr] md:gap-12 lg:gap-16">
+<section id="oportunidad" data-opportunity aria-labelledby="titulo-oportunidad" class="section bg-white text-ink">
+  <div class="wrap grid items-center gap-8 md:grid-cols-[.95fr_1.05fr] lg:gap-16">
     <div data-opp-left>
       <p class="kicker text-deep">La oportunidad</p>
       <h2 id="titulo-oportunidad" class="mt-4 max-w-[18ch]">Tus primeros pasos en el <span class="text-deep">área comercial</span></h2>
@@ -13,17 +13,16 @@ import posterSource from '../assets/presentacion-poster.webp'
       <a
         href="/campana.mp4"
         data-video-link
-        data-opp-video
         aria-haspopup="dialog"
-        class="group mt-8 flex max-w-md items-center gap-4 rounded-2xl border border-[#c9dce8] bg-mist/80 p-3.5 pr-5 shadow-[0_8px_24px_rgba(6,25,53,0.05)] transition-colors hover:border-deep/45 hover:bg-mist"
+        class="group mt-6 flex max-w-md items-center gap-3 rounded-2xl border border-[#c9dce8] bg-mist/80 p-3.5 shadow-[0_8px_24px_rgba(6,25,53,0.05)] transition-colors hover:border-deep/45 hover:bg-mist sm:mt-8 sm:gap-4 sm:pr-5"
       >
         <span class="relative block h-22 w-15 shrink-0 overflow-hidden rounded-xl bg-ink shadow-sm">
           <Picture
             src={posterSource}
-            alt="Vista previa del video de presentación de GO.BUSINESS"
-            formats={['avif', 'webp']}
+            alt=""
+            formats={['avif']}
             fallbackFormat="webp"
-            widths={[120, 240]}
+            widths={[60, 120, 180]}
             sizes="60px"
             quality={78}
             loading="lazy"
@@ -38,13 +37,13 @@ import posterSource from '../assets/presentacion-poster.webp'
           </span>
         </span>
         <span class="min-w-0">
-          <span class="block text-xs font-bold tracking-[0.12em] text-deep uppercase">Video de presentación · 0:27</span>
-          <span class="mt-0.5 block font-bold text-ink transition-colors group-hover:text-deep">¿Llegaste desde nuestra publicidad? Conoce cómo funciona</span>
+          <span class="block text-xs font-bold tracking-[0.12em] text-deep uppercase">Video · 0:27</span>
+          <span class="mt-1 block font-bold leading-snug text-ink transition-colors group-hover:text-deep">Conoce cómo funciona la oportunidad</span>
         </span>
       </a>
     </div>
-    <div data-opp-card class="rounded-3xl bg-ink px-6 text-white shadow-[0_20px_50px_rgba(6,25,53,0.16)] sm:px-9">
-      <div data-opp-row class="flex items-start gap-5 border-b border-[#38516f] py-8 sm:py-9">
+    <div data-opp-card class="rounded-3xl bg-ink px-5 text-white shadow-[0_20px_50px_rgba(6,25,53,0.16)] lg:px-9">
+      <div data-opp-row class="flex flex-col items-start gap-3 border-b border-[#38516f] py-6 min-[25rem]:flex-row lg:gap-5 lg:py-9">
         <span data-opp-icon class="mt-0.5 grid size-12 shrink-0 place-items-center rounded-2xl bg-white/8 text-aqua">
           <UsersRound aria-hidden="true" size={26} />
         </span>
@@ -53,7 +52,7 @@ import posterSource from '../assets/presentacion-poster.webp'
           <p class="mt-2.5 text-[#dce8f6] lg:text-lg">Aprende a identificar qué necesita cada persona, presentar una propuesta y resolver sus dudas.</p>
         </div>
       </div>
-      <div data-opp-row class="flex items-start gap-5 py-8 sm:py-9">
+      <div data-opp-row class="flex flex-col items-start gap-3 py-6 min-[25rem]:flex-row lg:gap-5 lg:py-9">
         <span data-opp-icon class="mt-0.5 grid size-12 shrink-0 place-items-center rounded-2xl bg-white/8 text-aqua">
           <CalendarClock aria-hidden="true" size={26} />
         </span>

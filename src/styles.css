@@ -13,12 +13,16 @@
   html {
     color-scheme: only light;
     background-color: #fff;
-    scroll-padding-top: 5.5rem;
+    --header-offset: 5.75rem;
+    scroll-padding-top: var(--header-offset);
   }
   @media (prefers-reduced-motion: no-preference) {
     html { scroll-behavior: smooth; }
   }
-  body { @apply bg-white text-ink font-sans leading-relaxed antialiased; }
+  body {
+    @apply bg-white text-ink font-sans leading-relaxed antialiased;
+    overflow-wrap: anywhere;
+  }
   input {
     @apply bg-white text-ink;
     font: inherit;
@@ -27,7 +31,7 @@
   body:has(dialog[open]) { overflow: hidden; }
   h1, h2, h3, legend { font-family: var(--font-display); }
   h2 { @apply text-balance font-extrabold tracking-[-.035em] leading-[1.06]; font-size: clamp(2.1rem, 3.6vw, 3.25rem); }
-  :focus-visible { outline: 3px solid #149be8; outline-offset: 4px; }
+  :focus-visible { outline: 3px solid #0985c9; outline-offset: 4px; }
   a, button { -webkit-tap-highlight-color: transparent; }
   button { cursor: pointer; }
   ::selection { @apply bg-aqua text-ink; }
@@ -41,12 +45,16 @@
 
 @layer components {
   .wrap { @apply mx-auto w-[89%] max-w-[1200px]; }
-  .hero-section {
-    min-height: 100vh;
-    min-height: 100dvh;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
+  .section {
+    padding-block: clamp(3.5rem, 8vw, 7.5rem);
+  }
+  /* Al navegar a una sección, su propio espacio superior deja sitio a la barra. */
+  .section[id] {
+    padding-block-start: clamp(6rem, 9vw, 7.5rem);
+    scroll-margin-top: calc(-1 * var(--header-offset));
+    @media (width >= 48rem) {
+      padding-block-start: clamp(7rem, 9vw, 7.5rem);
+    }
   }
   .kicker { @apply inline-flex items-center gap-3 uppercase tracking-[.14em] text-sm font-bold; }
   .kicker::before { content: ''; width: 2.25rem; height: 2px; background: currentColor; }
@@ -56,7 +64,24 @@
   }
   .btn-shine {
     transform: translateX(-160%) skewX(-18deg);
-    will-change: transform;
+  }
+  .cta:not(:disabled):active { scale: .96; }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    [data-logo-arrow], [data-video-thumb], [data-play-circle],
+    [data-icon], [data-opp-icon] {
+      transition-property: translate, scale, rotate, color, background-color, border-color;
+      transition-duration: 240ms;
+      transition-timing-function: ease-out;
+    }
+    [data-brand-link]:hover [data-logo-arrow] { translate: 2px -2px; }
+    [data-video-link]:hover [data-video-thumb] { scale: 1.07; }
+    [data-video-link]:hover [data-play-circle] { scale: 1.12; }
+    [data-opp-row]:hover [data-opp-icon] { rotate: 5deg; scale: 1.1; }
+    [data-benefit] {
+      transition-property: border-color, box-shadow, translate;
+    }
+    [data-benefit]:hover { translate: 0 -6px; }
+    [data-benefit]:hover [data-icon] { rotate: -6deg; scale: 1.1; }
   }
   .visually-hidden:where(:not(:focus-within, :active)) {
     position: absolute !important;

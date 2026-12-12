@@ -4,6 +4,8 @@ export const prerender = true
 import { existsSync } from 'node:fs'
 import { getImage } from 'astro:assets'
 import '@fontsource-variable/league-spartan/index.css'
+import leagueSpartan from '@fontsource-variable/league-spartan/files/league-spartan-latin-wght-normal.woff2?url'
+import poppins from '@fontsource/poppins/files/poppins-latin-400-normal.woff2?url'
 import '@fontsource/poppins/latin-400.css'
 import '@fontsource/poppins/latin-500.css'
 import '@fontsource/poppins/latin-600.css'
@@ -50,11 +52,11 @@ const posterImage = await getImage({
 })
 ---
 <!doctype html>
-<html lang="es">
+<html lang="es-PE">
   <head>
     <BaseHead
-      title="Estudia y genera ingresos | GO.BUSINESS — Área comercial"
-      description="Gana experiencia en ventas y genera ingresos mientras estudias. Horarios flexibles, con o sin experiencia previa y comisiones por resultados en GO.BUSINESS."
+      title="Ventas para estudiantes con horarios flexibles | GO.BUSINESS"
+      description="¿Estudias en una universidad o instituto? Postula al área comercial de GO.BUSINESS y gana experiencia en ventas con horarios flexibles y comisiones por resultados."
       image={ogImage.src}
       imageAlt="Estudia y genera ingresos en el área comercial de GO.BUSINESS"
       imageWidth={1200}
@@ -62,21 +64,23 @@ const posterImage = await getImage({
       videoUrl="/campana.mp4"
       videoPoster={posterImage.src}
     />
-    {hasCocogoose && <link rel="preload" href="/fonts/CocogooseProTrial-Regular.woff2" as="font" type="font/woff2" crossorigin />}
-    {hasAxiforma && <link rel="preload" href="/fonts/Axiforma-Book.woff2" as="font" type="font/woff2" crossorigin />}
+    <link rel="preload" href={hasCocogoose ? '/fonts/CocogooseProTrial-Regular.woff2' : leagueSpartan} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={hasAxiforma ? '/fonts/Axiforma-Book.woff2' : poppins} as="font" type="font/woff2" crossorigin />
     {customFontFaceCss && <style is:inline set:html={customFontFaceCss} />}
   </head>
   <body>
     <a class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-4" href="#postular">Ir al formulario</a>
-    <Header />
-    <main>
-      <Hero />
-      <Opportunity />
-      <Benefits />
-      <ApplicationForm />
-      <FinalCTA />
-    </main>
-    <Footer />
+    <landing-page class="block">
+      <Header />
+      <main>
+        <Hero />
+        <Opportunity />
+        <Benefits />
+        <ApplicationForm />
+        <FinalCTA />
+      </main>
+      <Footer />
+    </landing-page>
     <script>
       import '../motion'
     </script>

@@ -2,40 +2,33 @@ import { defineConfig } from 'astro/config'
 import node from '@astrojs/node'
 import sitemap from '@astrojs/sitemap'
 import tailwindcss from '@tailwindcss/vite'
+import { loadEnv } from 'vite'
 
-const siteUrl = process.env.SITE_URL?.trim() || 'https://gobusiness.pe'
-const allowedDomains: Array<{ protocol?: 'http' | 'https'; hostname: string; port?: string }> = [
-  { protocol: 'http', hostname: 'localhost' },
-  { protocol: 'http', hostname: '127.0.0.1' }
-]
-
-try {
-  const parsed = new URL(siteUrl)
-  allowedDomains.push({
-    protocol: parsed.protocol === 'http:' ? 'http' : 'https',
-    hostname: parsed.hostname,
-    ...(parsed.port ? { port: parsed.port } : {})
-  })
-} catch {
-  // Ignora SITE_URL inválida para no bloquear la compilación
+const { SITE_URL } = loadEnv(process.env.NODE_ENV ?? 'development', process.cwd(), 'SITE_URL')
+const site = new URL(SITE_URL?.trim() || 'https://gobusiness.pe')
+if (!['http:', 'https:'].includes(site.protocol)) {
+  throw new Error('SITE_URL debe ser una URL pública con protocolo http o https.')
 }
 
 export default defineConfig({
-  site: siteUrl,
+  site: site.origin,
   output: 'static',
   adapter: node({ mode: 'standalone' }),
   integrations: [
-    sitemap({
-      filter: (page) => !page.includes('/api/'),
-      changefreq: 'weekly',
-      priority: 1.0,
-      lastmod: new Date()
-    })
+    sitemap({ filter: (page) => !new URL(page).pathname.startsWith('/api/') })
   ],
   compressHTML: true,
   security: {
     checkOrigin: true,
-    allowedDomains
+    allowedDomains: [
+      { protocol: 'http', hostname: 'localhost' },
+      { protocol: 'http', hostname: '127.0.0.1' },
+      {
+        protocol: site.protocol === 'http:' ? 'http' : 'https',
+        hostname: site.hostname,
+        ...(site.port ? { port: site.port } : {})
+      }
+    ]
   },
   build: {
     inlineStylesheets: 'always'

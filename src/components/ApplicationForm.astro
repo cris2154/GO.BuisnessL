@@ -32,7 +32,7 @@ const campos: {
   },
   {
     id: 'celular',
-    label: 'Número de celular / WhatsApp',
+    label: 'Celular o WhatsApp',
     icon: Smartphone,
     type: 'tel',
     autocomplete: 'tel',
@@ -41,7 +41,7 @@ const campos: {
     placeholder: '+51 999 999 999',
     maxlength: 20,
     required: true,
-    pattern: '^\\+?[\\d\\s()\\-]{7,20}$',
+    pattern: '^\\+?[\\d\\s\\(\\)\\-]{7,20}$',
     defaultError: 'Ingresa un número válido de 7 a 15 dígitos (ej. +51 999 999 999).'
   },
   {
@@ -63,15 +63,15 @@ const campos: {
     type: 'text',
     autocomplete: 'organization',
     enterkeyhint: 'done',
-    placeholder: 'Universidad o instituto (opcional)',
+    placeholder: 'Ej. Instituto Central',
     maxlength: 120,
     required: false,
     defaultError: ''
   }
 ]
 ---
-<section id="postular" data-form-section tabindex="-1" class="hero-section bg-white py-24 text-ink md:py-28" aria-labelledby="titulo-formulario">
-  <div class="wrap grid items-center gap-6 md:grid-cols-[.9fr_1.1fr] md:gap-14 lg:gap-24">
+<section id="postular" data-form-section tabindex="-1" class="section bg-white text-ink" aria-labelledby="titulo-formulario">
+  <div class="wrap grid items-center gap-6 md:grid-cols-[.9fr_minmax(0,1.1fr)] md:gap-8 lg:gap-16 xl:gap-24">
     <div data-form-intro>
       <p class="kicker hidden text-deep md:inline-flex">Postulación</p>
       <h2 id="titulo-formulario" class="md:mt-4"><span class="md:hidden">Postulación</span><span class="hidden md:inline">Da el siguiente paso</span></h2>
@@ -91,10 +91,9 @@ const campos: {
       action="/api/postulacion"
       method="POST"
       aria-labelledby="titulo-formulario"
-      class="rounded-3xl border border-[#c9dce8] bg-white p-5 shadow-[0_14px_48px_#0a28580b] sm:p-9"
-      novalidate
+      class="min-w-0 rounded-3xl border border-[#c9dce8] bg-white p-4 shadow-[0_14px_48px_#0a28580b] min-[24rem]:p-5 lg:p-9"
     >
-      <fieldset class="grid gap-4">
+      <fieldset class="grid min-w-0 grid-cols-1 gap-4">
         <legend class="mb-2 text-2xl font-bold tracking-tight">Completa tus datos</legend>
         <p class="-mt-2 mb-2 text-sm text-copy">Te tomará menos de un minuto.</p>
 
@@ -129,7 +128,7 @@ const campos: {
                 placeholder={placeholder}
                 aria-invalid="false"
                 data-error={defaultError ? `${id}-error` : undefined}
-                class="field-input block min-h-12 w-full rounded-xl border border-slate-500 py-3 pr-3 pl-12 transition-colors hover:border-slate-400 focus:border-deep focus:ring-3 focus:ring-teal-100 focus:outline-none"
+                class="field-input block min-h-12 w-full min-w-0 rounded-xl border border-slate-500 py-3 pr-3 pl-12 transition-colors placeholder:text-slate-600 hover:border-deep focus:border-deep focus:ring-3 focus:ring-teal-100"
               />
             </div>
             <p id={`${id}-error`} class="mt-1 text-sm text-red-700 empty:hidden"></p>
@@ -190,6 +189,7 @@ const campos: {
   import { validar, type Postulacion } from '../postulacion'
 
   const form = document.querySelector<HTMLFormElement>('#postulacion-form')!
+  form.noValidate = true
   const submitBtn = form.querySelector<HTMLButtonElement>('#submit-postulacion')!
   const submissionInput = form.querySelector<HTMLInputElement>('#submissionId')!
   const statusOk = form.querySelector<HTMLElement>('#form-status-ok')!

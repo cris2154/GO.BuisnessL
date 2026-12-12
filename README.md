@@ -10,9 +10,15 @@ Landing page construida con **Astro 5 (SSG híbrido)**, **Tailwind CSS 4**, **GS
 
 ## SEO técnico (documentación oficial de Astro)
 
-- **`astro.config.ts`:** configura `site` desde `SITE_URL` y el plugin oficial `@astrojs/sitemap` (genera `sitemap-index.xml` y `sitemap-0.xml` excluyendo `/api/`).
+- **`astro.config.ts`** lee `SITE_URL` al compilar. La variable del entorno de despliegue tiene prioridad sobre `.env`. Si falta, se usa `https://gobusiness.pe`. Configura el dominio con protocolo y sin subrutas. Tras cambiarlo vuelve a compilar la landing. El plugin oficial `@astrojs/sitemap` genera `sitemap-index.xml` y `sitemap-0.xml` sin incluir `/api/` ni asignar la fecha de compilación al contenido.
 - **`src/components/BaseHead.astro`:** URL canónica absoluta (`<link rel="canonical">`), descubrimiento `<link rel="sitemap">`, meta `robots` con `max-image-preview:large`, Open Graph (`es_PE`, `og:image` 1200×630 absoluto), Twitter Cards y **JSON-LD (`@graph`: `Organization`, `WebSite`, `WebPage` y `VideoObject`)**.
 - **`src/pages/robots.txt.ts`:** genera `robots.txt` estático en compilación apuntando automáticamente al `Sitemap` del dominio configurado en `SITE_URL`.
+
+## Navegación y movimiento
+
+La barra conserva el botón **Postular** al abrir el menú móvil. Al desplazarte, el fondo oscuro y el subrayado señalan la sección actual. Con movimiento reducido se mantienen estas señales y se omiten las animaciones de entrada, el paralaje y la barra de progreso.
+
+El componente web `<landing-page>` de `src/motion.ts` inicializa ScrollTrigger en el navegador. `gsap.matchMedia()` limita los selectores a la landing y revierte los efectos al desmontarla. Los cambios de altura del formulario y la carga de fuentes actualizan las posiciones de desplazamiento.
 
 ## Conexión con Google Sheets (Railway o Hostinger)
 
@@ -60,4 +66,4 @@ node ./dist/server/entry.mjs
 
 - **Logo oficial `GO.BUSINESS`:** extraído en vector SVG desde el brandbook (`src/components/BrandLogo.astro`, `public/logo-go-business.svg`, `public/favicon.svg`).
 - **Tipografías del Brandbook:** `--font-display` prioriza **CocogooseProTrial** y `--font-sans` prioriza **Axiforma**, respaldadas en SSG por sus equivalentes geométricos autohospedados (`League Spartan Variable` y `Poppins` Latin). Si agregas los `.woff2` con licencia en `public/fonts/CocogooseProTrial-Regular.woff2` y `public/fonts/Axiforma-Book.woff2`, Astro los carga y precarga automáticamente.
-- **Imágenes y video optimizados:** `<Picture formats={['avif', 'webp']}>`, `public/campana.webm` (VP9 + Opus) + `public/campana.mp4` (`+faststart`) bajo demanda, e importador desde carpeta o ZIP con `npm run importar -- "ruta/a/LANDING PAGE"`.
+- **Imágenes y video optimizados** con `<Picture formats={['avif']} fallbackFormat="webp">`, `priority` para la imagen de portada y carga diferida para la miniatura. Los archivos `public/campana.webm` y `public/campana.mp4` se cargan bajo demanda. Para importar desde una carpeta o ZIP usa `npm run importar -- "ruta/a/LANDING PAGE"`.

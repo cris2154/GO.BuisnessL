@@ -2,21 +2,21 @@
 import { Play } from 'lucide-astro'
 import BrandLogo from './BrandLogo.astro'
 ---
-<section data-closing class="closing hero-section relative isolate overflow-hidden bg-ink py-24 text-white md:py-28">
+<section data-closing class="closing section relative isolate overflow-hidden bg-ink text-white" aria-labelledby="titulo-cierre">
   <div class="closing-rings pointer-events-none absolute inset-0 -z-10" data-closing-rings aria-hidden="true"></div>
   <div class="wrap flex flex-col items-center text-center">
     <div data-closing-item class="mb-7 inline-flex items-center gap-3 rounded-full border border-white/15 bg-white/5 px-5 py-2.5 backdrop-blur-sm">
       <BrandLogo variant="horizontal" class="h-6 w-auto" decorative />
     </div>
     <p data-closing-item class="kicker justify-center text-aqua">Tu momento</p>
-    <h2 data-closing-heading class="closing-title mt-5 max-w-[18ch] font-extrabold">
+    <h2 id="titulo-cierre" data-closing-heading class="closing-title mt-5 max-w-[18ch] font-extrabold">
       Tu próxima oportunidad <span class="text-aqua">puede comenzar aquí</span>
     </h2>
     <p data-closing-item class="mt-6 max-w-[46ch] text-balance text-lg text-[#d0dfee] md:text-xl">
       Desarrolla habilidades comerciales reales, genera ingresos propios y organiza tus horarios según tus clases.
     </p>
-    <div data-closing-cta class="mt-10 flex flex-wrap items-center justify-center gap-5">
-      <a href="#postular" data-magnetic class="cta shrink-0">
+    <div data-closing-cta class="mt-7 flex flex-col items-stretch justify-center gap-4 sm:mt-10 sm:flex-row sm:items-center sm:gap-5">
+      <a href="#postular" data-magnetic class="cta">
         <span data-btn-shine aria-hidden="true" class="btn-shine pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/45 to-transparent"></span>
         <span class="relative z-10">Postula ahora</span>
       </a>
@@ -48,6 +48,5 @@ import BrandLogo from './BrandLogo.astro'
   .closing-rings {
     background: repeating-radial-gradient(circle at 50% 115%, transparent 0 54px, #50e2e524 55px, transparent 56px 84px);
     mask-image: radial-gradient(ellipse at 50% 70%, black 25%, transparent 82%);
-    will-change: transform;
   }
 </style>
