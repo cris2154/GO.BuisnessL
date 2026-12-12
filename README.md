@@ -16,6 +16,8 @@ Landing page construida con **Astro 5 (SSG híbrido)**, **Tailwind CSS 4**, **GS
 
 ## Conexión con Google Sheets (Railway o Hostinger)
 
+> Consulta la guía paso a paso completa en [`GUIA-DESPLIEGUE-SHEETS-SEO.md`](GUIA-DESPLIEGUE-SHEETS-SEO.md).
+
 Copia `.env.example` a `.env` y define `SITE_URL` con tu dominio real (ejemplo: `https://postula.gobusiness.pe`). Luego elige una opción (nunca uses el prefijo `PUBLIC_`):
 
 ### Opción 1 (Recomendada — más rápida y 0 mantenimiento): Google Apps Script Web App
