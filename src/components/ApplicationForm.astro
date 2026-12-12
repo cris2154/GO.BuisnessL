@@ -1,0 +1,404 @@
+---
+import { ShieldCheck, CircleCheck, AlertCircle, UserRound, MapPin, Smartphone, School } from 'lucide-astro'
+import type { Postulacion } from '../postulacion'
+
+type TextFieldKey = Exclude<keyof Postulacion, 'aceptaPrivacidad'>
+
+const campos: {
+  id: TextFieldKey
+  label: string
+  icon: typeof UserRound
+  type: 'text' | 'tel'
+  autocomplete: string
+  inputmode?: 'text' | 'tel'
+  enterkeyhint: 'next' | 'done'
+  placeholder: string
+  maxlength: number
+  required: boolean
+  pattern?: string
+  defaultError: string
+}[] = [
+  {
+    id: 'nombreCompleto',
+    label: 'Nombre completo',
+    icon: UserRound,
+    type: 'text',
+    autocomplete: 'name',
+    enterkeyhint: 'next',
+    placeholder: 'Ej. Lucía Paredes',
+    maxlength: 120,
+    required: true,
+    defaultError: 'Escribe tu nombre completo (mínimo 2 caracteres).'
+  },
+  {
+    id: 'celular',
+    label: 'Número de celular / WhatsApp',
+    icon: Smartphone,
+    type: 'tel',
+    autocomplete: 'tel',
+    inputmode: 'tel',
+    enterkeyhint: 'next',
+    placeholder: '+51 999 999 999',
+    maxlength: 20,
+    required: true,
+    pattern: '^\\+?[\\d\\s()\\-]{7,20}$',
+    defaultError: 'Ingresa un número válido de 7 a 15 dígitos (ej. +51 999 999 999).'
+  },
+  {
+    id: 'distrito',
+    label: 'Distrito de residencia',
+    icon: MapPin,
+    type: 'text',
+    autocomplete: 'address-level2',
+    enterkeyhint: 'next',
+    placeholder: 'Ej. Surco',
+    maxlength: 80,
+    required: true,
+    defaultError: 'Escribe tu distrito de residencia.'
+  },
+  {
+    id: 'institucionEducativa',
+    label: 'Institución educativa',
+    icon: School,
+    type: 'text',
+    autocomplete: 'organization',
+    enterkeyhint: 'done',
+    placeholder: 'Universidad o instituto (opcional)',
+    maxlength: 120,
+    required: false,
+    defaultError: ''
+  }
+]
+---
+<section id="postular" data-form-section tabindex="-1" class="hero-section bg-white py-24 text-ink md:py-28" aria-labelledby="titulo-formulario">
+  <div class="wrap grid items-center gap-6 md:grid-cols-[.9fr_1.1fr] md:gap-14 lg:gap-24">
+    <div data-form-intro>
+      <p class="kicker hidden text-deep md:inline-flex">Postulación</p>
+      <h2 id="titulo-formulario" class="md:mt-4"><span class="md:hidden">Postulación</span><span class="hidden md:inline">Da el siguiente paso</span></h2>
+      <p class="mt-3 max-w-md text-copy md:mt-5 md:text-lg">Déjanos tus datos y el equipo de selección de GO.BUSINESS te contactará por teléfono o WhatsApp.</p>
+      <div class="mt-4 flex max-w-md gap-3 md:mt-7 md:border-t md:border-slate-300 md:pt-6">
+        <ShieldCheck class="shrink-0 text-deep" size={25} aria-hidden="true" />
+        <div>
+          <p class="font-bold">Registro directo y seguro</p>
+          <p class="mt-1 text-copy">Tus datos se validan en el servidor y se utilizan únicamente para contactarte sobre esta convocatoria.</p>
+        </div>
+      </div>
+    </div>
+
+    <form
+      id="postulacion-form"
+      data-form-card
+      action="/api/postulacion"
+      method="POST"
+      aria-labelledby="titulo-formulario"
+      class="rounded-3xl border border-[#c9dce8] bg-white p-5 shadow-[0_14px_48px_#0a28580b] sm:p-9"
+      novalidate
+    >
+      <fieldset class="grid gap-4">
+        <legend class="mb-2 text-2xl font-bold tracking-tight">Completa tus datos</legend>
+        <p class="-mt-2 mb-2 text-sm text-copy">Te tomará menos de un minuto.</p>
+
+        <input type="hidden" name="submissionId" id="submissionId" value="" />
+
+        <div class="visually-hidden" aria-hidden="true">
+          <label for="website">Sitio web</label>
+          <input id="website" name="website" type="text" tabindex="-1" autocomplete="off" />
+        </div>
+
+        {campos.map(({ id, label, icon: Icon, type, autocomplete, inputmode, enterkeyhint, placeholder, maxlength, required, pattern, defaultError }) => (
+          <div>
+            <label for={id} class="block font-semibold">
+              {label}
+              {required
+                ? <span class="text-deep" aria-hidden="true"> *</span>
+                : <span class="text-sm font-normal text-copy"> (opcional)</span>}
+            </label>
+            <div class="relative mt-1.5">
+              <Icon aria-hidden="true" size={20} class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-slate-500" />
+              <input
+                id={id}
+                name={id}
+                type={type}
+                required={required}
+                minlength={required && type === 'text' ? 2 : undefined}
+                maxlength={maxlength}
+                pattern={pattern}
+                autocomplete={autocomplete}
+                inputmode={inputmode}
+                enterkeyhint={enterkeyhint}
+                placeholder={placeholder}
+                aria-invalid="false"
+                data-error={defaultError ? `${id}-error` : undefined}
+                class="field-input block min-h-12 w-full rounded-xl border border-slate-500 py-3 pr-3 pl-12 transition-colors hover:border-slate-400 focus:border-deep focus:ring-3 focus:ring-teal-100 focus:outline-none"
+              />
+            </div>
+            <p id={`${id}-error`} class="mt-1 text-sm text-red-700 empty:hidden"></p>
+          </div>
+        ))}
+
+        <div class="pt-1">
+          <div class="flex items-start gap-3">
+            <input
+              id="aceptaPrivacidad"
+              name="aceptaPrivacidad"
+              type="checkbox"
+              value="true"
+              required
+              aria-invalid="false"
+              data-error="aceptaPrivacidad-error"
+              class="mt-1 size-5 shrink-0 cursor-pointer rounded border-slate-500 accent-deep"
+            />
+            <label for="aceptaPrivacidad" class="cursor-pointer text-sm leading-snug text-copy">
+              Acepto que <strong class="font-semibold text-ink">GO.BUSINESS</strong> me contacte por teléfono o WhatsApp y autorizo el uso de mis datos para esta convocatoria.
+            </label>
+          </div>
+          <p id="aceptaPrivacidad-error" class="mt-1 text-sm text-red-700 empty:hidden"></p>
+        </div>
+
+        <button
+          id="submit-postulacion"
+          data-magnetic
+          class="cta mt-2 w-full bg-ink text-white hover:bg-deep focus-visible:bg-deep"
+          type="submit"
+        >
+          <span data-btn-shine aria-hidden="true" class="btn-shine pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/25 to-transparent"></span>
+          <span class="relative z-10" data-submit-label>Enviar mis datos</span>
+        </button>
+      </fieldset>
+
+      <div
+        id="form-status-ok"
+        role="status"
+        class="mt-5 hidden items-start gap-2.5 rounded-xl bg-teal-50 p-4 text-sm font-medium text-deep"
+      >
+        <CircleCheck class="mt-0.5 shrink-0" size={20} aria-hidden="true" />
+        <span></span>
+      </div>
+
+      <div
+        id="form-status-err"
+        role="alert"
+        class="mt-5 hidden items-start gap-2.5 rounded-xl bg-red-50 p-4 text-sm font-medium text-red-800"
+      >
+        <AlertCircle class="mt-0.5 shrink-0" size={20} aria-hidden="true" />
+        <span></span>
+      </div>
+    </form>
+  </div>
+</section>
+<script>
+  import { validar, type Postulacion } from '../postulacion'
+
+  const form = document.querySelector<HTMLFormElement>('#postulacion-form')!
+  const submitBtn = form.querySelector<HTMLButtonElement>('#submit-postulacion')!
+  const submissionInput = form.querySelector<HTMLInputElement>('#submissionId')!
+  const statusOk = form.querySelector<HTMLElement>('#form-status-ok')!
+  const statusOkText = statusOk.querySelector('span')!
+  const statusErr = form.querySelector<HTMLElement>('#form-status-err')!
+  const statusErrText = statusErr.querySelector('span')!
+
+  const makeId = () =>
+    typeof crypto !== 'undefined' && 'randomUUID' in crypto
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+
+  submissionInput.value = makeId()
+
+  // Single polite live region for blur/change error announcements
+  const announcer = document.createElement('div')
+  announcer.setAttribute('aria-live', 'polite')
+  announcer.className = 'visually-hidden'
+  document.body.append(announcer)
+  let announceTimer: number | undefined
+  let announcedField: Element | null = null
+
+  function linkError(el: HTMLInputElement, shown: boolean) {
+    const errorId = el.dataset.error
+    if (!errorId) return
+    const ids = (el.getAttribute('aria-describedby') || '')
+      .split(/\s+/)
+      .filter((id) => id && id !== errorId)
+    if (shown) ids.push(errorId)
+    if (ids.length) el.setAttribute('aria-describedby', ids.join(' '))
+    else el.removeAttribute('aria-describedby')
+  }
+
+  function showFieldError(el: HTMLInputElement, mensaje: string, announce = false) {
+    const errorEl = document.getElementById(`${el.id}-error`)
+    if (errorEl) errorEl.textContent = mensaje ? `Error: ${mensaje}` : ''
+    el.setAttribute('aria-invalid', mensaje ? 'true' : 'false')
+    el.classList.toggle('user-invalid-fallback', Boolean(mensaje))
+    el.classList.toggle('user-valid-fallback', !mensaje && Boolean(el.value || el.checked))
+    linkError(el, Boolean(mensaje))
+
+    if (mensaje && announce) {
+      const labelText = el.labels?.[0]?.textContent?.replace(/\s+/g, ' ').trim() || el.id
+      window.clearTimeout(announceTimer)
+      announcer.textContent = ''
+      announcedField = el
+      announceTimer = window.setTimeout(() => {
+        announcer.textContent = `${labelText}: ${mensaje}`
+      }, 500)
+    } else if (!mensaje && announcedField === el) {
+      window.clearTimeout(announceTimer)
+      announcer.textContent = ''
+    }
+  }
+
+  function clearFeedback() {
+    statusOk.classList.add('hidden')
+    statusOk.classList.remove('flex')
+    statusOkText.textContent = ''
+    statusErr.classList.add('hidden')
+    statusErr.classList.remove('flex')
+    statusErrText.textContent = ''
+  }
+
+  function readFormValues(): Postulacion {
+    const get = (id: string) => document.getElementById(id) as HTMLInputElement
+    return {
+      nombreCompleto: get('nombreCompleto').value,
+      celular: get('celular').value,
+      distrito: get('distrito').value,
+      institucionEducativa: get('institucionEducativa').value,
+      aceptaPrivacidad: get('aceptaPrivacidad').checked
+    }
+  }
+
+  const dirty = new WeakSet<HTMLInputElement>()
+
+  // Validate only after user finishes interacting (blur / change), clear errors on input
+  form.addEventListener('input', event => {
+    const target = event.target
+    if (!(target instanceof HTMLInputElement)) return
+    dirty.add(target)
+    if (target.getAttribute('aria-invalid') === 'true') {
+      const errores = validar(readFormValues())
+      const msg = errores[target.id as keyof Postulacion] || ''
+      showFieldError(target, msg, false)
+    }
+    clearFeedback()
+  })
+
+  form.addEventListener(
+    'blur',
+    event => {
+      const target = event.target
+      if (!(target instanceof HTMLInputElement) || target.type === 'hidden' || target.name === 'website') return
+      if (!dirty.has(target)) return
+      const errores = validar(readFormValues())
+      const msg = errores[target.id as keyof Postulacion] || ''
+      showFieldError(target, msg, true)
+    },
+    true
+  )
+
+  form.addEventListener('change', event => {
+    const target = event.target
+    if (!(target instanceof HTMLInputElement) || target.type !== 'checkbox') return
+    dirty.add(target)
+    const errores = validar(readFormValues())
+    const msg = errores[target.id as keyof Postulacion] || ''
+    showFieldError(target, msg, true)
+    clearFeedback()
+  })
+
+  // Handle query fallback when JS was off on a previous POST redirect
+  const params = new URLSearchParams(window.location.search)
+  const postStatus = params.get('postulacion')
+  if (postStatus === 'ok' || postStatus === 'demo') {
+    statusOk.classList.remove('hidden')
+    statusOk.classList.add('flex')
+    statusOkText.textContent =
+      postStatus === 'demo'
+        ? 'Postulación validada en servidor (modo vista previa).'
+        : '¡Gracias! Recibimos tu postulación correctamente.'
+  } else if (postStatus === 'error' || postStatus === 'server-error') {
+    statusErr.classList.remove('hidden')
+    statusErr.classList.add('flex')
+    statusErrText.textContent = 'No pudimos completar el envío. Verifica tus datos e intenta nuevamente.'
+  }
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault()
+    clearFeedback()
+
+    const datos = readFormValues()
+    const errores = validar(datos)
+
+    form.querySelectorAll<HTMLInputElement>('input[name]:not([type="hidden"]):not([name="website"])').forEach(input => {
+      const msg = errores[input.id as keyof Postulacion] || ''
+      showFieldError(input, msg, false)
+    })
+
+    const firstInvalid = form.querySelector<HTMLInputElement>('[aria-invalid="true"]')
+    if (firstInvalid) {
+      firstInvalid.focus()
+      return
+    }
+
+    const submitLabelEl = submitBtn.querySelector<HTMLElement>('[data-submit-label]') || submitBtn
+    const originalLabel = submitLabelEl.textContent || 'Enviar mis datos'
+    submitBtn.disabled = true
+    submitBtn.setAttribute('aria-busy', 'true')
+    submitLabelEl.textContent = 'Enviando...'
+
+    try {
+      const response = await fetch(form.action, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json'
+        },
+        body: JSON.stringify({
+          ...datos,
+          submissionId: submissionInput.value,
+          website: (document.getElementById('website') as HTMLInputElement).value
+        })
+      })
+
+      const result = (await response.json().catch(() => ({}))) as {
+        ok?: boolean
+        message?: string
+        errores?: Partial<Record<keyof Postulacion, string>>
+      }
+
+      if (!response.ok || !result.ok) {
+        if (result.errores) {
+          for (const [id, msg] of Object.entries(result.errores)) {
+            const el = document.getElementById(id)
+            if (el instanceof HTMLInputElement && msg) showFieldError(el, msg, false)
+          }
+          form.querySelector<HTMLInputElement>('[aria-invalid="true"]')?.focus()
+        }
+        statusErr.classList.remove('hidden')
+        statusErr.classList.add('flex')
+        statusErrText.textContent = result.message || 'No pudimos registrar tu postulación. Intenta nuevamente.'
+        return
+      }
+
+      form.reset()
+      form.querySelectorAll<HTMLInputElement>('input[name]:not([type="hidden"])').forEach(input => {
+        input.setAttribute('aria-invalid', 'false')
+        input.classList.remove('user-invalid-fallback', 'user-valid-fallback')
+        linkError(input, false)
+        const errorEl = document.getElementById(`${input.id}-error`)
+        if (errorEl) errorEl.textContent = ''
+      })
+      submissionInput.value = makeId()
+
+      statusOk.classList.remove('hidden')
+      statusOk.classList.add('flex')
+      statusOkText.textContent = result.message || '¡Gracias! Recibimos tu postulación correctamente.'
+      statusOk.scrollIntoView({ block: 'nearest' })
+    } catch {
+      statusErr.classList.remove('hidden')
+      statusErr.classList.add('flex')
+      statusErrText.textContent = 'Sin conexión con el servidor. Verifica tu internet e intenta nuevamente.'
+    } finally {
+      submitBtn.disabled = false
+      submitBtn.removeAttribute('aria-busy')
+      submitLabelEl.textContent = originalLabel
+    }
+  })
+</script>

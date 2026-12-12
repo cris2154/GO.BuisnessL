@@ -1,0 +1,80 @@
+---
+export const prerender = true
+
+import { existsSync } from 'node:fs'
+import { getImage } from 'astro:assets'
+import '@fontsource-variable/league-spartan/index.css'
+import '@fontsource/poppins/latin-400.css'
+import '@fontsource/poppins/latin-500.css'
+import '@fontsource/poppins/latin-600.css'
+import '@fontsource/poppins/latin-700.css'
+import '../styles.css'
+import campanaOg from '../assets/campana-og.jpg'
+import Header from '../components/Header.astro'
+import Hero from '../components/Hero.astro'
+import Opportunity from '../components/Opportunity.astro'
+import Benefits from '../components/Benefits.astro'
+import ApplicationForm from '../components/ApplicationForm.astro'
+import FinalCTA from '../components/FinalCTA.astro'
+import Footer from '../components/Footer.astro'
+
+const hasCocogoose = existsSync('public/fonts/CocogooseProTrial-Regular.woff2')
+const hasAxiforma = existsSync('public/fonts/Axiforma-Book.woff2')
+const customFontFaceCss = [
+  hasCocogoose
+    ? `@font-face{font-family:'CocogooseProTrial';src:url('/fonts/CocogooseProTrial-Regular.woff2') format('woff2');font-weight:400 800;font-style:normal;font-display:swap;}`
+    : '',
+  hasAxiforma
+    ? `@font-face{font-family:'Axiforma';src:url('/fonts/Axiforma-Book.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap;}`
+    : ''
+]
+  .filter(Boolean)
+  .join('')
+
+const ogImage = await getImage({
+  src: campanaOg,
+  width: 1200,
+  height: 630,
+  format: 'jpeg',
+  quality: 82
+})
+---
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="only light" />
+    <meta name="theme-color" content="#061935" />
+    <meta name="description" content="Estudia y genera ingresos en el área comercial de GO.BUSINESS. Gana experiencia en ventas con horarios flexibles sin dejar tus estudios." />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Estudia y genera ingresos | GO.BUSINESS" />
+    <meta property="og:description" content="Gana experiencia en ventas y desarrolla tus habilidades comerciales con horarios flexibles." />
+    <meta property="og:image" content={ogImage.src} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={ogImage.src} />
+    <meta http-equiv="Content-Security-Policy" content="form-action 'self'; base-uri 'self'" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    {hasCocogoose && <link rel="preload" href="/fonts/CocogooseProTrial-Regular.woff2" as="font" type="font/woff2" crossorigin />}
+    {hasAxiforma && <link rel="preload" href="/fonts/Axiforma-Book.woff2" as="font" type="font/woff2" crossorigin />}
+    {customFontFaceCss && <style is:inline set:html={customFontFaceCss} />}
+    <title>Estudia y genera ingresos | GO.BUSINESS</title>
+  </head>
+  <body>
+    <a class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-4" href="#postular">Ir al formulario</a>
+    <Header />
+    <main>
+      <Hero />
+      <Opportunity />
+      <Benefits />
+      <ApplicationForm />
+      <FinalCTA />
+    </main>
+    <Footer />
+    <script>
+      import '../motion'
+    </script>
+  </body>
+</html>

@@ -1,0 +1,142 @@
+---
+import { Menu, X } from 'lucide-astro'
+import BrandLogo from './BrandLogo.astro'
+---
+<header data-site-header class="pointer-events-none fixed inset-x-0 top-0 z-40 text-white">
+  <div class="wrap pointer-events-none">
+    <div data-nav-shell class="nav-shell pointer-events-auto relative mx-auto flex h-20 items-center justify-between px-1 md:px-2">
+      <!-- Floating glass container layer morphed in via GSAP ScrollTrigger -->
+      <div
+        data-nav-backdrop
+        aria-hidden="true"
+        class="nav-backdrop pointer-events-none absolute -inset-x-3 inset-y-1.5 overflow-hidden rounded-full border border-aqua/25 bg-ink/88 opacity-0 shadow-[0_18px_46px_rgba(3,17,39,0.48)] backdrop-blur-xl sm:-inset-x-5"
+      >
+        <div class="absolute inset-x-6 bottom-0 h-[2.5px] overflow-hidden rounded-full bg-white/10">
+          <div data-scroll-progress class="h-full w-full origin-left scale-x-0 bg-gradient-to-r from-aqua via-[#69f6f0] to-[#149be8]"></div>
+        </div>
+      </div>
+
+      <!-- Transparent top-of-hero hairline (fades out as container materializes) -->
+      <div data-nav-divider aria-hidden="true" class="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-white/15"></div>
+
+      <a
+        href="#inicio"
+        data-nav-item
+        data-brand-link
+        aria-label="GO.BUSINESS — Inicio"
+        class="relative z-10 inline-flex items-center gap-3 focus-visible:rounded-md"
+      >
+        <BrandLogo variant="horizontal" class="h-7 w-auto sm:h-8" decorative />
+        <span class="hidden rounded-full border border-white/20 bg-white/5 px-3 py-1 text-[11px] font-semibold tracking-[0.14em] text-aqua uppercase transition-colors hover:border-aqua/50 sm:inline-flex">
+          Área comercial
+        </span>
+      </a>
+
+      <button
+        id="menu"
+        type="button"
+        aria-label="Menú de navegación"
+        aria-expanded="false"
+        aria-controls="secciones"
+        class="group relative z-10 hidden size-11 place-items-center rounded-full border border-white/30 bg-ink/30 backdrop-blur-sm transition-colors hover:border-aqua hover:text-aqua md:hidden"
+      >
+        <Menu aria-hidden="true" class="group-aria-expanded:hidden" />
+        <X aria-hidden="true" class="hidden group-aria-expanded:block" />
+      </button>
+
+      <nav id="secciones" aria-label="Principal" class="relative z-10 hidden items-center gap-8 font-medium md:flex">
+        <a href="#oportunidad" data-nav-item data-nav-link class="nav-link relative inline-flex items-center py-2 text-white/90 transition-colors hover:text-aqua">
+          <span>La oportunidad</span>
+          <span data-nav-underline aria-hidden="true" class="nav-underline pointer-events-none absolute right-0 bottom-0.5 left-0 h-[2px] origin-left scale-x-0 rounded-full bg-aqua"></span>
+        </a>
+        <a href="#beneficios" data-nav-item data-nav-link class="nav-link relative inline-flex items-center py-2 text-white/90 transition-colors hover:text-aqua">
+          <span>Beneficios</span>
+          <span data-nav-underline aria-hidden="true" class="nav-underline pointer-events-none absolute right-0 bottom-0.5 left-0 h-[2px] origin-left scale-x-0 rounded-full bg-aqua"></span>
+        </a>
+        <a
+          href="#postular"
+          data-nav-item
+          data-nav-cta
+          data-magnetic
+          class="nav-cta relative inline-flex items-center justify-center overflow-hidden rounded-full border border-aqua/90 bg-aqua/10 px-6 py-2.5 font-bold text-aqua transition-colors hover:bg-aqua hover:text-ink focus-visible:bg-aqua focus-visible:text-ink"
+        >
+          <span data-btn-shine aria-hidden="true" class="btn-shine pointer-events-none absolute inset-y-0 left-0 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/40 to-transparent"></span>
+          <span class="relative z-10">Postular</span>
+        </a>
+      </nav>
+    </div>
+  </div>
+</header>
+<style>
+  .nav-shell {
+    will-change: transform;
+  }
+  .nav-backdrop {
+    will-change: transform, opacity;
+  }
+  .nav-link[aria-current="location"] {
+    color: var(--color-aqua);
+  }
+  .btn-shine {
+    transform: translateX(-160%) skewX(-18deg);
+  }
+  /* Reduced-motion / fallback scrolled state */
+  @media (prefers-reduced-motion: reduce) {
+    header.is-scrolled .nav-shell {
+      transform: translateY(10px);
+    }
+    header.is-scrolled .nav-backdrop {
+      opacity: 1;
+    }
+    header.is-scrolled [data-nav-divider] {
+      opacity: 0;
+    }
+    .nav-link[aria-current="location"] .nav-underline {
+      transform: scaleX(1);
+    }
+  }
+  @media (width < 48rem) {
+    nav.open {
+      position: absolute;
+      display: grid;
+      inset: calc(100% + 0.65rem) -0.5rem auto;
+      border-radius: 1.5rem;
+      border: 1px solid rgb(50 231 228 / 0.22);
+      background: rgb(6 25 53 / 0.95);
+      backdrop-filter: blur(18px);
+      padding: 1rem 1.25rem 1.25rem;
+      gap: 0.4rem;
+      box-shadow: 0 24px 48px rgb(3 17 39 / 0.55);
+    }
+    nav.open a {
+      justify-content: center;
+      padding-block: 0.8rem;
+      text-align: center;
+    }
+  }
+</style>
+<script>
+  const trigger = document.querySelector<HTMLButtonElement>('#menu')!
+  const nav = document.querySelector<HTMLElement>('#secciones')!
+  trigger.classList.replace('hidden', 'grid')
+  function toggle(open: boolean) {
+    trigger.setAttribute('aria-expanded', String(open))
+    nav.classList.toggle('open', open)
+  }
+  trigger.addEventListener('click', () => toggle(!nav.classList.contains('open')))
+  nav.querySelectorAll('a').forEach(link => {
+    link.addEventListener('click', () => toggle(false))
+  })
+  document.addEventListener('click', event => {
+    if (!trigger.contains(event.target as Node) && !nav.contains(event.target as Node)) toggle(false)
+  })
+  document.addEventListener('focusin', event => {
+    if (!trigger.closest('header')!.contains(event.target as Node)) toggle(false)
+  })
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && nav.classList.contains('open')) {
+      toggle(false)
+      trigger.focus()
+    }
+  })
+</script>

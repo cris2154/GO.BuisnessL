@@ -1,0 +1,138 @@
+@import "tailwindcss";
+@theme {
+  --color-ink: #061935;
+  --color-aqua: #32e7e4;
+  --color-deep: #006f79;
+  --color-copy: #344863;
+  --color-mist: #f0f7fb;
+  --font-display: 'CocogooseProTrial', 'Cocogoose Pro', 'League Spartan Variable', sans-serif;
+  --font-sans: 'Axiforma', 'Poppins', sans-serif;
+}
+
+@layer base {
+  html {
+    color-scheme: only light;
+    background-color: #fff;
+    scroll-padding-top: 5.5rem;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+  }
+  body { @apply bg-white text-ink font-sans leading-relaxed antialiased; }
+  input {
+    @apply bg-white text-ink;
+    font: inherit;
+    font-size: max(1rem, 1em);
+  }
+  body:has(dialog[open]) { overflow: hidden; }
+  h1, h2, h3, legend { font-family: var(--font-display); }
+  h2 { @apply text-balance font-extrabold tracking-[-.035em] leading-[1.06]; font-size: clamp(2.1rem, 3.6vw, 3.25rem); }
+  :focus-visible { outline: 3px solid #149be8; outline-offset: 4px; }
+  a, button { -webkit-tap-highlight-color: transparent; }
+  button { cursor: pointer; }
+  ::selection { @apply bg-aqua text-ink; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  .wrap { @apply mx-auto w-[89%] max-w-[1200px]; }
+  .hero-section {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .kicker { @apply inline-flex items-center gap-3 uppercase tracking-[.14em] text-sm font-bold; }
+  .kicker::before { content: ''; width: 2.25rem; height: 2px; background: currentColor; }
+  .cta {
+    font-family: var(--font-display);
+    @apply relative inline-flex min-h-14 items-center justify-center overflow-hidden rounded-full bg-aqua px-8 py-3.5 text-base font-extrabold tracking-[-0.01em] text-ink transition-colors hover:bg-[#80f8ef] focus-visible:bg-[#80f8ef] disabled:opacity-60 lg:text-lg;
+  }
+  .btn-shine {
+    transform: translateX(-160%) skewX(-18deg);
+    will-change: transform;
+  }
+  .visually-hidden:where(:not(:focus-within, :active)) {
+    position: absolute !important;
+    clip-path: inset(50%) !important;
+    overflow: hidden !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    white-space: nowrap !important;
+  }
+}
+
+/* Validation feedback after interaction (:user-invalid / :user-valid + fallback) */
+.field-input:is(:user-invalid, .user-invalid-fallback, [aria-invalid="true"]) {
+  border-color: #b91c1c;
+  background-color: #fef2f2;
+}
+.field-input:is(:user-valid, .user-valid-fallback):not([aria-invalid="true"]) {
+  border-color: #0f766e;
+}
+
+/* Top-layer dialog entry & exit transitions (@starting-style + allow-discrete + fallback) */
+dialog#presentacion {
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 0.28s;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transition-behavior: allow-discrete;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog#presentacion {
+    transform: translateY(12px) scale(0.96);
+  }
+}
+
+dialog#presentacion::backdrop {
+  background-color: rgb(0 15 38 / 0);
+  backdrop-filter: blur(0px);
+  transition-property: background-color, backdrop-filter, display, overlay;
+  transition-duration: 0.28s;
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
+}
+
+:is(dialog#presentacion[open]):where(:not([data-closing])) {
+  opacity: 1;
+
+  @starting-style {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transform: translateY(0) scale(1);
+
+    @starting-style {
+      transform: translateY(12px) scale(0.96);
+    }
+  }
+
+  &::backdrop {
+    background-color: rgb(0 15 38 / 0.86);
+    backdrop-filter: blur(4px);
+
+    @starting-style {
+      background-color: rgb(0 15 38 / 0);
+      backdrop-filter: blur(0px);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog#presentacion,
+  dialog#presentacion::backdrop {
+    transition-duration: 0.1s !important;
+  }
+}

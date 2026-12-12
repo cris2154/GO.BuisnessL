@@ -1,0 +1,168 @@
+---
+import { Picture } from 'astro:assets'
+import { BriefcaseBusiness, ChevronDown, TrendingUp } from 'lucide-astro'
+import photo from '../assets/Maya.png'
+import VideoPresentation from './VideoPresentation.astro'
+---
+<section id="inicio" data-hero aria-labelledby="titulo" class="hero hero-section relative isolate overflow-hidden bg-ink pt-24 pb-14 text-white sm:pt-28 sm:pb-16 lg:py-24">
+  <div class="wrap relative grid items-center gap-14 lg:grid-cols-[54%_46%] lg:gap-8">
+    <div class="relative z-10 text-center lg:text-left">
+      <p data-intro class="kicker justify-center text-aqua lg:justify-start">Para estudiantes</p>
+      <h1 id="titulo" data-intro class="mt-5 font-extrabold">
+        Estudia y <br/><span class="text-aqua">genera ingresos</span>
+      </h1>
+      <p data-intro class="mx-auto mt-6 max-w-[43ch] text-balance text-lg leading-relaxed text-[#d0dfee] lg:mx-0 lg:text-xl">
+        Gana experiencia en ventas y desarrolla tus habilidades sin dejar tus estudios.
+      </p>
+      <div data-intro class="actions mt-8 flex flex-wrap items-center justify-center gap-x-7 gap-y-4 lg:justify-start">
+        <a class="cta" data-magnetic href="#postular">
+          <span data-btn-shine aria-hidden="true" class="btn-shine pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/45 to-transparent"></span>
+          <span class="relative z-10">Quiero postular</span>
+        </a>
+        <VideoPresentation />
+      </div>
+      <ul data-intro class="mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm font-medium text-[#b9cfe4] lg:justify-start">
+        <li class="inline-flex items-center gap-2">
+          <span class="size-1.5 rounded-full bg-aqua" aria-hidden="true"></span>
+          Horarios flexibles
+        </li>
+        <li class="inline-flex items-center gap-2">
+          <span class="size-1.5 rounded-full bg-aqua" aria-hidden="true"></span>
+          Con o sin experiencia previa
+        </li>
+        <li class="inline-flex items-center gap-2">
+          <span class="size-1.5 rounded-full bg-aqua" aria-hidden="true"></span>
+          Comisiones por resultados
+        </li>
+      </ul>
+    </div>
+    <div class="art" data-hero-art aria-hidden="true">
+      <div class="orb" data-hero-orb></div>
+      <div class="orbit" data-hero-orbit></div>
+      <div class="dots" data-hero-dots></div>
+      <div class="student-clip">
+        <Picture
+          src={photo}
+          alt=""
+          formats={['avif', 'webp']}
+          fallbackFormat="webp"
+          widths={[320, 480, 640, 800, 960]}
+          sizes="(min-width: 1280px) 460px, (min-width: 1024px) 36vw, (min-width: 504px) 360px, 78vw"
+          quality={72}
+          loading="eager"
+          decoding="sync"
+          fetchpriority="high"
+          class="student"
+          pictureAttributes={{ class: 'student-frame' }}
+        />
+      </div>
+      <div class="symbol case" data-hero-symbol><BriefcaseBusiness strokeWidth={1.9} /></div>
+      <div class="symbol chart" data-hero-symbol><TrendingUp strokeWidth={2.3} /></div>
+    </div>
+  </div>
+  <a
+    href="#oportunidad"
+    data-scroll-hint
+    aria-label="Desplazar hacia La oportunidad"
+    class="pointer-events-auto absolute bottom-6 left-1/2 z-20 hidden -translate-x-1/2 items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs font-semibold tracking-[0.12em] text-white/75 uppercase backdrop-blur-sm transition-colors hover:border-aqua/60 hover:text-aqua lg:inline-flex"
+  >
+    <span>Explorar</span>
+    <ChevronDown size={14} aria-hidden="true" data-scroll-hint-arrow />
+  </a>
+</section>
+<style>
+  .hero {
+    background-image:
+      radial-gradient(ellipse at 72% 54%, #09496a 0, transparent 52%),
+      radial-gradient(ellipse at 20% 85%, rgb(50 231 228 / 0.06) 0, transparent 48%);
+  }
+  h1 {
+    font-size: clamp(2.45rem, 10.5vw, 5.5rem);
+    line-height: 1.02;
+    letter-spacing: -.042em;
+  }
+  .art {
+    position: relative;
+    margin: 0 auto;
+    width: min(88%, 24rem);
+    aspect-ratio: 1;
+    align-self: center;
+  }
+  .orb, .orbit {
+    position: absolute;
+    border-radius: 50%;
+    aspect-ratio: 1;
+    will-change: transform;
+  }
+  .orb {
+    width: 88%;
+    left: 6%;
+    bottom: 2%;
+    background: linear-gradient(145deg, #42f6ed 3%, #03c7d6 44%, #007bba 89%);
+    box-shadow:
+      inset -10px 7px 42px #00376d20,
+      0 24px 64px rgb(3 199 214 / 0.18);
+  }
+  .orbit {
+    width: 98%;
+    left: 1%;
+    bottom: -3%;
+    border: 1px solid #73eeff68;
+  }
+  .student-clip {
+    position: absolute;
+    left: 6%;
+    width: 88%;
+    top: -22%;
+    bottom: 2%;
+    border-radius: 0 0 9999px 9999px;
+    overflow: hidden;
+  }
+  .art :global(.student-frame) {
+    position: absolute;
+    display: block;
+    width: 96%;
+    left: 2%;
+    bottom: -4%;
+  }
+  .art :global(.student) {
+    display: block;
+    width: 100%;
+    height: auto;
+    transform: scaleX(-1);
+  }
+  .symbol {
+    display: grid;
+    place-items: center;
+    width: 14.5%;
+    aspect-ratio: 1;
+    border-radius: 27%;
+    position: absolute;
+    box-shadow: 0 14px 36px #00152b45;
+    will-change: transform;
+  }
+  .symbol :global(svg) { width: 54%; height: 54%; }
+  .chart { background: #f3ffff; color: #087f92; right: -1%; top: 18%; rotate: 12deg; }
+  .case { background: #10365e; color: #73fcfa; border: 1px solid #6bc8e2ab; left: -1%; bottom: 14%; rotate: -12deg; }
+  .dots {
+    position: absolute;
+    width: 24%;
+    height: 22%;
+    top: 4%;
+    left: 3%;
+    background: radial-gradient(circle, #8ef5f699 1.4px, transparent 1.7px) 0 0 / 16px 16px;
+    will-change: transform;
+  }
+  @media (width >= 64rem) {
+    h1 { font-size: min(6.2vw, 5.45rem); }
+    .art { width: min(100%, 31.5rem); }
+  }
+  @media (width < 25rem) {
+    .actions { gap: 1rem; }
+    .actions .cta { padding-inline: 1.2rem; }
+  }
+  @media (width < 22rem) {
+    .actions .cta { width: 100%; }
+    .actions { gap: .6rem; margin-top: 1.3rem; }
+  }
+</style>

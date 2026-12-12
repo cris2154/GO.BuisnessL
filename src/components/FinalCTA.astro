@@ -1,0 +1,53 @@
+---
+import { Play } from 'lucide-astro'
+import BrandLogo from './BrandLogo.astro'
+---
+<section data-closing class="closing hero-section relative isolate overflow-hidden bg-ink py-24 text-white md:py-28">
+  <div class="closing-rings pointer-events-none absolute inset-0 -z-10" data-closing-rings aria-hidden="true"></div>
+  <div class="wrap flex flex-col items-center text-center">
+    <div data-closing-item class="mb-7 inline-flex items-center gap-3 rounded-full border border-white/15 bg-white/5 px-5 py-2.5 backdrop-blur-sm">
+      <BrandLogo variant="horizontal" class="h-6 w-auto" decorative />
+    </div>
+    <p data-closing-item class="kicker justify-center text-aqua">Tu momento</p>
+    <h2 data-closing-heading class="closing-title mt-5 max-w-[18ch] font-extrabold">
+      Tu próxima oportunidad <span class="text-aqua">puede comenzar aquí</span>
+    </h2>
+    <p data-closing-item class="mt-6 max-w-[46ch] text-balance text-lg text-[#d0dfee] md:text-xl">
+      Desarrolla habilidades comerciales reales, genera ingresos propios y organiza tus horarios según tus clases.
+    </p>
+    <div data-closing-cta class="mt-10 flex flex-wrap items-center justify-center gap-5">
+      <a href="#postular" data-magnetic class="cta shrink-0">
+        <span data-btn-shine aria-hidden="true" class="btn-shine pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/45 to-transparent"></span>
+        <span class="relative z-10">Postula ahora</span>
+      </a>
+      <a
+        href="/campana.mp4"
+        data-video-link
+        aria-haspopup="dialog"
+        class="group inline-flex min-h-14 items-center gap-3 rounded-full border border-white/25 bg-white/5 px-6 py-3 font-bold text-white transition-colors hover:border-aqua hover:text-aqua"
+      >
+        <span data-play-circle class="grid size-8 place-items-center rounded-full bg-aqua text-ink">
+          <Play size={14} fill="currentColor" class="ml-0.5" aria-hidden="true" />
+        </span>
+        <span>Ver video · 0:27</span>
+      </a>
+    </div>
+  </div>
+</section>
+<style>
+  .closing {
+    background-image:
+      radial-gradient(ellipse at 50% 110%, #09496a 0%, transparent 62%),
+      radial-gradient(ellipse at 85% 20%, rgb(50 231 228 / 0.08) 0%, transparent 45%);
+  }
+  .closing-title {
+    font-size: clamp(2.5rem, 5.2vw, 4.6rem);
+    line-height: 1.04;
+    letter-spacing: -0.038em;
+  }
+  .closing-rings {
+    background: repeating-radial-gradient(circle at 50% 115%, transparent 0 54px, #50e2e524 55px, transparent 56px 84px);
+    mask-image: radial-gradient(ellipse at 50% 70%, black 25%, transparent 82%);
+    will-change: transform;
+  }
+</style>
