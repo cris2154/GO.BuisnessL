@@ -12,6 +12,9 @@ interface TokenCache {
   expiresAt: number
 }
 
+// Astro carga el .env local en desarrollo. En producción, Node recibe las variables del hosting.
+const env = import.meta.env.DEV ? import.meta.env : process.env
+
 const processedSubmissions = new Map<string, number>()
 const DEDUPE_TTL_MS = 15 * 60 * 1000
 const MAX_DEDUPE_ENTRIES = 500
@@ -102,41 +105,63 @@ export async function appendPostulacionToSheet(
   }
 
   const fechaIso = new Date(now).toISOString()
-  const sheetId = process.env.GOOGLE_SHEETS_ID?.trim()
-  const clientEmail = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL?.trim()
-  const privateKey = process.env.GOOGLE_PRIVATE_KEY?.trim()
-  const range = process.env.GOOGLE_SHEETS_RANGE?.trim() || 'Postulaciones!A:G'
-  const webhookUrl = process.env.GOOGLE_SHEETS_WEBHOOK_URL?.trim()
-  const webhookSecret = process.env.GOOGLE_SHEETS_WEBHOOK_SECRET?.trim()
+  const sheetId = env.GOOGLE_SHEETS_ID?.trim()
+  const clientEmail = env.GOOGLE_SERVICE_ACCOUNT_EMAIL?.trim()
+  const privateKey = env.GOOGLE_PRIVATE_KEY?.trim()
+  const range = env.GOOGLE_SHEETS_RANGE?.trim() || 'Postulaciones!A:I'
+  const webhookUrl = env.GOOGLE_SHEETS_WEBHOOK_URL?.trim()
+  const webhookSecret = env.GOOGLE_SHEETS_WEBHOOK_SECRET?.trim()
 
-  // 1. Direct Google Sheets API v4 (Service Account, RAW text values)
+  // 1. API directa. Comprueba el esquema antes de ordenar una hoja existente.
   if (sheetId && clientEmail && privateKey) {
     const token = await getGoogleAccessToken(clientEmail, privateKey)
-    const endpoint =
-      `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(sheetId)}` +
-      `/values/${encodeURIComponent(range)}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`
-
-    const row = [
-      fechaIso,
-      submissionId,
-      datos.nombreCompleto,
-      datos.celular,
-      datos.distrito,
-      datos.institucionEducativa || '',
-      datos.aceptaPrivacidad ? 'Sí' : 'No'
-    ]
-
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json'
+    const endpoint = 'https://sheets.googleapis.com/v4/spreadsheets/' + encodeURIComponent(sheetId)
+    const headers = { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }
+    const tab = range.split('!')[0]
+    const query = new URLSearchParams({
+      ranges: tab + '!A1:I1',
+      fields: 'sheets(properties(sheetId),data(rowData(values(formattedValue))))'
+    })
+    const meta = await fetch(endpoint + '?' + query, { headers, signal: AbortSignal.timeout(10000) })
+    if (!meta.ok) throw new Error('No se pudo leer la pestaña de postulaciones.')
+    const sheet = (await meta.json()).sheets?.[0]
+    const titles = sheet?.data?.[0]?.rowData?.[0]?.values
+    const expected = ['ID Envío', 'Fecha', 'Hora', 'Nombre completo', 'Celular', 'Distrito', 'Institución educativa', 'Privacidad', 'Edad']
+    if (!expected.every((name, i) => titles?.[i]?.formattedValue === name)) {
+      throw new Error('Actualiza los encabezados de la hoja antes de registrar postulaciones.')
+    }
+    const tabId = sheet.properties.sheetId
+    const local = new Intl.DateTimeFormat('sv-SE', {
+      timeZone: 'America/Lima', dateStyle: 'short', timeStyle: 'medium', hourCycle: 'h23'
+    }).format(now)
+    const ms = Date.parse(local.replace(' ', 'T') + 'Z') + now % 1000
+    const textCell = (stringValue: string) => ({ userEnteredValue: { stringValue } })
+    const values = [
+      textCell(submissionId),
+      {
+        userEnteredValue: { numberValue: Math.floor(ms / 86400000) + 25569 },
+        userEnteredFormat: { numberFormat: { type: 'DATE', pattern: 'dd/MM/yyyy' } }
       },
-      body: JSON.stringify({
-        majorDimension: 'ROWS',
-        values: [row]
-      }),
-      signal: AbortSignal.timeout(12_000)
+      {
+        userEnteredValue: { numberValue: (ms % 86400000) / 86400000 },
+        userEnteredFormat: { numberFormat: { type: 'TIME', pattern: 'HH:mm:ss' } }
+      },
+      textCell(datos.nombreCompleto),
+      textCell(datos.celular),
+      textCell(datos.distrito),
+      textCell(datos.institucionEducativa || ''),
+      textCell(datos.aceptaPrivacidad ? 'Sí' : 'No'),
+      { userEnteredValue: { numberValue: Number(datos.edad) } }
+    ]
+    const requests = [
+      { appendCells: { sheetId: tabId, rows: [{ values }], fields: 'userEnteredValue,userEnteredFormat.numberFormat' } },
+      { sortRange: {
+        range: { sheetId: tabId, startRowIndex: 1 },
+        sortSpecs: [1, 2].map(dimensionIndex => ({ dimensionIndex, sortOrder: 'DESCENDING' }))
+      } }
+    ]
+    const res = await fetch(endpoint + ':batchUpdate', {
+      method: 'POST', headers, body: JSON.stringify({ requests }), signal: AbortSignal.timeout(12000)
     })
 
     if (!res.ok) {
@@ -161,6 +186,7 @@ export async function appendPostulacionToSheet(
         fechaIso,
         submissionId,
         nombreCompleto: datos.nombreCompleto,
+        edad: Number(datos.edad),
         celular: datos.celular,
         distrito: datos.distrito,
         institucionEducativa: datos.institucionEducativa || '',
@@ -174,8 +200,8 @@ export async function appendPostulacionToSheet(
     }
 
     const body = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null
-    if (body && body.ok === false) {
-      throw new Error(`El webhook rechazó la escritura: ${body.error || 'error desconocido'}.`)
+    if (body?.ok !== true) {
+      throw new Error(`El webhook rechazó la escritura: ${body?.error || 'error desconocido'}.`)
     }
 
     processedSubmissions.set(submissionId, now)
@@ -189,13 +215,13 @@ export async function appendPostulacionToSheet(
 
 export function getConfiguredMode(): SheetWriteResult['mode'] {
   if (
-    process.env.GOOGLE_SHEETS_ID?.trim() &&
-    process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL?.trim() &&
-    process.env.GOOGLE_PRIVATE_KEY?.trim()
+    env.GOOGLE_SHEETS_ID?.trim() &&
+    env.GOOGLE_SERVICE_ACCOUNT_EMAIL?.trim() &&
+    env.GOOGLE_PRIVATE_KEY?.trim()
   ) {
     return 'sheets-api'
   }
-  if (process.env.GOOGLE_SHEETS_WEBHOOK_URL?.trim()) {
+  if (env.GOOGLE_SHEETS_WEBHOOK_URL?.trim()) {
     return 'webhook'
   }
   return 'demo'

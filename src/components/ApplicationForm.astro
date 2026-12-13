@@ -1,5 +1,5 @@
 ---
-import { ShieldCheck, CircleCheck, AlertCircle, UserRound, MapPin, Smartphone, School } from 'lucide-astro'
+import { ShieldCheck, CircleCheck, AlertCircle, UserRound, MapPin, Smartphone, School, Cake } from 'lucide-astro'
 import type { Postulacion } from '../postulacion'
 
 type TextFieldKey = Exclude<keyof Postulacion, 'aceptaPrivacidad'>
@@ -10,7 +10,7 @@ const campos: {
   icon: typeof UserRound
   type: 'text' | 'tel'
   autocomplete: string
-  inputmode?: 'text' | 'tel'
+  inputmode?: 'text' | 'tel' | 'numeric'
   enterkeyhint: 'next' | 'done'
   placeholder: string
   maxlength: number
@@ -29,6 +29,20 @@ const campos: {
     maxlength: 120,
     required: true,
     defaultError: 'Escribe tu nombre completo (mínimo 2 caracteres).'
+  },
+  {
+    id: 'edad',
+    label: 'Edad (años)',
+    icon: Cake,
+    type: 'text',
+    autocomplete: 'off',
+    inputmode: 'numeric',
+    enterkeyhint: 'next',
+    placeholder: 'Ej. 21',
+    maxlength: 3,
+    required: true,
+    pattern: '[1-9][0-9]?|1[01][0-9]|120',
+    defaultError: 'Ingresa una edad de 1 a 120 años.'
   },
   {
     id: 'celular',
@@ -119,7 +133,7 @@ const campos: {
                 name={id}
                 type={type}
                 required={required}
-                minlength={required && type === 'text' ? 2 : undefined}
+                minlength={required && type === 'text' && id !== 'edad' ? 2 : undefined}
                 maxlength={maxlength}
                 pattern={pattern}
                 autocomplete={autocomplete}
@@ -157,10 +171,35 @@ const campos: {
         <button
           id="submit-postulacion"
           data-magnetic
-          class="cta mt-2 w-full bg-ink text-white hover:bg-deep focus-visible:bg-deep"
+          class="cta mt-2 w-full gap-3 bg-ink text-white hover:bg-deep focus-visible:bg-deep"
           type="submit"
         >
           <span data-btn-shine aria-hidden="true" class="btn-shine pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/25 to-transparent"></span>
+          <span
+            data-submit-loader
+            aria-hidden="true"
+            class="circular-loader relative z-10 hidden size-5 shrink-0"
+          >
+            <svg viewBox="0 0 24 24" fill="none" class="circular-loader-svg size-full">
+              <circle
+                cx="12"
+                cy="12"
+                r="9.5"
+                stroke="currentColor"
+                stroke-opacity="0.22"
+                stroke-width="2.75"
+              />
+              <circle
+                cx="12"
+                cy="12"
+                r="9.5"
+                stroke="var(--color-aqua)"
+                stroke-width="2.75"
+                stroke-linecap="round"
+                class="circular-loader-arc"
+              />
+            </svg>
+          </span>
           <span class="relative z-10" data-submit-label>Enviar mis datos</span>
         </button>
       </fieldset>
@@ -258,6 +297,7 @@ const campos: {
     const get = (id: string) => document.getElementById(id) as HTMLInputElement
     return {
       nombreCompleto: get('nombreCompleto').value,
+      edad: get('edad').value,
       celular: get('celular').value,
       distrito: get('distrito').value,
       institucionEducativa: get('institucionEducativa').value,
@@ -319,8 +359,11 @@ const campos: {
     statusErrText.textContent = 'No pudimos completar el envío. Verifica tus datos e intenta nuevamente.'
   }
 
+  let submitting = false
+
   form.addEventListener('submit', async event => {
     event.preventDefault()
+    if (submitting) return
     clearFeedback()
 
     const datos = readFormValues()
@@ -338,10 +381,17 @@ const campos: {
     }
 
     const submitLabelEl = submitBtn.querySelector<HTMLElement>('[data-submit-label]') || submitBtn
+    const submitLoaderEl = submitBtn.querySelector<HTMLElement>('[data-submit-loader]')
     const originalLabel = submitLabelEl.textContent || 'Enviar mis datos'
+    submitting = true
     submitBtn.disabled = true
     submitBtn.setAttribute('aria-busy', 'true')
+    submitLoaderEl?.classList.remove('hidden')
     submitLabelEl.textContent = 'Enviando...'
+
+    const slowHintTimer = window.setTimeout(() => {
+      if (submitting) submitLabelEl.textContent = 'Registrando tus datos...'
+    }, 2200)
 
     try {
       const response = await fetch(form.action, {
@@ -396,8 +446,11 @@ const campos: {
       statusErr.classList.add('flex')
       statusErrText.textContent = 'Sin conexión con el servidor. Verifica tu internet e intenta nuevamente.'
     } finally {
+      window.clearTimeout(slowHintTimer)
+      submitting = false
       submitBtn.disabled = false
       submitBtn.removeAttribute('aria-busy')
+      submitLoaderEl?.classList.add('hidden')
       submitLabelEl.textContent = originalLabel
     }
   })

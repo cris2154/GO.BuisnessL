@@ -1,6 +1,6 @@
 # Guía de Despliegue, Conexión con Google Sheets y SEO — GO.BUSINESS
 
-Esta guía explica paso a paso cómo conectar el formulario con **Google Sheets** gastando el mínimo de recursos en **Railway** o **Hostinger**, y cómo funciona y se verifica el **SEO técnico** implementado según la documentación oficial de Astro.
+Esta guía cubre la conexión del formulario con Google Sheets, la actualización de hojas existentes, el despliegue en Railway o Hostinger y las pruebas de SEO. Si ya recibes postulaciones y quieres activar el ID numérico, empieza en [Actualizar una implementación existente](#actualizar-una-implementación-existente).
 
 ---
 
@@ -8,50 +8,132 @@ Esta guía explica paso a paso cómo conectar el formulario con **Google Sheets*
 
 El proyecto usa **Astro 5 en modo híbrido (`output: 'static'` + `@astrojs/node`)**:
 
-- **Landing 100 % SSG (`src/pages/index.astro`, `src/pages/robots.txt.ts`):** se compila a HTML estático, CSS en línea, `sitemap-index.xml`, `robots.txt` e imágenes `AVIF`/`WebP` en `dist/client/`. El servidor sirve archivos estáticos casi con **0 % de CPU** y **~40 MB de RAM**.
-- **Solo el formulario corre en servidor (`src/pages/api/postulacion.ts`, `export const prerender = false`):** valida en servidor, evita duplicados por `submissionId`, filtra bots por *honeypot* y envía la fila a Google Sheets usando `fetch` y `node:crypto` nativos (sin instalar el SDK pesado `googleapis`).
+- **Landing 100 % SSG (`src/pages/index.astro`, `src/pages/robots.txt.ts`):** se compila a HTML estático, CSS en línea, `sitemap-index.xml`, `robots.txt` e imágenes `AVIF`/`WebP` en `dist/client/`. El servidor entrega los archivos generados sin renderizar la página en cada visita.
+- **Formulario en el servidor (`src/pages/api/postulacion.ts`, `export const prerender = false`):** valida en servidor, evita duplicados por `submissionId`, filtra bots por *honeypot* y envía la fila a Google Sheets usando `fetch` y `node:crypto` nativos (sin instalar el SDK pesado `googleapis`).
 - **Healthcheck liviano:** `GET /api/health` (`src/pages/api/health.ts`) devuelve `{ "ok": true, "mode": "webhook" | "sheets-api" | "demo" }` para monitoreo en Railway o VPS.
 
 ---
 
-## 2. Cómo conectar el formulario con Google Sheets
+## 2. Conectar el formulario con Google Sheets
 
-Nunca uses el prefijo `PUBLIC_` para las credenciales de Google Sheets. Todas las variables deben configurarse solo en el servidor.
+**Si la hoja ya recibe postulaciones**, ve directamente a [Actualizar una implementación existente](#actualizar-una-implementación-existente). Para empezar desde cero, sigue la opción A. La opción B es independiente y usa otra estructura de columnas.
 
-### Opción A (Recomendada — más rápida, gratis y sin Google Cloud Console): Google Apps Script
+### Opción A · Google Apps Script
 
-Usa el script ya incluido en [`scripts/google-apps-script.gs`](scripts/google-apps-script.gs). Crea automáticamente la hoja `Postulaciones` con sus encabezados, protege contra inyección de fórmulas (`=`, `+`, `-`, `@`) escribiendo texto plano y evita filas duplicadas por `submissionId`.
+El formulario envía los datos a [la API de Astro](src/pages/api/postulacion.ts). El [conector del servidor](src/lib/google-sheets.ts) envía los datos y una clave compartida a Apps Script, que comprueba la clave y escribe en la pestaña **Postulaciones**. La hoja puede permanecer privada.
 
-1. Crea o abre tu hoja de cálculo en Google Sheets.
-2. Ve al menú **Extensiones → Apps Script**.
-3. Borra el contenido inicial, pega todo el código de [`scripts/google-apps-script.gs`](scripts/google-apps-script.gs) y guarda.
-4. *(Recomendado)* Ve a **Configuración del proyecto (ícono de engranaje) → Propiedades de script → Agregar propiedad de script**:
-   - **Propiedad:** `WEBHOOK_SECRET`
-   - **Valor:** una clave larga y secreta (por ejemplo generada con `openssl rand -hex 24`).
-5. Haz clic en **Implementar → Nueva implementación**:
-   - **Tipo:** `Aplicación web`
-   - **Ejecutar como:** `Yo`
-   - **Quién tiene acceso:** `Cualquier persona`
-6. Autoriza los permisos cuando Google lo solicite y copia la URL terminada en `/exec`.
-7. Configura estas variables en tu servidor (Railway o Hostinger):
-   ```env
-   GOOGLE_SHEETS_WEBHOOK_URL=https://script.google.com/macros/s/TU_ID/exec
-   GOOGLE_SHEETS_WEBHOOK_SECRET=tu-clave-secreta
-   ```
+#### Paso 1. Crear la hoja y abrir el editor
 
-### Opción B (Empresarial): Google Sheets API v4 con Cuenta de Servicio
+1. Abre [Google Sheets](https://sheets.new) con la cuenta que administrará las postulaciones. Puedes llamar al archivo **Postulaciones GO.BUSINESS**. El script crea la pestaña `Postulaciones` y sus encabezados.
+2. Copia el identificador del archivo desde la barra de direcciones. En `https://docs.google.com/spreadsheets/d/ID_DE_LA_HOJA/edit#gid=0`, copia solo `ID_DE_LA_HOJA`. El número `gid` identifica una pestaña.
+3. En la hoja, abre **Extensiones → Apps Script**. Puedes cambiar «Proyecto sin título» por «GO.BUSINESS Postulaciones» para reconocerlo al autorizarlo.
+4. En **Editor** (`<>`), reemplaza el código de ejemplo de `Código.gs` por el contenido completo de [scripts/google-apps-script.gs](scripts/google-apps-script.gs). Guarda con **Ctrl + S**.
+
+#### Paso 2. Configurar las dos propiedades
+
+Genera una clave aleatoria en la terminal local con Node.js. Guarda el resultado en privado para usarlo también en el paso 4.
+
+```sh
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
+
+En Apps Script, abre el engranaje **Configuración del proyecto**. Selecciona la zona horaria de **Lima, Perú** y baja hasta **Propiedades de las secuencias de comandos**, debajo de la sección de Google Cloud. Pulsa **Agregar propiedad de secuencia de comandos** para cada fila y después **Guardar propiedades**.
+
+| Propiedad en Google | Valor |
+| --- | --- |
+| `SHEET_ID` | El identificador de la hoja que copiaste en el paso 1. Evita copiar el «ID de la secuencia de comandos» que aparece en esta pantalla. |
+| `WEBHOOK_SECRET` | La clave generada en la terminal, sin espacios adicionales. |
+
+Si una clave apareció en un chat, captura o repositorio, genera otra. Actualiza la propiedad de Google, el archivo local y los entornos publicados que usen esa clave. Reinicia los servidores afectados.
+
+#### Paso 3. Publicar y autorizar la aplicación web
+
+1. Vuelve al editor y pulsa **Implementar → Nueva implementación**. En el engranaje de tipo, selecciona **Aplicación web**.
+2. Escribe una descripción, por ejemplo «GO.BUSINESS Landing». En **Ejecutar como**, elige **Yo**. En **Quién tiene acceso**, elige **Cualquier persona**. El servidor envía solicitudes sin iniciar sesión en Google. El script comprueba `WEBHOOK_SECRET` antes de guardar datos.
+3. Pulsa **Implementar → Autorizar acceso** y elige la cuenta que tiene permiso para editar la hoja.
+4. Si aparece «Google hasn't verified this app», verifica que reconoces al desarrollador, el proyecto y el código. Revisa los permisos de Google Sheets. Solo si confías en el proyecto, abre **Configuración avanzada** si aparece, selecciona **Ir a [nombre del proyecto]** y pulsa **Permitir**. Si ves permisos inesperados, cancela y revisa el código.
+5. En el cuadro final, busca **App web → URL** y pulsa el botón **Copiar** de esa sección. La dirección debe terminar en `/exec`. El primer botón copia únicamente el ID de implementación. La dirección `/dev` es para pruebas del editor.
+
+#### Paso 4. Configurar el proyecto local
+
+Abre la carpeta que contiene [package.json](package.json). Si acabas de descargar el proyecto, ejecuta `npm ci`. Si falta `.env`, crea una copia de [.env.example](.env.example) llamada `.env`. Si ya existe, conserva las demás variables y modifica solo estas dos líneas.
+
+```env
+GOOGLE_SHEETS_WEBHOOK_URL=https://script.google.com/macros/s/ID_DE_IMPLEMENTACION/exec
+GOOGLE_SHEETS_WEBHOOK_SECRET=REEMPLAZAR_POR_LA_CLAVE_GENERADA
+```
+
+Pega la URL completa del paso 3 y la misma clave que guardaste como `WEBHOOK_SECRET`. Para esta opción, el ID de la hoja se guarda en Apps Script. Deja vacías las credenciales de la opción B. Guarda con **Ctrl + S**.
+
+**Mantén los secretos en el servidor.** Evita el prefijo `PUBLIC_`, el código del navegador, las capturas de pantalla y los archivos versionados. El archivo `.env` está excluido de Git. En producción debes configurar las variables en el hosting.
+
+#### Paso 5. Probar desde el formulario
+
+1. Si Astro está corriendo, detén el proceso con **Ctrl + C**. Ejecuta `npm run dev` desde la raíz. En desarrollo, el conector lee el `.env` mediante Astro. Como alternativa para cargarlo explícitamente con Node, usa `node --env-file=.env ./node_modules/astro/astro.js dev`.
+2. Usa la dirección que muestre la terminal. Si es el puerto 4321, abre [el diagnóstico local](http://localhost:4321/api/health). La respuesta esperada es `{"ok":true,"mode":"webhook"}`. Este diagnóstico indica qué configuración se seleccionó. La prueba de escritura se hace en el paso siguiente.
+3. Abre [el formulario local](http://localhost:4321/#postular). Usa «PRUEBA WEB - NO CONTACTAR», edad `21`, celular `000000000` y distrito «Prueba». La institución es opcional. Marca la autorización de contacto y pulsa **Enviar mis datos**.
+4. Comprueba el mensaje de éxito y abre la pestaña **Postulaciones**. Busca una única fila nueva con el nombre de prueba, el código completo, la hora de Lima y `21` en J. Comprueba también que una edad vacía, decimal o fuera de 1 a 120 impida el envío.
+5. Repite la prueba desde el dominio público después del despliegue. El entorno local y el hosting se configuran por separado.
+
+### Actualizar una implementación existente
+
+**Guardar el archivo en el editor y publicar una versión son pasos distintos.** Para actualizar la hoja que ya está conectada, conserva el proyecto de Apps Script y su implementación activa.
+
+1. Si hay datos reales, conviene hacer una copia de respaldo de la hoja. Deja los encabezados originales y su orden intactos para que el script reconozca la versión anterior.
+2. Abre **Extensiones → Apps Script → Editor**. Sustituye el contenido anterior por [el script actualizado](scripts/google-apps-script.gs). Guarda y comprueba con **Ctrl + F** que aparece `function actualizarPostulaciones()`.
+3. Ve a **Implementar → Administrar implementaciones** (también puede aparecer como **Gestionar implementaciones**). Selecciona la implementación cuya URL coincide con la del servidor y pulsa el lápiz **Editar**.
+4. En **Versión**, selecciona **Nueva versión** y pulsa **Implementar**. Al editar la implementación existente se conserva la URL. Si creaste otra, actualiza la URL en `.env` y en el hosting, y reinicia ambos servidores.
+5. Vuelve al editor. En el selector junto a **Ejecutar**, elige **actualizarPostulaciones** y pulsa **Ejecutar**. Esta función reorganiza la hoja sin crear una postulación ficticia. `doPost` requiere una solicitud del servidor y `migrateHeaders` es una función interna.
+6. Revisa el registro de ejecución y actualiza la hoja. Comprueba los encabezados A–J, los datos anteriores y el orden. Repite la prueba del formulario para verificar que la URL publicada también usa el nuevo código.
+
+El primer envío válido también activa la migración. Se admiten los formatos anteriores con **Fecha ISO** e **ID Envío**, o con **ID Envío**, **Fecha** y **Hora**. La conversión conserva los códigos existentes, separa la fecha y la hora cuando corresponde y asigna el ID 1 al registro más antiguo.
+
+### Columnas, orden y estilos
+
+| Columna | Encabezado | Contenido |
+| --- | --- | --- |
+| A | ID | Número fijo que aumenta con cada registro nuevo. |
+| B | Código de formulario | UUID completo del envío. Permite detectar reintentos con el mismo código. |
+| C | Fecha | Día, mes y año en Lima, por ejemplo `12/12/2026`. |
+| D | Hora | Hora local con segundos, por ejemplo `20:54:38`. |
+| E | Nombre completo | Nombre de la persona postulante. |
+| F | Celular | Teléfono o WhatsApp como texto para conservar el prefijo y los ceros. |
+| G | Distrito | Distrito de residencia. |
+| H | Institución educativa | Campo opcional. |
+| I | Privacidad | Autorización de contacto y uso de datos. |
+| J | Edad | Años completos, de 1 a 120. |
+
+Las filas se ordenan por fecha y hora de Lima en orden descendente. Si coinciden, aparece primero el ID más alto. Ordenar la hoja conserva los números asignados. Si eliminas la prueba, su número queda reservado. Conserva la propiedad automática `LAST_ID_…` del script.
+
+Puedes cambiar colores, tipografía, bordes, alineación, anchos, alturas y colores alternos. También puedes inmovilizar la primera fila y usar filtros. Mantén la pestaña `Postulaciones`, los títulos exactos en la fila 1 y el orden A–J. Al ordenar manualmente, selecciona todas las columnas del registro para mantener cada dato junto a su código.
+
+### Solución de problemas
+
+| Síntoma | Qué comprobar |
+| --- | --- |
+| `mode: "demo"` o «modo vista previa» | En ese modo no se guardan filas. Comprueba que editaste `.env` en la raíz, guardaste la URL y reiniciaste Astro. En producción revisa las variables del servicio Node. Reenvía la postulación tras corregirlo. |
+| `mode: "sheets-api"` cuando esperabas `webhook` | Las tres credenciales completas de la opción B tienen prioridad. Retíralas del entorno que usa Apps Script y reinicia. |
+| Google devuelve 401 o redirige al inicio de sesión | Revisa la implementación activa, **Ejecutar como → Yo** y **Quién tiene acceso → Cualquier persona**. Si tu organización restringe esta opción, consulta al administrador o evalúa la opción B. |
+| Apps Script devuelve `unauthorized` | Comprueba que `WEBHOOK_SECRET` coincide exactamente con `GOOGLE_SHEETS_WEBHOOK_SECRET`. Mantén los valores fuera de los registros de diagnóstico. |
+| El formulario falla con 502 | Consulta la terminal o los registros del hosting y **Ejecuciones** en Apps Script. Comprueba la URL `/exec`, el `SHEET_ID`, los permisos de edición y los encabezados. Antes de reenviar, revisa si ya apareció la fila. |
+| La hoja sigue mostrando `Fecha ISO` o `ID Envío` | Publica **Nueva versión** sobre la implementación correcta y ejecuta `actualizarPostulaciones`. Si el script rechaza los encabezados, revisa si fueron renombrados o desplazados. |
+| La API indica `webhook` pero no encuentras el registro | Confirma el archivo asociado a `SHEET_ID`, revisa los filtros y busca el nombre de prueba en `Postulaciones`. Comprueba que abriste el mismo dominio y puerto que usaste para consultar la API. |
+
+Consulta la documentación de Google sobre [propiedades del script](https://developers.google.com/apps-script/guides/properties), [aplicaciones web](https://developers.google.com/apps-script/guides/web), [permisos y verificación](https://developers.google.com/apps-script/guides/client-verification) y [versiones publicadas](https://developers.google.com/apps-script/concepts/deployments).
+
+### Opción B · API de Google Sheets con cuenta de servicio
 
 1. En [Google Cloud Console](https://console.cloud.google.com/), crea un proyecto y habilita **Google Sheets API**.
 2. Crea una **Cuenta de Servicio** (*Service Account*) y genera una clave en formato **JSON**.
 3. Abre tu Google Sheet y compártelo con el correo `client_email` de la cuenta de servicio con permiso de **Editor**.
-4. Crea la pestaña `Postulaciones` con los encabezados en la fila 1:
-   `Fecha ISO | ID Envío | Nombre completo | Celular | Distrito | Institución educativa | Privacidad`
+4. Crea la pestaña `Postulaciones` con estos encabezados en la fila 1. Esta alternativa usa nueve columnas sin contador numérico. Usa una pestaña independiente si ya activaste la numeración con Apps Script.
+   `ID Envío | Fecha | Hora | Nombre completo | Celular | Distrito | Institución educativa | Privacidad | Edad`
 5. Configura estas variables en tu servidor:
    ```env
    GOOGLE_SHEETS_ID=1AbC...tu_spreadsheet_id
    GOOGLE_SERVICE_ACCOUNT_EMAIL=nombre@proyecto.iam.gserviceaccount.com
    GOOGLE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n"
-   GOOGLE_SHEETS_RANGE=Postulaciones!A:G
+   GOOGLE_SHEETS_RANGE=Postulaciones!A:I
    ```
 
 > Si no defines ninguna de las dos opciones, `POST /api/postulacion` funciona en **modo vista previa seguro** (`mode: "demo"`) para probar validaciones sin escribir externamente.
@@ -60,13 +142,15 @@ Usa el script ya incluido en [`scripts/google-apps-script.gs`](scripts/google-ap
 
 ## 3. Despliegue en Railway o Hostinger
 
-### Railway (opción recomendada para el modo híbrido SSG + API)
+Antes de publicar, ejecuta `npm run check` y `npm run build`. Verifica que el servidor tenga las variables privadas del método elegido. Los ejemplos siguientes usan Apps Script.
+
+### Railway
 1. Conecta el repositorio `cris2154/GO.BuisnessL` en Railway.
 2. Configura los comandos de despliegue:
    - **Build Command:** `npm run build`
    - **Start Command:** `node ./dist/server/entry.mjs`
    - **Healthcheck Path:** `/api/health`
-3. Agrega las variables de entorno en **Variables**:
+3. En **Variables**, agrega el dominio real, la URL completa de la aplicación web y la misma clave guardada en Google.
    ```env
    SITE_URL=https://tu-dominio-final.com
    HOST=0.0.0.0
@@ -74,15 +158,15 @@ Usa el script ya incluido en [`scripts/google-apps-script.gs`](scripts/google-ap
    GOOGLE_SHEETS_WEBHOOK_SECRET=tu-clave-secreta
    ```
    *(Railway inyecta `PORT` automáticamente; no necesitas fijarlo manualmente).*
-4. Tras conectar tu dominio personalizado, vuelve a ejecutar un despliegue para que el build SSG genere el `canonical`, `og:image`, `robots.txt` y `sitemap-index.xml` con tu dominio real.
+4. Guarda los cambios y despliega el servicio. Tras conectar tu dominio personalizado, vuelve a ejecutar un despliegue para que el build SSG genere el `canonical`, `og:image`, `robots.txt` y `sitemap-index.xml` con tu dominio real.
 
 ### Hostinger
 - **Plan Hostinger Node.js Web App o VPS (recomendado):**
   - Usa los mismos comandos y variables que en Railway (`npm run build` → `node ./dist/server/entry.mjs`).
-  - Verifica con `GET https://tu-dominio.com/api/health` que responda `{"ok":true,"mode":"webhook"}` (o `"sheets-api"`).
+  - Guarda las variables y reinicia el servicio. Verifica con `GET https://tu-dominio.com/api/health` que responda `{"ok":true,"mode":"webhook"}` (o `"sheets-api"`).
 - **Plan Hostinger Hosting Web compartido (solo archivos estáticos, sin Node.js):**
   - Este plan no ejecuta el servidor Node (`dist/server/entry.mjs`).
-  - Sube el contenido de `dist/client/` al `public_html` para mantener el 100 % de velocidad SSG y SEO, y delega únicamente `POST /api/postulacion` a un micro-endpoint externo (por ejemplo Railway en consumo mínimo o Cloudflare Worker) que reenvíe a Apps Script sin exponer secretos en el navegador.
+  - Si solo subes `dist/client/`, el formulario no tendrá acceso a su API. Aloja el servidor Node por separado y configura un proxy para dirigir `/api/postulacion` y `/api/health` a ese servicio. Mantén las credenciales en el servidor.
 
 ---
 
@@ -102,7 +186,7 @@ Usa el script ya incluido en [`scripts/google-apps-script.gs`](scripts/google-ap
 
 1. Definir `SITE_URL=https://tu-dominio-real.com` antes de compilar (`npm run build`).
 2. Confirmar que `GET /api/health` responda `{"ok":true,"mode":"webhook"}` o `"sheets-api"`.
-3. Enviar una postulación de prueba y verificar que aparezca la nueva fila en la pestaña `Postulaciones` de Google Sheets.
+3. Enviar una postulación de prueba desde la web publicada y comprobar que aparezca una sola fila en Google Sheets. Con Apps Script, verificar el ID en A, el código en B, la fecha y la hora en C y D y la edad en J.
 4. Verificar en navegador:
    - `https://tu-dominio-real.com/robots.txt`
    - `https://tu-dominio-real.com/sitemap-index.xml`

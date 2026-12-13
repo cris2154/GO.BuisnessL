@@ -29,15 +29,16 @@ Copia `.env.example` a `.env` y define `SITE_URL` con tu dominio real (ejemplo: 
 ### Opción 1 (Recomendada — más rápida y 0 mantenimiento): Google Apps Script Web App
 1. Abre tu hoja de Google Sheets → **Extensiones → Apps Script**.
 2. Pega el contenido de [`scripts/google-apps-script.gs`](scripts/google-apps-script.gs) y guarda.
-3. En **Configuración del proyecto → Propiedades de script**, añade `WEBHOOK_SECRET` con una clave segura.
+3. En **Configuración del proyecto → Propiedades de script**, añade `WEBHOOK_SECRET` con una clave segura y `SHEET_ID` con el identificador de la hoja entre `/d/` y `/edit`.
 4. Haz clic en **Implementar → Nueva implementación → Aplicación web** (*Ejecutar como: Yo*, *Quién tiene acceso: Cualquier persona*).
-5. Configura en Railway / Hostinger:
+5. Al actualizar una implementación, publica una nueva versión y ejecuta `actualizarPostulaciones` para asignar el ID numérico en A y conservar el código de formulario en B.
+6. Configura en Railway / Hostinger:
    - `GOOGLE_SHEETS_WEBHOOK_URL` = URL `/exec` generada
    - `GOOGLE_SHEETS_WEBHOOK_SECRET` = la misma clave de `WEBHOOK_SECRET`
 
 ### Opción 2 (Empresarial): Google Sheets API v4 (Cuenta de Servicio)
 1. Crea una Service Account en Google Cloud con permisos de **Google Sheets API** y comparte la hoja como **Editor** con su correo.
-2. Configura `GOOGLE_SHEETS_ID`, `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_PRIVATE_KEY` y opcionalmente `GOOGLE_SHEETS_RANGE` (`Postulaciones!A:G`).
+2. Configura `GOOGLE_SHEETS_ID`, `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_PRIVATE_KEY` y opcionalmente `GOOGLE_SHEETS_RANGE` (`Postulaciones!A:I`).
 3. Usa firma JWT nativa con `node:crypto` (sin librerías externas) y escribe filas en modo `RAW`.
 
 ### Despliegue en Railway o Hostinger

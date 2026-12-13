@@ -5,6 +5,11 @@ import { appendPostulacionToSheet } from '../../lib/google-sheets'
 
 export const prerender = false
 
+function submissionUuid(value: unknown): string {
+  const id = String(value ?? '').trim()
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id) ? id : randomUUID()
+}
+
 function wantsJson(request: Request): boolean {
   const accept = request.headers.get('accept') || ''
   const contentType = request.headers.get('content-type') || ''
@@ -32,12 +37,13 @@ async function parseBody(request: Request): Promise<{
     return {
       datos: {
         nombreCompleto: String(body.nombreCompleto ?? ''),
+        edad: typeof body.edad === 'string' || typeof body.edad === 'number' ? String(body.edad) : '',
         celular: String(body.celular ?? ''),
         distrito: String(body.distrito ?? ''),
         institucionEducativa: String(body.institucionEducativa ?? ''),
         aceptaPrivacidad: body.aceptaPrivacidad === true || body.aceptaPrivacidad === 'on' || body.aceptaPrivacidad === 'true'
       },
-      submissionId: String(body.submissionId ?? '').trim() || randomUUID(),
+      submissionId: submissionUuid(body.submissionId),
       honeypot: String(body.website ?? '').trim()
     }
   }
@@ -47,12 +53,13 @@ async function parseBody(request: Request): Promise<{
   return {
     datos: {
       nombreCompleto: String(formData.get('nombreCompleto') ?? ''),
+      edad: String(formData.get('edad') ?? ''),
       celular: String(formData.get('celular') ?? ''),
       distrito: String(formData.get('distrito') ?? ''),
       institucionEducativa: String(formData.get('institucionEducativa') ?? ''),
       aceptaPrivacidad: rawPrivacy === 'on' || rawPrivacy === 'true' || rawPrivacy === '1'
     },
-    submissionId: String(formData.get('submissionId') ?? '').trim() || randomUUID(),
+    submissionId: submissionUuid(formData.get('submissionId')),
     honeypot: String(formData.get('website') ?? '').trim()
   }
 }
