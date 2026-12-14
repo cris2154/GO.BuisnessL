@@ -9,6 +9,19 @@ export interface Postulacion {
 
 export type ErroresPostulacion = Partial<Record<keyof Postulacion, string>>
 
+export const reglasNumericas = {
+  edad: {
+    pattern: '19|[2-9][0-9]|1[01][0-9]|120',
+    maxlength: 3,
+    defaultError: 'Debes ser mayor de 18 años. Ingresa una edad de 19 a 120 años.'
+  },
+  celular: {
+    pattern: '[0-9]{9,12}',
+    maxlength: 12,
+    defaultError: 'Ingresa de 9 a 12 dígitos, sin espacios ni símbolos.'
+  }
+}
+
 export function normalizar(datos: Postulacion): Postulacion {
   const limpiar = (valor: string | undefined, max: number) =>
     (valor ?? '').trim().replace(/\s+/g, ' ').slice(0, max)
@@ -16,7 +29,7 @@ export function normalizar(datos: Postulacion): Postulacion {
   return {
     nombreCompleto: limpiar(datos.nombreCompleto, 120),
     edad: (datos.edad ?? '').trim(),
-    celular: (datos.celular ?? '').trim().replace(/[\s()-]+/g, '').slice(0, 20),
+    celular: (datos.celular ?? '').trim(),
     distrito: limpiar(datos.distrito, 80),
     institucionEducativa: limpiar(datos.institucionEducativa, 120),
     aceptaPrivacidad: Boolean(datos.aceptaPrivacidad)
@@ -30,11 +43,11 @@ export function validar(datos: Postulacion): ErroresPostulacion {
   if (limpio.nombreCompleto.length < 2) {
     errores.nombreCompleto = 'Escribe tu nombre completo (mínimo 2 caracteres).'
   }
-  if (!/^[1-9][0-9]{0,2}$/.test(limpio.edad) || Number(limpio.edad) > 120) {
-    errores.edad = 'Ingresa tu edad en años completos, entre 1 y 120.'
-  }
-  if (!/^\+?\d{7,15}$/.test(limpio.celular)) {
-    errores.celular = 'Ingresa un número válido de 7 a 15 dígitos (ej. +51 999 999 999).'
+  for (const campo of ['edad', 'celular'] as const) {
+    const regla = reglasNumericas[campo]
+    if (!new RegExp('^(?:' + regla.pattern + ')$').test(limpio[campo])) {
+      errores[campo] = regla.defaultError
+    }
   }
   if (limpio.distrito.length < 2) {
     errores.distrito = 'Escribe tu distrito de residencia.'

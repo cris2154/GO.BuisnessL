@@ -45,6 +45,7 @@ const posterImage = await getImage({
       }
     </script>
     <BaseHead
+      canonicalPath="/"
       title="Ventas para estudiantes con horarios flexibles | GO.BUSINESS"
       description="¿Estudias en una universidad o instituto? Postula al área comercial de GO.BUSINESS y gana experiencia en ventas con horarios flexibles y comisiones por resultados."
       image={ogImage.src}
@@ -72,6 +73,36 @@ const posterImage = await getImage({
       </main>
       <Footer />
     </landing-page>
+    <script is:inline>
+      (() => {
+        const sectionFor = hash => document.getElementById(hash.slice(1))?.closest('main > section[id]')
+        const navigate = (section, behavior) => {
+          if (!section.hasAttribute('tabindex')) section.tabIndex = -1
+          section.focus({ preventScroll: true })
+          section.scrollIntoView({ block: 'start', behavior })
+        }
+
+        document.addEventListener('click', event => {
+          if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+          const link = event.target.closest('a[href^="#"]')
+          if (!link || link.target || link.hasAttribute('download')) return
+          const section = sectionFor(link.hash)
+          if (!section) return
+          event.preventDefault()
+          navigate(section, 'auto')
+        })
+
+        // Resolver enlaces antiguos después de que el video decida si debe abrirse.
+        const normalizeUrl = () => {
+          if (!location.hash && location.pathname === '/') return
+          const section = sectionFor(location.hash)
+          history.replaceState(history.state, '', '/' + location.search)
+          if (section && section.id !== 'inicio') navigate(section, 'instant')
+        }
+        normalizeUrl()
+        window.addEventListener('hashchange', normalizeUrl)
+      })()
+    </script>
     <script>
       const dialog = document.querySelector<HTMLDialogElement>('#presentacion')
       const video = dialog?.querySelector('video')

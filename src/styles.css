@@ -151,29 +151,29 @@ html[data-hero-pending] :is([data-site-header], [data-hero] > .wrap) {
   opacity: 0 !important;
 }
 
-/* El diálogo permanece abierto mientras el video y el fondo se desvanecen. */
-dialog#presentacion form[autofocus]:focus { outline: none; }
-dialog#presentacion button:focus-visible { outline-color: white; }
+/* El diálogo permanece abierto mientras el contenido y el fondo se desvanecen. */
+dialog[data-animated] form[autofocus]:focus { outline: none; }
+dialog[data-animated] button:focus-visible { outline-color: white; }
 
-dialog#presentacion {
+dialog[data-animated] {
   opacity: 0;
   transition-property: opacity, transform, filter;
   transition-duration: 360ms;
   transition-timing-function: cubic-bezier(.4, 0, .6, 1);
 }
 
-dialog#presentacion[data-closing] {
+dialog[data-animated][data-closing] {
   pointer-events: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  dialog#presentacion {
+  dialog[data-animated] {
     transform: perspective(500px) rotateX(-20deg) scale(.8);
     filter: blur(4px);
   }
 }
 
-dialog#presentacion::backdrop {
+dialog[data-animated]::backdrop {
   background-color: rgb(0 15 38 / 0);
   backdrop-filter: blur(0px);
   transition-property: background-color, backdrop-filter;
@@ -181,7 +181,7 @@ dialog#presentacion::backdrop {
   transition-timing-function: cubic-bezier(.215, .61, .355, 1);
 }
 
-:is(dialog#presentacion[open]):where(:not([data-closing])) {
+:is(dialog[data-animated][open]):where(:not([data-closing])) {
   opacity: 1;
 
   @starting-style {
@@ -213,13 +213,13 @@ dialog#presentacion::backdrop {
 
 /* En móvil basta con oscurecer el fondo, sin recalcular dos desenfoques por cuadro. */
 @media (pointer: coarse), (width < 48rem) {
-  dialog#presentacion { filter: none !important; }
-  dialog#presentacion::backdrop { backdrop-filter: none !important; }
+  dialog[data-animated] { filter: none !important; }
+  dialog[data-animated]::backdrop { backdrop-filter: none !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  dialog#presentacion,
-  dialog#presentacion::backdrop {
+  dialog[data-animated],
+  dialog[data-animated]::backdrop {
     transition-duration: 0.1s !important;
   }
 }

@@ -7,7 +7,8 @@ import MapPin from 'lucide-astro/MapPin'
 import Smartphone from 'lucide-astro/Smartphone'
 import School from 'lucide-astro/School'
 import Cake from 'lucide-astro/Cake'
-import type { Postulacion } from '../postulacion'
+import BrandLogo from './BrandLogo.astro'
+import { reglasNumericas, type Postulacion } from '../postulacion'
 
 type TextFieldKey = Exclude<keyof Postulacion, 'aceptaPrivacidad'>
 
@@ -39,17 +40,15 @@ const campos: {
   },
   {
     id: 'edad',
-    label: 'Edad (años)',
+    label: 'Edad (mayores de 18 años)',
     icon: Cake,
     type: 'text',
     autocomplete: 'off',
     inputmode: 'numeric',
     enterkeyhint: 'next',
     placeholder: 'Ej. 21',
-    maxlength: 3,
     required: true,
-    pattern: '[1-9][0-9]?|1[01][0-9]|120',
-    defaultError: 'Ingresa una edad de 1 a 120 años.'
+    ...reglasNumericas.edad
   },
   {
     id: 'celular',
@@ -57,13 +56,11 @@ const campos: {
     icon: Smartphone,
     type: 'tel',
     autocomplete: 'tel',
-    inputmode: 'tel',
+    inputmode: 'numeric',
     enterkeyhint: 'next',
-    placeholder: '+51 999 999 999',
-    maxlength: 20,
+    placeholder: 'De 9 a 12 dígitos',
     required: true,
-    pattern: '^\\+?[\\d\\s\\(\\)\\-]{7,20}$',
-    defaultError: 'Ingresa un número válido de 7 a 15 dígitos (ej. +51 999 999 999).'
+    ...reglasNumericas.celular
   },
   {
     id: 'distrito',
@@ -140,7 +137,7 @@ const campos: {
                 name={id}
                 type={type}
                 required={required}
-                minlength={required && type === 'text' && id !== 'edad' ? 2 : undefined}
+                minlength={id === 'celular' ? 9 : required ? 2 : undefined}
                 maxlength={maxlength}
                 pattern={pattern}
                 autocomplete={autocomplete}
@@ -212,15 +209,6 @@ const campos: {
       </fieldset>
 
       <div
-        id="form-status-ok"
-        role="status"
-        class="mt-5 hidden items-start gap-2.5 rounded-xl bg-teal-50 p-4 text-sm font-medium text-deep"
-      >
-        <CircleCheck class="mt-0.5 shrink-0" size={20} aria-hidden="true" />
-        <span></span>
-      </div>
-
-      <div
         id="form-status-err"
         role="alert"
         class="mt-5 hidden items-start gap-2.5 rounded-xl bg-red-50 p-4 text-sm font-medium text-red-800"
@@ -231,6 +219,25 @@ const campos: {
     </form>
   </div>
 </section>
+<dialog
+  id="confirmacion"
+  data-animated
+  aria-labelledby="confirmacion-titulo"
+  aria-describedby="confirmacion-mensaje"
+  class="fixed inset-0 m-auto max-h-[90dvh] w-[90%] max-w-sm overflow-y-auto rounded-3xl border border-white/15 bg-ink text-center text-white shadow-2xl"
+>
+  <form method="dialog" tabindex="-1" autofocus class="flex flex-col items-center px-6 py-8 sm:p-9">
+    <BrandLogo class="h-8 w-auto" />
+    <div class="mt-7 rounded-full bg-aqua/10 p-3 text-aqua">
+      <CircleCheck size={44} strokeWidth={1.8} aria-hidden="true" />
+    </div>
+    <h2 id="confirmacion-titulo" class="mt-5 font-display text-2xl leading-tight text-balance">¡Postulación recibida!</h2>
+    <p id="confirmacion-mensaje" class="mt-3 text-base leading-relaxed text-pretty text-mist">
+      Gracias por postular. Pronto te contactaremos por teléfono o WhatsApp.
+    </p>
+    <button type="submit" class="cta mt-7 w-full">Entendido</button>
+  </form>
+</dialog>
 <script>
   import { validar, type Postulacion } from '../postulacion'
 
@@ -238,8 +245,31 @@ const campos: {
   form.noValidate = true
   const submitBtn = form.querySelector<HTMLButtonElement>('#submit-postulacion')!
   const submissionInput = form.querySelector<HTMLInputElement>('#submissionId')!
-  const statusOk = form.querySelector<HTMLElement>('#form-status-ok')!
-  const statusOkText = statusOk.querySelector('span')!
+  const confirmation = document.querySelector<HTMLDialogElement>('#confirmacion')!
+  const title = confirmation.querySelector('h2')!
+  const message = confirmation.querySelector('p')!
+  const successTitle = title.textContent
+  const successMessage = message.textContent
+
+  function showConfirmation(demo: boolean) {
+    title.textContent = demo ? 'Vista previa' : successTitle
+    message.textContent = demo ? 'Los datos son válidos. Esta prueba no guardó tu postulación.' : successMessage
+    confirmation.showModal()
+  }
+
+  async function closeConfirmation(event: Event) {
+    event.preventDefault()
+    if (!confirmation.open || confirmation.hasAttribute('data-closing')) return
+    confirmation.setAttribute('data-closing', '')
+    const transitions = confirmation.getAnimations?.() ?? []
+    await Promise.allSettled(transitions.map(animation => animation.finished))
+    confirmation.close()
+    confirmation.removeAttribute('data-closing')
+    submitBtn.focus({ preventScroll: true })
+  }
+
+  confirmation.addEventListener('submit', closeConfirmation)
+  confirmation.addEventListener('cancel', closeConfirmation)
   const statusErr = form.querySelector<HTMLElement>('#form-status-err')!
   const statusErrText = statusErr.querySelector('span')!
 
@@ -292,9 +322,6 @@ const campos: {
   }
 
   function clearFeedback() {
-    statusOk.classList.add('hidden')
-    statusOk.classList.remove('flex')
-    statusOkText.textContent = ''
     statusErr.classList.add('hidden')
     statusErr.classList.remove('flex')
     statusErrText.textContent = ''
@@ -313,6 +340,22 @@ const campos: {
   }
 
   const dirty = new WeakSet<HTMLInputElement>()
+
+  // Validar antes de que maxlength recorte un número pegado.
+  form.querySelectorAll<HTMLInputElement>('input[inputmode="numeric"]').forEach(field => {
+    field.addEventListener('beforeinput', event => {
+      if (event.data && /\D/.test(event.data)) event.preventDefault()
+    })
+    field.addEventListener('paste', event => {
+      const text = event.clipboardData?.getData('text')
+      if (!text) return
+      const selected = (field.selectionEnd ?? 0) - (field.selectionStart ?? 0)
+      if (/\D/.test(text) || field.value.length - selected + text.length > field.maxLength) {
+        event.preventDefault()
+        showFieldError(field, 'Pega solo números, hasta ' + field.maxLength + ' dígitos.', true)
+      }
+    })
+  })
 
   // Validate only after user finishes interacting (blur / change), clear errors on input
   form.addEventListener('input', event => {
@@ -354,12 +397,7 @@ const campos: {
   const params = new URLSearchParams(window.location.search)
   const postStatus = params.get('postulacion')
   if (postStatus === 'ok' || postStatus === 'demo') {
-    statusOk.classList.remove('hidden')
-    statusOk.classList.add('flex')
-    statusOkText.textContent =
-      postStatus === 'demo'
-        ? 'Postulación validada en servidor (modo vista previa).'
-        : '¡Gracias! Recibimos tu postulación correctamente.'
+    showConfirmation(postStatus === 'demo')
   } else if (postStatus === 'error' || postStatus === 'server-error') {
     statusErr.classList.remove('hidden')
     statusErr.classList.add('flex')
@@ -416,6 +454,7 @@ const campos: {
 
       const result = (await response.json().catch(() => ({}))) as {
         ok?: boolean
+        mode?: string
         message?: string
         errores?: Partial<Record<keyof Postulacion, string>>
       }
@@ -444,10 +483,7 @@ const campos: {
       })
       submissionInput.value = makeId()
 
-      statusOk.classList.remove('hidden')
-      statusOk.classList.add('flex')
-      statusOkText.textContent = result.message || '¡Gracias! Recibimos tu postulación correctamente.'
-      statusOk.scrollIntoView({ block: 'nearest' })
+      showConfirmation(result.mode === 'demo')
     } catch {
       statusErr.classList.remove('hidden')
       statusErr.classList.add('flex')

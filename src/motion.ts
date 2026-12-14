@@ -78,10 +78,11 @@ class LandingPage extends HTMLElement {
           lenis.on('scroll', ScrollTrigger.update)
           gsap.ticker.add(tick)
 
-          const dialog = this.querySelector('dialog')
-          const syncDialog = () => dialog?.open ? lenis.stop() : lenis.start()
+          const syncDialog = () => this.querySelector('dialog[open]') ? lenis.stop() : lenis.start()
           const observer = new MutationObserver(syncDialog)
-          if (dialog) observer.observe(dialog, { attributes: true, attributeFilter: ['open'] })
+          this.querySelectorAll('dialog').forEach(dialog => {
+            observer.observe(dialog, { attributes: true, attributeFilter: ['open'] })
+          })
           syncDialog()
           destroy = () => {
             observer.disconnect()
@@ -110,12 +111,7 @@ class LandingPage extends HTMLElement {
         scrollTrigger: { id: 'scroll-progress', start: 0, end: 'max', scrub: true }
       })
       const hero = this.querySelector<HTMLElement>('[data-hero]')
-      animateOpportunity()
-      revealSection('[data-benefits]', '[data-reveal]')
-      revealCards(context, '[data-benefit]', 28)
-      revealSection('[data-form-section]', '[data-form-intro], [data-form-card]')
-      revealSection('section[data-closing]', '[data-closing-item], [data-closing-heading], [data-closing-cta]')
-      revealCards(context, '[data-footer]', 16)
+      revealLandingText(this)
       ScrollTrigger.sort()
       if (hero) return bindHeroIntro(hero, context)
     })
@@ -225,44 +221,41 @@ function createHeroIntro(hero: HTMLElement) {
 }
 
 
-function animateOpportunity() {
-  gsap.timeline({
-    defaults: { duration: .42, ease: 'power3.out', clearProps: 'transform,opacity' },
-    scrollTrigger: { trigger: '[data-opportunity]', start: 'top 88%', once: true, fastScrollEnd: true }
-  })
-    .from('[data-opp-left] > *', { y: 18, opacity: 0, stagger: .055 }, 0)
-    .from('[data-opp-row]', { y: 16, opacity: 0, stagger: .07 }, .06)
-    .from('[data-opp-icon]', { scale: .84, rotation: -8, ease: 'back.out(1.4)', stagger: .07 }, .1)
-}
-
-function revealSection(trigger: string, items: string) {
-  gsap.from(items, {
-    y: 18, opacity: 0, stagger: .055, duration: .42, ease: 'power3.out', clearProps: 'transform,opacity',
-    scrollTrigger: { trigger, start: 'clamp(top 88%)', once: true, fastScrollEnd: true }
-  })
-}
-
-function revealCards(context: gsap.Context, selector: string, distance: number) {
-  ScrollTrigger.batch(selector, {
-    start: 'clamp(top 92%)',
-    once: true,
-    interval: .05,
-    onEnter: (cards) => {
-      // batch ejecuta el callback después del montaje. Asociar sus tweens al mismo contexto.
-      context.add(() => {
-        gsap.from(cards, {
-          y: distance, opacity: 0, duration: .42, stagger: .055, ease: 'power3.out', clearProps: 'transform,opacity'
-        })
-        const icons = cards.flatMap(card => Array.from(card.querySelectorAll('[data-icon]')))
-        if (icons.length) {
-          gsap.from(icons, {
-            scale: .84, rotation: -8, duration: .38, stagger: .055,
-            ease: 'back.out(1.4)', clearProps: 'transform'
-          })
-        }
-      })
+function revealLandingText(root: HTMLElement) {
+  // Cada bloque tiene su propia entrada, incluso cuando las columnas se apilan en m?vil.
+  const groups = root.querySelectorAll<HTMLElement>(
+    '[data-opp-left], [data-opp-row], [data-reveal], [data-benefit], [data-form-intro], [data-form-card], section[data-closing] > .wrap, [data-footer]'
+  )
+  for (const group of groups) {
+    const card = group.matches('[data-opp-row], [data-benefit]')
+    const form = group.matches('[data-form-card]')
+    const selector = card ? 'h3, p'
+      : form ? 'legend, legend + p'
+      : group.matches('nav') ? 'h2, li'
+      : ':scope > *'
+    const items = group.querySelectorAll<HTMLElement>(selector)
+    const timeline = gsap.timeline({
+      defaults: { ease: 'power3.out', clearProps: 'transform,opacity' },
+      scrollTrigger: {
+        trigger: group,
+        start: 'clamp(top 92%)',
+        once: true,
+        fastScrollEnd: true
+      }
+    })
+    const icon = group.querySelector('[data-icon], [data-opp-icon]')
+    if (icon) {
+      timeline.from(icon, { scale: .84, rotation: -8, duration: .42, ease: 'back.out(1.4)' }, 0)
     }
-  })
+    items.forEach((item, index) => {
+      const title = item.matches('h2, h3, legend')
+      timeline.from(item, {
+        y: title ? 30 : 16,
+        opacity: 0,
+        duration: title ? .72 : .55
+      }, index * .1)
+    })
+  }
 }
 
 function animateButton(button: HTMLElement, signal: AbortSignal) {
