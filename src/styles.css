@@ -34,7 +34,6 @@
     font: inherit;
     font-size: max(1rem, 1em);
   }
-  body:has(dialog[open]) { overflow: hidden; }
   h1, h2, h3, legend {
     font-family: var(--font-display);
     font-size-adjust: from-font;
@@ -145,12 +144,31 @@
 }
 
 /* Validation feedback after interaction (:user-invalid / :user-valid + fallback) */
+.field-input:focus-visible {
+  outline: 2px solid var(--color-deep);
+  outline-offset: 2px;
+}
 .field-input:is(:user-invalid, .user-invalid-fallback, [aria-invalid="true"]) {
   border-color: #b91c1c;
   background-color: #fef2f2;
 }
+.field-input:is(:user-invalid, .user-invalid-fallback, [aria-invalid="true"]):focus-visible {
+  outline-color: #b91c1c;
+}
 .field-input:is(:user-valid, .user-valid-fallback):not([aria-invalid="true"]) {
   border-color: #0f766e;
+}
+.field-group:has(.field-input:focus):not(:has(.field-input[aria-invalid="true"])) .field-hint {
+  display: block;
+}
+
+/* Evita que el desplazamiento en el diálogo o su fondo mueva la página detrás. */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
 }
 
 /* El diálogo abierto pertenece a la capa superior y sigue visible. */

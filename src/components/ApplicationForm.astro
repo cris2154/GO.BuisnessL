@@ -25,6 +25,7 @@ const campos: {
   required: boolean
   pattern?: string
   defaultError: string
+  hint: string
 }[] = [
   {
     id: 'nombreCompleto',
@@ -36,6 +37,7 @@ const campos: {
     placeholder: 'Ej. Lucía Paredes',
     maxlength: 120,
     required: true,
+    hint: 'Escribe tus nombres y apellidos completos.',
     defaultError: 'Escribe tu nombre completo (mínimo 2 caracteres).'
   },
   {
@@ -48,6 +50,7 @@ const campos: {
     enterkeyhint: 'next',
     placeholder: 'Ej. 21',
     required: true,
+    hint: 'Solo números enteros, de 18 a 120 años.',
     ...reglasNumericas.edad
   },
   {
@@ -60,6 +63,7 @@ const campos: {
     enterkeyhint: 'next',
     placeholder: 'De 9 a 12 dígitos',
     required: true,
+    hint: 'Solo dígitos sin espacios ni símbolos (ej. 987654321).',
     ...reglasNumericas.celular
   },
   {
@@ -72,6 +76,7 @@ const campos: {
     placeholder: 'Ej. Surco',
     maxlength: 80,
     required: true,
+    hint: 'Indica el distrito donde vives actualmente.',
     defaultError: 'Escribe tu distrito de residencia.'
   },
   {
@@ -84,6 +89,7 @@ const campos: {
     placeholder: 'Ej. Instituto Central',
     maxlength: 120,
     required: false,
+    hint: 'Opcional: universidad, instituto o centro de estudios.',
     defaultError: ''
   }
 ]
@@ -122,8 +128,8 @@ const campos: {
           <input id="website" name="website" type="text" tabindex="-1" autocomplete="off" />
         </div>
 
-        {campos.map(({ id, label, icon: Icon, type, autocomplete, inputmode, enterkeyhint, placeholder, maxlength, required, pattern, defaultError }) => (
-          <div>
+        {campos.map(({ id, label, icon: Icon, type, autocomplete, inputmode, enterkeyhint, placeholder, maxlength, required, pattern, defaultError, hint }) => (
+          <div class="field-group">
             <label for={id} class="block font-semibold">
               {label}
               {required
@@ -131,7 +137,7 @@ const campos: {
                 : <span class="text-sm font-normal text-copy"> (opcional)</span>}
             </label>
             <div class="relative mt-1.5">
-              <Icon aria-hidden="true" size={20} class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-slate-500" />
+              <Icon aria-hidden="true" size={20} class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-slate-400" />
               <input
                 id={id}
                 name={id}
@@ -145,11 +151,13 @@ const campos: {
                 enterkeyhint={enterkeyhint}
                 placeholder={placeholder}
                 aria-invalid="false"
+                aria-describedby={`${id}-hint`}
                 data-error={defaultError ? `${id}-error` : undefined}
-                class="field-input block min-h-12 w-full min-w-0 rounded-xl border border-slate-500 py-3 pr-3 pl-12 transition-colors placeholder:text-slate-600 hover:border-deep focus:border-deep focus:ring-3 focus:ring-teal-100"
+                class="field-input block min-h-12 w-full min-w-0 rounded-xl border border-slate-400 py-3 pr-3 pl-12 transition-colors placeholder:font-normal placeholder:text-slate-400 hover:border-deep focus:border-deep"
               />
             </div>
-            <p id={`${id}-error`} class="mt-1 text-sm text-red-700 empty:hidden"></p>
+            <p id={`${id}-hint`} class="field-hint mt-2.5 hidden text-xs leading-snug text-slate-500">{hint}</p>
+            <p id={`${id}-error`} class="mt-2.5 text-xs leading-snug text-red-700 empty:hidden"></p>
           </div>
         ))}
 
@@ -169,7 +177,7 @@ const campos: {
               Acepto la <a href="/privacidad" class="font-semibold text-deep underline underline-offset-2 hover:text-ink">Política de privacidad</a> y autorizo que <strong class="font-semibold text-ink">GO.BUSINESS</strong> me contacte por teléfono o WhatsApp para esta convocatoria.
             </label>
           </div>
-          <p id="aceptaPrivacidad-error" class="mt-1 text-sm text-red-700 empty:hidden"></p>
+          <p id="aceptaPrivacidad-error" class="mt-2.5 text-xs leading-snug text-red-700 empty:hidden"></p>
         </div>
 
         <button
