@@ -41,6 +41,7 @@
   h2 { @apply text-balance font-extrabold tracking-[-.035em] leading-[1.06]; font-size: clamp(2.1rem, 3.6vw, 3.25rem); }
   :focus-visible { outline: 3px solid #0985c9; outline-offset: 4px; }
   a, button { -webkit-tap-highlight-color: transparent; }
+  a, button, label { touch-action: manipulation; }
   button { cursor: pointer; }
   ::selection { @apply bg-aqua text-ink; }
   @media (prefers-reduced-motion: reduce) {

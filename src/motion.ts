@@ -10,10 +10,27 @@ interface ScrollToDetail {
   behavior: 'smooth' | 'instant'
 }
 
+interface LenisController {
+  scroll: number
+  isScrolling: boolean | 'native' | 'smooth'
+  resize: () => void
+  scrollTo: (
+    target: number,
+    options?: {
+      immediate?: boolean
+      duration?: number
+      easing?: (t: number) => number
+      lock?: boolean
+    }
+  ) => void
+}
+
+const SMOOTH_EASE_OUT = (t: number) => Math.min(1, 1.001 - 2 ** (-10 * t))
+
 // Este módulo solo se importa desde el script de cliente de la landing.
 class LandingPage extends HTMLElement {
   private dispose?: () => void
-  private lenisInstance?: { scrollTo: (target: number, options?: { immediate?: boolean; duration?: number }) => void }
+  private lenisInstance?: LenisController
 
   connectedCallback() {
     const media = gsap.matchMedia(this)
@@ -25,9 +42,13 @@ class LandingPage extends HTMLElement {
       if (!this.lenisInstance || !custom.detail) return
       event.preventDefault()
       const { top, behavior } = custom.detail
+      const distance = Math.abs(top - this.lenisInstance.scroll)
+      const duration = Math.min(1.0, Math.max(0.55, distance / 1600))
       this.lenisInstance.scrollTo(top, {
         immediate: behavior === 'instant',
-        duration: 0.9
+        duration,
+        easing: SMOOTH_EASE_OUT,
+        lock: false
       })
     }
     window.addEventListener('landing:scroll-to', onProgrammaticScroll)
@@ -80,47 +101,56 @@ class LandingPage extends HTMLElement {
     media.add(`(pointer: coarse) and ${motion}, (max-width: 767px) and ${motion}`, () => {
       let cancelled = false
       let destroy: (() => void) | undefined
-      let idleId: number | undefined
-      let timeoutId: number | undefined
-      const mountLenis = () => {
-        if (cancelled) return
-        void import('lenis').then(({ default: Lenis }) => {
-          if (cancelled) return
-          const lenis = new Lenis({
-            syncTouch: true,
-            syncTouchLerp: 0.12,
-            touchInertiaExponent: 1.5,
-            smoothWheel: false,
-            prevent: node => node.matches('dialog, nav.open, input, textarea, select')
-          })
-          this.lenisInstance = lenis
-          const tick = (seconds: number) => lenis.raf(seconds * 1000)
-          lenis.on('scroll', ScrollTrigger.update)
-          gsap.ticker.add(tick)
 
-          const syncDialog = () => this.querySelector('dialog[open]') ? lenis.stop() : lenis.start()
-          const observer = new MutationObserver(syncDialog)
-          this.querySelectorAll('dialog').forEach(dialog => {
-            observer.observe(dialog, { attributes: true, attributeFilter: ['open'] })
-          })
-          syncDialog()
-          destroy = () => {
-            if (this.lenisInstance === lenis) this.lenisInstance = undefined
-            observer.disconnect()
-            gsap.ticker.remove(tick)
-            lenis.destroy()
-          }
-        }).catch(error => console.warn('Se mantiene el desplazamiento nativo', error))
-      }
-      if (typeof window.requestIdleCallback === 'function') {
-        idleId = window.requestIdleCallback(mountLenis, { timeout: 600 })
-      } else {
-        timeoutId = window.setTimeout(mountLenis, 60)
-      }
+      void import('lenis').then(({ default: Lenis }) => {
+        if (cancelled) return
+        const lenis = new Lenis({
+          lerp: 0.095,
+          smoothWheel: true,
+          wheelMultiplier: 1,
+          syncTouch: true,
+          syncTouchLerp: 0.08,
+          touchMultiplier: 1.35,
+          touchInertiaExponent: 1.72,
+          allowNestedScroll: true,
+          stopInertiaOnNavigate: true,
+          prevent: node => node.matches('dialog, nav.open, textarea, select')
+        })
+        this.lenisInstance = lenis
+        const tick = (seconds: number) => lenis.raf(seconds * 1000)
+        lenis.on('scroll', ScrollTrigger.update)
+        gsap.ticker.lagSmoothing(0)
+        gsap.ticker.add(tick)
+
+        const syncDialog = () => (this.querySelector('dialog[open]') ? lenis.stop() : lenis.start())
+        const dialogObserver = new MutationObserver(syncDialog)
+        this.querySelectorAll('dialog').forEach(dialog => {
+          dialogObserver.observe(dialog, { attributes: true, attributeFilter: ['open'] })
+        })
+        syncDialog()
+
+        let viewportTimer: number | undefined
+        const onViewportResize = () => {
+          window.clearTimeout(viewportTimer)
+          viewportTimer = window.setTimeout(() => {
+            if (!lenis.isScrolling) lenis.resize()
+          }, 160)
+        }
+        window.visualViewport?.addEventListener('resize', onViewportResize, { passive: true })
+
+        destroy = () => {
+          if (this.lenisInstance === lenis) this.lenisInstance = undefined
+          window.clearTimeout(viewportTimer)
+          window.visualViewport?.removeEventListener('resize', onViewportResize)
+          dialogObserver.disconnect()
+          gsap.ticker.remove(tick)
+          gsap.ticker.lagSmoothing(500, 33)
+          lenis.destroy()
+        }
+      }).catch(error => console.warn('Se mantiene el desplazamiento nativo', error))
+
       return () => {
         cancelled = true
-        if (idleId !== undefined && typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(idleId)
-        if (timeoutId !== undefined) window.clearTimeout(timeoutId)
         destroy?.()
       }
     })
@@ -205,14 +235,22 @@ class LandingPage extends HTMLElement {
     const scheduleRefresh = () => {
       window.clearTimeout(refreshTimer)
       refreshTimer = window.setTimeout(() => {
-        if (this.isConnected) ScrollTrigger.refresh(true)
+        if (!this.isConnected) return
+        if (this.lenisInstance && !this.lenisInstance.isScrolling) {
+          this.lenisInstance.resize()
+        }
+        ScrollTrigger.refresh(true)
       }, 120)
     }
     const observer = new ResizeObserver(scheduleRefresh)
     const form = this.querySelector('[data-form-card]')
     if (form) observer.observe(form)
     document.fonts.ready.then(() => {
-      if (this.isConnected) ScrollTrigger.refresh()
+      if (!this.isConnected) return
+      if (this.lenisInstance && !this.lenisInstance.isScrolling) {
+        this.lenisInstance.resize()
+      }
+      ScrollTrigger.refresh()
     })
 
     this.dispose = () => {
