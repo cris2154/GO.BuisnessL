@@ -19,16 +19,7 @@
   }
   @media (prefers-reduced-motion: no-preference) {
     html:not(.lenis-smooth) { scroll-behavior: smooth; }
-    [data-rings] {
-      opacity: 0;
-      transition: opacity 360ms ease-out;
-    }
-    [data-rings][data-ready] {
-      opacity: 1;
-    }
-    [data-scroll-progress],
-    [data-hero-orb],
-    [data-hero-orbit] {
+    [data-scroll-progress] {
       will-change: transform;
     }
   }
@@ -49,7 +40,6 @@
   button { cursor: pointer; }
   ::selection { @apply bg-aqua text-ink; }
   @media (prefers-reduced-motion: reduce) {
-    [data-rings] { display: none !important; }
     *, *::before, *::after {
       scroll-behavior: auto !important;
       transition-duration: 0.01ms !important;
@@ -156,6 +146,9 @@
 }
 
 /* El diálogo permanece abierto mientras el video y el fondo se desvanecen. */
+dialog#presentacion form[autofocus]:focus { outline: none; }
+dialog#presentacion button:focus-visible { outline-color: white; }
+
 dialog#presentacion {
   opacity: 0;
   transition-property: opacity, transform, filter;

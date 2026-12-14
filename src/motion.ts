@@ -103,8 +103,6 @@ class LandingPage extends HTMLElement {
       }
     })
 
-    const canvas = this.querySelector<HTMLCanvasElement>('[data-rings]')
-    if (canvas) media.add(motion, () => deferRings(canvas))
     let mounting = true
     media.add(motion, context => {
       gsap.fromTo('[data-scroll-progress]', { scaleX: 0 }, {
@@ -112,8 +110,8 @@ class LandingPage extends HTMLElement {
         ease: 'none',
         scrollTrigger: { id: 'scroll-progress', start: 0, end: 'max', scrub: true }
       })
-      if (mounting && !location.hash && window.scrollY === 0) animateIntro()
-      animateHeroAmbient()
+      const hero = this.querySelector<HTMLElement>('[data-hero]')
+      const showIntro = mounting && (!location.hash || location.hash === '#inicio') && window.scrollY === 0
       animateOpportunity()
       revealSection('[data-benefits]', '[data-reveal]')
       revealCards(context, '[data-benefit]', 28)
@@ -121,11 +119,12 @@ class LandingPage extends HTMLElement {
       revealSection('section[data-closing]', '[data-closing-item], [data-closing-heading], [data-closing-cta]')
       revealCards(context, '[data-footer]', 16)
       ScrollTrigger.sort()
+      if (hero) return bindHeroIntro(hero, showIntro, context)
     })
     mounting = false
 
     media.add(`(min-width: 64rem) and ${motion}`, () => {
-      animateHeroScroll()
+      animateScrollHint()
       gsap.fromTo('[data-opp-card]', { yPercent: 4 }, {
         yPercent: -4, ease: 'none',
         scrollTrigger: { trigger: '[data-opportunity]', start: 'top bottom', end: 'bottom top', scrub: .7 }
@@ -180,96 +179,53 @@ class LandingPage extends HTMLElement {
   }
 }
 
-function deferRings(canvas: HTMLCanvasElement) {
-  let cancelled = false
-  let dispose: (() => void) | undefined
-  const isCompact = window.matchMedia('(pointer: coarse), (max-width: 767px)').matches
-  const load = () => {
-    if (cancelled) return
-    void import('./components/MagicRings.js').then(({ mountRings }) => {
-      if (cancelled) return
-      dispose = mountRings(canvas, isCompact ? { ringCount: 4, maxDevicePixelRatio: 1 } : undefined)
-      requestAnimationFrame(() => {
-        if (!cancelled) canvas.setAttribute('data-ready', '')
-      })
-    }).catch(error => console.warn('Se mantiene el fondo estático', error))
+function bindHeroIntro(hero: HTMLElement, showIntro: boolean, context: gsap.Context) {
+  const dialog = hero.querySelector<HTMLDialogElement>('#presentacion')
+  let intro: gsap.core.Timeline | undefined
+  // Los tweens from() aplican su estado inicial incluso en una línea de tiempo pausada.
+  // Crear la secuencia solo después de que el diálogo haya salido de la pantalla.
+  const play = () => {
+    if (dialog?.open) return
+    if (!intro) context.add(() => { intro = createHeroIntro(hero) })
+    intro?.restart()
   }
-  const observer = new IntersectionObserver(entries => {
-    if (!entries.some(entry => entry.isIntersecting)) return
-    observer.disconnect()
-    if ('requestIdleCallback' in window) window.requestIdleCallback(load, { timeout: 900 })
-    else setTimeout(load, 80)
+  const observer = new MutationObserver(() => {
+    if (dialog?.open && intro?.isActive()) intro.progress(1)
   })
-  const dialog = document.querySelector<HTMLDialogElement>('#presentacion')
-  const observe = () => observer.observe(canvas)
-  const ready = () => {
-    if (dialog?.open) dialog.addEventListener('close', observe, { once: true })
-    else observe()
+  if (dialog) {
+    observer.observe(dialog, { attributes: true, attributeFilter: ['open'] })
+    dialog.addEventListener('close', play)
   }
-  if (document.readyState === 'complete') ready()
-  else window.addEventListener('load', ready, { once: true })
+  if (showIntro && !dialog?.open) play()
   return () => {
-    cancelled = true
-    canvas.removeAttribute('data-ready')
-    window.removeEventListener('load', ready)
-    dialog?.removeEventListener('close', observe)
     observer.disconnect()
-    dispose?.()
+    dialog?.removeEventListener('close', play)
   }
 }
 
-function animateIntro() {
-  // Entrada rápida (<= 200ms) manteniendo el contenido visible en la primera pintura.
-  gsap.timeline({ defaults: { duration: .16, ease: 'power3.out' } })
-    .from('[data-intro]', { y: 8, stagger: .01, clearProps: 'transform' }, 0)
-    .from('[data-hero-art]', { y: 8, scale: .985, clearProps: 'transform' }, 0)
-    .from('[data-hero-orb], [data-hero-orbit]', {
-      scale: .95, opacity: .8, stagger: .01, clearProps: 'opacity'
-    }, 0)
+function createHeroIntro(hero: HTMLElement) {
+  const select = gsap.utils.selector(hero)
+  const intro = gsap.timeline({
+    paused: true,
+    defaults: { duration: .5, ease: 'power3.out', clearProps: 'transform,transformOrigin,opacity,visibility' }
+  })
+  const descend = { y: -16, scale: .94, autoAlpha: 0, transformOrigin: '50% 0%' }
+  return intro
+    .from(select('h1 > span'), { ...descend, y: -24, scale: .88, stagger: .11, duration: .62 }, 0)
+    .from(select('h1 + p'), { ...descend }, .22)
+    .from(select('[data-hero-art]'), {
+      ...descend, y: -26, scale: .86, duration: .72, ease: 'power2.out'
+    }, .32)
+    // El botón magnético gestiona su propia transformación.
+    .from(select('#ver-video'), { ...descend }, .46)
+    .from(select('.actions > .cta'), { opacity: 0, clearProps: 'opacity' }, .52)
+    .from(select('.actions > .cta > span:last-of-type'), { ...descend, y: -8 }, .52)
+    .from(select('.actions + p'), { ...descend, y: -10 }, .62)
+    .from(select('ul > li'), { ...descend, stagger: .06 }, .7)
+
 }
 
-function animateHeroAmbient() {
-  // Movimiento ambiental GPU-only en el Hero; se pausa automáticamente fuera de pantalla.
-  const orb = gsap.to('[data-hero-orb]', {
-    scale: 1.03,
-    delay: .22,
-    duration: 3.6,
-    ease: 'sine.inOut',
-    repeat: -1,
-    yoyo: true
-  })
-  const orbit = gsap.to('[data-hero-orbit]', {
-    rotation: 360,
-    duration: 28,
-    ease: 'none',
-    repeat: -1
-  })
-  ScrollTrigger.create({
-    id: 'hero-ambient',
-    trigger: '[data-hero]',
-    start: 'top bottom',
-    end: 'bottom top',
-    onEnter: () => { orb.play(); orbit.play() },
-    onEnterBack: () => { orb.play(); orbit.play() },
-    onLeave: () => { orb.pause(); orbit.pause() },
-    onLeaveBack: () => { orb.pause(); orbit.pause() }
-  })
-}
-
-function animateHeroScroll() {
-  gsap.timeline({
-    defaults: { ease: 'none' },
-    scrollTrigger: {
-      id: 'hero-parallax',
-      trigger: '[data-hero]',
-      start: 'top top',
-      end: 'bottom top',
-      scrub: .55
-    }
-  })
-    .to('[data-hero-orb]', { yPercent: -7 }, 0)
-    .to('[data-hero-orbit]', { yPercent: -10 }, 0)
-
+function animateScrollHint() {
   gsap.to('[data-scroll-hint]', {
     autoAlpha: 0, y: 10, ease: 'none',
     scrollTrigger: { start: 20, end: 160, scrub: true }

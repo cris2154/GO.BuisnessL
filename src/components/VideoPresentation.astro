@@ -25,12 +25,11 @@ const posterWebp = await getImage({ src: posterSource, width: 450, height: 800, 
   aria-label="Video de presentación de GO.BUSINESS"
   class="fixed m-auto overflow-visible rounded-3xl bg-ink p-0 shadow-2xl"
 >
-  <form method="dialog">
+  <form method="dialog" tabindex="-1" autofocus>
     <button
       type="submit"
       data-video-close
       aria-label="Cerrar video"
-      autofocus
       class="absolute top-3 right-3 z-10 grid size-11 cursor-pointer place-items-center rounded-full bg-black/75 text-white transition-colors hover:bg-black"
     >
       <X aria-hidden="true" />

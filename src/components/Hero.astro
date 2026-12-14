@@ -10,24 +10,16 @@ const highlights = [
   { icon: UsersRound, title: 'Experiencia comercial', short: 'Trato con clientes', detail: 'Trato real con clientes' }
 ]
 ---
-<section id="inicio" data-hero aria-labelledby="titulo" class="hero relative isolate flex min-h-svh flex-col justify-center overflow-hidden bg-ink pt-16 pb-5 text-white lg:pt-24 lg:pb-16">
-  <div class="hero-rings pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
-    <canvas data-rings class="absolute inset-0 block size-full"></canvas>
-  </div>
-  <div class="wrap relative grid min-w-0 items-center justify-items-center text-center lg:grid-cols-[55fr_45fr] lg:gap-x-8 lg:gap-y-12 lg:text-left">
+<section id="inicio" data-hero aria-labelledby="titulo" class="hero relative isolate flex flex-col justify-center overflow-hidden bg-ink text-white">
+  <div class="wrap relative grid min-w-0 items-center justify-items-center text-center lg:text-left">
     <div class="hero-copy relative z-10 contents w-full min-w-0 flex-col lg:flex lg:items-start">
-      <p data-intro class="inline-flex items-center gap-3 text-[11px] font-bold tracking-[0.16em] text-aqua uppercase lg:text-xs">
-        <span class="h-0.5 w-8 bg-aqua" aria-hidden="true"></span>
-        Para estudiantes
-        <span class="h-0.5 w-8 bg-aqua lg:hidden" aria-hidden="true"></span>
-      </p>
-      <h1 id="titulo" data-intro class="mt-3 font-display font-normal lg:mt-5">
-        Estudia y <span class="block text-aqua">genera ingresos</span>
+      <h1 id="titulo" class="font-display font-normal">
+        <span class="block">Estudia y</span> <span class="block text-aqua">genera ingresos</span>
       </h1>
-      <p data-intro class="mt-3 max-w-[44ch] text-[15px] text-balance leading-relaxed text-[#e0ecf9] sm:text-lg lg:mt-5">
+      <p class="max-w-[44ch] text-balance leading-relaxed text-[#e0ecf9]">
         Gana experiencia en ventas sin dejar tus estudios.
       </p>
-      <div data-intro class="actions contents flex-wrap items-center justify-center gap-x-6 gap-y-2 lg:mt-7 lg:flex">
+      <div class="actions contents flex-wrap items-center justify-center lg:flex">
         <a class="cta" data-magnetic href="#postular">
           <span data-btn-shine aria-hidden="true" class="btn-shine pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/45 to-transparent"></span>
           <span class="relative z-10">Quiero postular</span>
@@ -35,7 +27,7 @@ const highlights = [
         </a>
         <VideoPresentation />
       </div>
-      <p data-intro class="mt-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-[#cfdfef] sm:text-sm lg:mt-4">
+      <p class="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-[#cfdfef] sm:text-sm">
         <span>Registro gratuito</span>
         <span aria-hidden="true" class="text-aqua/70">·</span>
         <span>No necesitas experiencia</span>
@@ -44,8 +36,6 @@ const highlights = [
 
     <div data-hero-art class="relative w-full min-w-0" aria-hidden="true">
       <div class="art">
-        <div class="orb" data-hero-orb></div>
-        <div class="orbit" data-hero-orbit></div>
         <div class="student-clip">
           <Picture
             src={photo}
@@ -63,7 +53,7 @@ const highlights = [
       </div>
     </div>
 
-    <ul data-intro class="mt-5 grid w-full grid-cols-3 gap-1 border-t border-white/15 pt-4 lg:col-span-2 lg:mt-0 lg:gap-4 lg:pt-6">
+    <ul class="grid w-full grid-cols-3 gap-x-[1%] border-t border-white/15 lg:col-span-2">
       {highlights.map(({ icon: Icon, title, short, detail }) => (
         <li class="flex flex-col items-center gap-2 text-center lg:flex-row lg:gap-3 lg:text-left lg:not-first:border-l lg:not-first:border-white/15 lg:not-first:pl-6">
           <span class="grid size-7 shrink-0 place-items-center text-aqua lg:size-10 lg:rounded-full lg:bg-aqua/10">
@@ -91,31 +81,44 @@ const highlights = [
 </section>
 <style>
   .hero {
+    min-height: 100vh;
+    min-height: 100svh;
+    padding-block: max(3.5rem, 8svh) 2svh;
     background-image:
       radial-gradient(ellipse at 50% 62%, #09496a 0, transparent 58%),
       radial-gradient(ellipse at 50% 18%, rgb(50 231 228 / 0.08) 0, transparent 48%);
   }
-  .hero-rings {
-    mask-image: radial-gradient(ellipse at 50% 58%, #000 32%, #0009 66%, transparent 96%);
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(circle, rgb(124 237 255 / 28%) .85px, transparent 1.1px) center / 14px 14px;
+    mask-image: radial-gradient(ellipse at 50% 48%, transparent 12%, #000 85%),
+      linear-gradient(transparent, #000 32%, #000 72%, transparent);
+    mask-composite: intersect;
   }
+  .wrap { width: 89%; }
   .wrap, .hero-copy { container-type: inline-size; }
+  .hero-copy > :not(:first-child) { margin-top: clamp(.5rem, 1.5svh, 1.25rem); }
+  .hero-copy > h1 + p { font-size: clamp(.9375rem, 1.9svh, 1.125rem); }
+  .hero ul { margin-top: 2.4svh; padding-top: 1.8svh; }
   h1 {
-    font-size: min(10.8cqi, 4.5rem);
+    font-size: min(10.8cqi, max(2rem, 8svh), 4.5rem);
     line-height: 1.12;
     letter-spacing: -.04em;
   }
   .art {
     position: relative;
     margin: 0 auto;
-    width: min(76%, max(10rem, 32svh), 21rem);
+    width: min(76%, max(9rem, 32svh), 21rem);
     aspect-ratio: 1;
   }
-  .orb, .orbit {
+  .art::before {
+    content: '';
     position: absolute;
     border-radius: 50%;
     aspect-ratio: 1;
-  }
-  .orb {
     width: 88%;
     left: 6%;
     bottom: 2%;
@@ -123,12 +126,6 @@ const highlights = [
     box-shadow:
       inset -10px 7px 42px #00376d20,
       0 24px 64px rgb(3 199 214 / 0.2);
-  }
-  .orbit {
-    width: 98%;
-    left: 1%;
-    bottom: -3%;
-    border: 1px solid #73eeff68;
   }
   .student-clip {
     position: absolute;
@@ -155,13 +152,13 @@ const highlights = [
   @media (width < 64rem) {
     .wrap { max-width: 33rem; }
     [data-hero-art], .actions :global(#ver-video) {
-      grid-area: 4 / 1;
+      grid-area: 3 / 1;
     }
-    [data-hero-art] { margin-block: clamp(1.5rem, 4svh, 3rem) 1.5rem; }
+    [data-hero-art] { margin-block: clamp(1.25rem, 4svh, 3rem) 3svh; }
     .actions :global(#ver-video) {
       place-self: end end;
       position: relative;
-      margin-bottom: 2rem;
+      margin-bottom: 4svh;
       padding: .375rem .75rem .375rem .375rem;
       min-height: 2.75rem;
       gap: .375rem;
@@ -178,20 +175,23 @@ const highlights = [
       background: var(--color-aqua);
       border: 0;
     }
-    .actions .cta { width: 100%; min-height: 3.25rem; padding-block: .75rem; }
-    .hero-rings { mask-image: linear-gradient(transparent 15%, #000 50%, transparent 82%); }
+    .actions .cta { width: 100%; min-height: clamp(3rem, 6.5svh, 3.75rem); padding-block: 1%; }
   }
   @media (width < 40rem) and (height <= 44rem) {
-    .hero { padding-block: 3.5rem .75rem; }
-    .hero-copy > p:not(:first-child), h1 { margin-top: .5rem; }
-    [data-hero-art] { margin-block: 1.25rem 1rem; }
-    .actions :global(#ver-video) { margin-bottom: 1.25rem; }
-    .hero ul { margin-top: .75rem; padding-top: .5rem; }
+    .hero-copy > :not(:first-child) { margin-top: 1.2svh; }
+    [data-hero-art] { margin-block: 3svh 2svh; }
+    .hero ul { margin-top: 1.5svh; padding-top: 1svh; }
     .hero li { gap: .25rem; }
   }
   @media (width >= 64rem) {
-    .hero { background-image: radial-gradient(ellipse at 76% 44%, #09496a, transparent 58%); }
-    .hero-rings { mask-image: linear-gradient(to right, #0003 25%, #000 75%); }
-    .art { width: min(100%, 30rem, 55svh); }
+    .hero {
+      padding-block: max(4rem, 10vh) max(4rem, 8vh);
+      background-image: radial-gradient(ellipse at 76% 44%, #09496a, transparent 58%);
+    }
+    .wrap { grid-template-columns: 54% 43%; gap: 5vh 3%; }
+    .hero-copy > :not(:first-child) { margin-top: 2vh; }
+    .actions { width: 100%; justify-content: flex-start; gap: 1vh 4%; }
+    .hero ul { margin-top: 0; padding-top: 2.5vh; }
+    .art { width: min(100%, 30rem, 55vh); }
   }
 </style>
