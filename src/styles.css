@@ -14,7 +14,8 @@
   html {
     color-scheme: only light;
     background-color: #fff;
-    --header-offset: 3.75rem;
+    --nav-top: calc(env(safe-area-inset-top, 0px) + clamp(.5rem, 1.5svh, 1rem));
+    --header-offset: calc(3.75rem + var(--nav-top));
     scroll-padding-top: var(--header-offset);
   }
   @media (prefers-reduced-motion: no-preference) {

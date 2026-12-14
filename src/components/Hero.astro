@@ -1,6 +1,10 @@
 ---
 import { Picture } from 'astro:assets'
-import { ArrowRight, CalendarClock, Check, UsersRound, Wallet } from 'lucide-astro'
+import ArrowRight from 'lucide-astro/ArrowRight'
+import CalendarClock from 'lucide-astro/CalendarClock'
+import Check from 'lucide-astro/Check'
+import UsersRound from 'lucide-astro/UsersRound'
+import Wallet from 'lucide-astro/Wallet'
 import photo from '../assets/Maya.png'
 import VideoPresentation from './VideoPresentation.astro'
 
@@ -70,18 +74,14 @@ const highlights = [
 </section>
 <style>
   .hero {
+    --content-offset: clamp(.75rem, 2svh, 1.25rem);
     min-height: 100vh;
     min-height: 100svh;
-    padding-block: max(3.5rem, 8svh) 6svh;
-  }
-  .hero::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='grain' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23grain)'/%3E%3C/svg%3E");
-    opacity: .045;
-    mask-image: linear-gradient(black calc(100% - 3rem), transparent calc(100% - 2px));
+    padding-block: calc(max(3.5rem + var(--nav-top), 8svh) + var(--content-offset))
+      calc(6svh - var(--content-offset));
+    background-image:
+      linear-gradient(to top, var(--color-ink) 2px, transparent 3rem),
+      url('../assets/hero-grain.png');
   }
   .wrap { width: 89%; }
   .wrap, .hero-copy { container-type: inline-size; }
@@ -176,8 +176,8 @@ const highlights = [
     }
   }
   @media (width < 40rem) and (height <= 44rem) {
-    .hero { padding-bottom: 2svh; }
-    .art { width: min(76%, 27svh); }
+    .hero { --content-offset: .5rem; padding-bottom: 1svh; }
+    .art { width: min(76%, 26svh); }
     .hero-copy > :not(:first-child) { margin-top: 1.2svh; }
     [data-hero-art] { margin-top: 3svh; }
     .actions .cta { margin-top: .875rem; }
@@ -186,7 +186,8 @@ const highlights = [
   }
   @media (width >= 64rem) {
     .hero {
-      padding-block: max(4rem, 10vh) max(4rem, 8vh);
+      padding-block: calc(max(4rem + var(--nav-top), 10vh) + var(--content-offset))
+        calc(max(4rem, 8vh) - var(--content-offset));
     }
     .wrap { grid-template-columns: 54% 43%; gap: 5vh 3%; }
     .hero-copy > :not(:first-child) { margin-top: 2vh; }

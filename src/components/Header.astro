@@ -1,5 +1,8 @@
 ---
-import { ArrowDownRight, ArrowRight, Menu, X } from 'lucide-astro'
+import ArrowDownRight from 'lucide-astro/ArrowDownRight'
+import ArrowRight from 'lucide-astro/ArrowRight'
+import Menu from 'lucide-astro/Menu'
+import X from 'lucide-astro/X'
 import BrandLogo from './BrandLogo.astro'
 
 const links = [
@@ -7,7 +10,7 @@ const links = [
   { href: '#beneficios', label: 'Beneficios' }
 ]
 ---
-<header data-site-header class="pointer-events-none fixed inset-x-0 top-0 z-40 text-white">
+<header data-site-header class="pointer-events-none fixed inset-x-0 top-[var(--nav-top)] z-40 text-white">
   <div class="nav-shell wrap pointer-events-auto relative isolate flex min-h-12 items-center gap-2 text-[13px] md:min-h-13 md:gap-6">
     <div class="nav-backdrop" aria-hidden="true">
       <div class="absolute inset-x-8 bottom-0 h-0.5 overflow-hidden rounded-full">
@@ -129,7 +132,7 @@ const links = [
       position: absolute;
       display: grid;
       inset: 100% -.5rem auto;
-      max-height: calc(100dvh - 5rem);
+      max-height: calc(100dvh - 5rem - var(--nav-top));
       overflow-y: auto;
       overscroll-behavior: contain;
       border-radius: 1.25rem;
