@@ -19,9 +19,9 @@ export const reglasNumericas = {
     defaultError: 'Debes tener al menos 18 años. Ingresa una edad de 18 a 120 años.'
   },
   celular: {
-    pattern: '[0-9]{9,12}',
-    maxlength: 12,
-    defaultError: 'Ingresa de 9 a 12 dígitos, sin espacios ni símbolos.'
+    pattern: '\\+?[0-9]{9,15}',
+    maxlength: 16,
+    defaultError: 'Ingresa de 9 a 15 dígitos (puedes incluir + al inicio para el código de país).'
   }
 }
 

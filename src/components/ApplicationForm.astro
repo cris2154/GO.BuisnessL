@@ -59,11 +59,11 @@ const campos: {
     icon: Smartphone,
     type: 'tel',
     autocomplete: 'tel',
-    inputmode: 'numeric',
+    inputmode: 'tel',
     enterkeyhint: 'next',
-    placeholder: 'De 9 a 12 dígitos',
+    placeholder: 'Ej. 987654321 o +51987654321',
     required: true,
-    hint: 'Solo dígitos sin espacios ni símbolos (ej. 987654321).',
+    hint: 'Solo números y opcional + al inicio para el código (ej. +51987654321).',
     ...reglasNumericas.celular
   },
   {
@@ -356,18 +356,47 @@ const campos: {
 
   const dirty = new WeakSet<HTMLInputElement>()
 
+  // Precalienta el webhook / token OAuth una sola vez cuando el usuario empieza a llenar el formulario.
+  let warmupTriggered = false
+  form.addEventListener(
+    'focusin',
+    () => {
+      if (warmupTriggered) return
+      warmupTriggered = true
+      void fetch('/api/warmup', { method: 'POST', keepalive: true }).catch(() => {})
+    },
+    { once: true }
+  )
+
   // Validar antes de que maxlength recorte un número pegado.
-  form.querySelectorAll<HTMLInputElement>('input[inputmode="numeric"]').forEach(field => {
+  // Edad: solo dígitos; Celular: dígitos y opcional '+' únicamente al inicio.
+  form.querySelectorAll<HTMLInputElement>('input[inputmode="numeric"], input[inputmode="tel"]').forEach(field => {
+    const allowLeadingPlus = field.inputMode === 'tel'
+    const isValidCandidate = (value: string) =>
+      allowLeadingPlus ? /^\+?[0-9]*$/.test(value) : /^[0-9]*$/.test(value)
+
     field.addEventListener('beforeinput', event => {
-      if (event.data && /\D/.test(event.data)) event.preventDefault()
+      if (!event.data) return
+      const start = field.selectionStart ?? field.value.length
+      const end = field.selectionEnd ?? field.value.length
+      const nextValue = field.value.slice(0, start) + event.data + field.value.slice(end)
+      if (!isValidCandidate(nextValue)) event.preventDefault()
     })
     field.addEventListener('paste', event => {
       const text = event.clipboardData?.getData('text')
       if (!text) return
-      const selected = (field.selectionEnd ?? 0) - (field.selectionStart ?? 0)
-      if (/\D/.test(text) || field.value.length - selected + text.length > field.maxLength) {
+      const start = field.selectionStart ?? field.value.length
+      const end = field.selectionEnd ?? field.value.length
+      const nextValue = field.value.slice(0, start) + text + field.value.slice(end)
+      if (!isValidCandidate(nextValue) || nextValue.length > field.maxLength) {
         event.preventDefault()
-        showFieldError(field, 'Pega solo números, hasta ' + field.maxLength + ' dígitos.', true)
+        showFieldError(
+          field,
+          allowLeadingPlus
+            ? 'Pega solo números (con + opcional al inicio), hasta ' + field.maxLength + ' caracteres.'
+            : 'Pega solo números, hasta ' + field.maxLength + ' dígitos.',
+          true
+        )
       }
     })
   })

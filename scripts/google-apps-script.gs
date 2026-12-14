@@ -6,7 +6,7 @@
  * 2. Pega este código completo y guarda.
  * 3. En Configuración del proyecto → Propiedades de script, agrega SHEET_ID
  *    (entre /d/ y /edit en la URL) y WEBHOOK_SECRET (la misma clave que GOOGLE_SHEETS_WEBHOOK_SECRET).
- * 4. Clic en "Implementar" → "Nueva implementación" → Tipo: "Aplicación web".
+ * 4. Clic en "Implementar" → "Nueva implementación" (o "Administrar implementaciones" → nueva versión) → Tipo: "Aplicación web".
  *    - Ejecutar como: Yo
  *    - Quién tiene acceso: Cualquier persona
  * 5. Copia la URL /exec generada y pégala en GOOGLE_SHEETS_WEBHOOK_URL (Railway o Hostinger Node).
@@ -25,10 +25,23 @@ const HEADERS = [
   'Privacidad',
   'Edad'
 ]
+const ROW_NUMBER_FORMATS = ['0', '@', 'dd/MM/yyyy', 'HH:mm:ss', '@', '@', '@', '@', '@', '0']
+const CACHE_TTL_SECONDS = 21600 // 6 horas (máximo de CacheService)
+
+function timingSafeEqual(a, b) {
+  const sa = String(a || '')
+  const sb = String(b || '')
+  let diff = sa.length ^ sb.length
+  const len = Math.max(sa.length, sb.length)
+  for (let i = 0; i < len; i++) {
+    diff |= (sa.charCodeAt(i) || 0) ^ (sb.charCodeAt(i) || 0)
+  }
+  return diff === 0 && sa.length > 0
+}
 
 function sanitizePlainText(value) {
   const text = String(value || '').trim()
-  // Evita inyección de fórmulas (=, +, -, @) al escribir texto plano
+  // Evita inyección de fórmulas (=, +, -, @) al escribir texto plano (conserva '+51...' visible como texto)
   return /^[=+\-@]/.test(text) ? "'" + text : text
 }
 
@@ -59,7 +72,7 @@ function sortNewestFirst(sheet) {
 
 const PREVIOUS_HEADERS = ['ID Envío', ...HEADERS.slice(2)]
 
-function migrateHeaders(sheet) {
+function migrateHeaders(sheet, props, allProps) {
   const headers = sheet.getRange(1, 1, 1, HEADERS.length).getValues()[0]
   if (HEADERS.every((name, i) => headers[i] === name)) return
   if (!PREVIOUS_HEADERS.every((name, i) => headers[i] === name)) {
@@ -75,7 +88,7 @@ function migrateHeaders(sheet) {
     ])
     const codes = sheet.getRange(2, 1, count, 1).getValues()
     let remaining = codes.filter(([code]) => code !== '').length
-    saveLastId(sheet, remaining)
+    saveLastId(sheet, props, allProps, remaining)
     ids = codes.map(([code]) => [code === '' ? '' : remaining--])
   }
 
@@ -88,8 +101,10 @@ function migrateHeaders(sheet) {
 
 function migrateIsoDates(sheet, headers) {
   const legacy = ['Fecha ISO', 'ID Envío', ...PREVIOUS_HEADERS.slice(3, 8)]
-  if (!legacy.every((name, i) => headers[i] === name) ||
-      (headers[7] !== 'Edad' && sheet.getLastColumn() > 7)) {
+  if (
+    !legacy.every((name, i) => headers[i] === name) ||
+    (headers[7] !== 'Edad' && sheet.getLastColumn() > 7)
+  ) {
     throw new Error('Revisa los encabezados de Postulaciones antes de migrar')
   }
   const count = sheet.getLastRow() - 1
@@ -108,43 +123,56 @@ function migrateIsoDates(sheet, headers) {
   sheet.getRange(1, 1, 1, PREVIOUS_HEADERS.length).setValues([PREVIOUS_HEADERS])
 }
 
-function getOrCreateSheet() {
-  const ss = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('SHEET_ID'))
+function getOrCreateSheet(sheetId, props, allProps, cache) {
+  const ss = SpreadsheetApp.openById(sheetId)
   let sheet = ss.getSheetByName(SHEET_NAME)
   if (!sheet) {
     sheet = ss.insertSheet(SHEET_NAME)
   }
+
+  const headerCacheKey = 'HDR_V3_' + sheetId + '_' + sheet.getSheetId()
+  if (cache.get(headerCacheKey) === '1') {
+    return sheet
+  }
+
   if (sheet.getLastRow() === 0) {
     sheet.appendRow(HEADERS)
     sheet.getRange(1, 1, 1, HEADERS.length).setFontWeight('bold')
     sheet.setFrozenRows(1)
   } else {
-    migrateHeaders(sheet)
+    migrateHeaders(sheet, props, allProps)
   }
+  cache.put(headerCacheKey, '1', CACHE_TTL_SECONDS)
   return sheet
 }
 
 // Se ejecuta con el bloqueo del script para que dos envíos no compartan número.
-function saveLastId(sheet, value) {
-  const props = PropertiesService.getScriptProperties()
+function saveLastId(sheet, props, allProps, value) {
   const key = 'LAST_ID_' + sheet.getParent().getId() + '_' + sheet.getSheetId()
-  let previous = Number(props.getProperty(key) || 0)
-  if (!previous && value === undefined && sheet.getLastRow() > 1) {
-    const ids = sheet.getRange(2, 1, sheet.getLastRow() - 1, 1).getValues()
-    previous = ids.reduce((max, [id]) => Math.max(max, Number(id)), 0)
+  let previous = Number((allProps && allProps[key]) || 0)
+  if (!previous && value === undefined) {
+    const lastRow = sheet.getLastRow()
+    if (lastRow > 1) {
+      const ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues()
+      previous = ids.reduce((max, [id]) => Math.max(max, Number(id) || 0), 0)
+    }
   }
   const id = value === undefined ? previous + 1 : Math.max(previous, value)
   if (!Number.isSafeInteger(id)) throw new Error('Contador de postulaciones inválido')
   props.setProperty(key, String(id))
+  if (allProps) allProps[key] = String(id)
   return id
 }
 
-// Ejecutar desde el editor después de publicar para actualizar sin enviar datos.
+// Ejecutar desde el editor después de publicar para actualizar/ordenar manualmente si hace falta.
 function actualizarPostulaciones() {
   const lock = LockService.getScriptLock()
   lock.waitLock(10000)
   try {
-    const sheet = getOrCreateSheet()
+    const props = PropertiesService.getScriptProperties()
+    const allProps = props.getProperties()
+    const cache = CacheService.getScriptCache()
+    const sheet = getOrCreateSheet(allProps.SHEET_ID, props, allProps, cache)
     sortNewestFirst(sheet)
     SpreadsheetApp.flush()
   } finally {
@@ -152,44 +180,68 @@ function actualizarPostulaciones() {
   }
 }
 
-function isDuplicateSubmission(sheet, submissionId) {
+function isDuplicateSubmission(sheet, submissionId, lastRow, cache) {
   if (!submissionId) return false
-  const lastRow = sheet.getLastRow()
+  const cacheKey = 'SUB_' + submissionId
+  if (cache.get(cacheKey) === '1') return true
   if (lastRow <= 1) return false
-  return sheet.getRange(2, 2, lastRow - 1, 1)
-    .createTextFinder(submissionId).matchEntireCell(true).findNext() !== null
+
+  // Como las postulaciones nuevas entran en fila 2, revisar primero el bloque superior acelera hojas grandes.
+  const found =
+    sheet.getRange(2, 2, lastRow - 1, 1).createTextFinder(submissionId).matchEntireCell(true).findNext() !==
+    null
+  if (found) cache.put(cacheKey, '1', CACHE_TTL_SECONDS)
+  return found
 }
 
 function jsonOut(obj) {
-  return ContentService
-    .createTextOutput(JSON.stringify(obj))
-    .setMimeType(ContentService.MimeType.JSON)
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON)
+}
+
+// Endpoint liviano para precalentar el entorno V8 desde /api/warmup sin tocar Google Sheets.
+function doGet() {
+  return jsonOut({ ok: true, warm: true })
 }
 
 function doPost(e) {
+  const props = PropertiesService.getScriptProperties()
+  const allProps = props.getProperties()
+  const expectedSecret = allProps.WEBHOOK_SECRET
+
+  let payload
+  try {
+    payload = JSON.parse((e && e.postData && e.postData.contents) || '{}')
+  } catch (parseErr) {
+    return jsonOut({ ok: false, error: 'invalid_json' })
+  }
+
+  // Valida secreto y edad ANTES de adquirir el lock para rechazar rápido peticiones inválidas.
+  if (!expectedSecret || !timingSafeEqual(payload.secret, expectedSecret)) {
+    return jsonOut({ ok: false, error: 'unauthorized' })
+  }
+  if (!Number.isInteger(payload.edad) || payload.edad < 18 || payload.edad > 120) {
+    return jsonOut({ ok: false, error: 'edad inválida (debe ser entre 18 y 120)' })
+  }
+
+  const submissionId = String(payload.submissionId || '').trim() || Utilities.getUuid()
+  const cache = CacheService.getScriptCache()
+  if (cache.get('SUB_' + submissionId) === '1') {
+    return jsonOut({ ok: true, duplicate: true, submissionId: submissionId })
+  }
+
   const lock = LockService.getScriptLock()
   lock.waitLock(10000)
 
   try {
-    const payload = JSON.parse((e && e.postData && e.postData.contents) || '{}')
-    const expectedSecret = PropertiesService.getScriptProperties().getProperty('WEBHOOK_SECRET')
+    const sheet = getOrCreateSheet(allProps.SHEET_ID, props, allProps, cache)
+    const lastRow = sheet.getLastRow()
 
-    if (!expectedSecret || payload.secret !== expectedSecret) {
-      return jsonOut({ ok: false, error: 'unauthorized' })
-    }
-    if (!Number.isInteger(payload.edad) || payload.edad < 18 || payload.edad > 120) {
-      return jsonOut({ ok: false, error: 'edad inválida (debe ser entre 18 y 120)' })
-    }
-
-    const submissionId = String(payload.submissionId || '').trim() || Utilities.getUuid()
-    const sheet = getOrCreateSheet()
-
-    if (isDuplicateSubmission(sheet, submissionId)) {
+    if (isDuplicateSubmission(sheet, submissionId, lastRow, cache)) {
       return jsonOut({ ok: true, duplicate: true, submissionId: submissionId })
     }
 
     const row = [
-      saveLastId(sheet),
+      saveLastId(sheet, props, allProps),
       sanitizePlainText(submissionId),
       ...fechaHoraLima(payload.fechaIso || new Date()),
       sanitizePlainText(payload.nombreCompleto),
@@ -200,18 +252,21 @@ function doPost(e) {
       payload.edad
     ]
 
-    const nextRow = sheet.getLastRow() + 1
-    const range = sheet.getRange(nextRow, 1, 1, row.length)
-    sheet.getRange(nextRow, 1).setNumberFormat('0')
-    sheet.getRange(nextRow, 5, 1, 5).setNumberFormat('@')
-    formatDates(sheet, nextRow, 1)
-    range.setValues([row])
-    sortNewestFirst(sheet)
+    // Inserta directamente en fila 2 (O(1), más reciente arriba) sin reordenar toda la hoja.
+    if (lastRow > 1) {
+      sheet.insertRowBefore(2)
+    }
+    const targetRange = sheet.getRange(2, 1, 1, row.length)
+    targetRange.setFontWeight('normal')
+    targetRange.setNumberFormats([ROW_NUMBER_FORMATS])
+    targetRange.setValues([row])
     SpreadsheetApp.flush()
+    cache.put('SUB_' + submissionId, '1', CACHE_TTL_SECONDS)
 
     return jsonOut({ ok: true, submissionId: submissionId })
   } catch (err) {
-    return jsonOut({ ok: false, error: String(err) })
+    console.error('[apps-script]', err)
+    return jsonOut({ ok: false, error: 'internal_error' })
   } finally {
     lock.releaseLock()
   }
