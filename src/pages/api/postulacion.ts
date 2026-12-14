@@ -46,6 +46,7 @@ function isPrivateOrLoopbackIp(ip: string): boolean {
   return (
     a === 127 ||
     a === 10 ||
+    (a === 100 && b >= 64 && b <= 127) ||
     (a === 172 && b >= 16 && b <= 31) ||
     (a === 192 && b === 168) ||
     (a === 169 && b === 254)

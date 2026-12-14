@@ -49,6 +49,7 @@ function isPrivateOrLoopbackIp(ip) {
   return (
     a === 127 ||
     a === 10 ||
+    (a === 100 && b >= 64 && b <= 127) ||
     (a === 172 && b >= 16 && b <= 31) ||
     (a === 192 && b === 168) ||
     (a === 169 && b === 254)
@@ -78,9 +79,6 @@ function sanitizeForwardedHeaders(req) {
   const trustedProxy = isTrustedProxyPeer(req.socket?.remoteAddress)
   if (!trustedProxy) {
     delete req.headers['x-forwarded-for']
-    delete req.headers['x-forwarded-proto']
-    delete req.headers['x-forwarded-host']
-    delete req.headers['x-forwarded-port']
     delete req.headers['x-real-ip']
     delete req.headers['cf-connecting-ip']
     return false

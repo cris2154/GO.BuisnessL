@@ -21,6 +21,7 @@ function isPrivateOrLoopbackIp(ip: string): boolean {
   return (
     a === 127 ||
     a === 10 ||
+    (a === 100 && b >= 64 && b <= 127) ||
     (a === 172 && b >= 16 && b <= 31) ||
     (a === 192 && b === 168) ||
     (a === 169 && b === 254)
@@ -34,12 +35,40 @@ function isTrustedProxy(clientAddress: string | undefined): boolean {
   return isPrivateOrLoopbackIp(normalizeIp(clientAddress))
 }
 
-function isSameOriginHeader(headerValue: string, expectedOrigin: string): boolean {
+function parseOrigin(headerValue: string): string | null {
   try {
-    return new URL(headerValue).origin === expectedOrigin
+    const parsed = new URL(headerValue)
+    return parsed.origin === 'null' ? null : parsed.origin
   } catch {
-    return false
+    return null
   }
+}
+
+function allowedRequestOrigins(
+  request: Request,
+  url: URL,
+  isHttps: boolean,
+  trustedProxy: boolean
+): Set<string> {
+  const origins = new Set<string>([url.origin])
+  const hostCandidates = [
+    request.headers.get('host')?.trim(),
+    ...(trustedProxy ? [request.headers.get('x-forwarded-host')?.split(',')[0]?.trim()] : [])
+  ].filter((value): value is string => Boolean(value))
+
+  for (const host of hostCandidates) {
+    if (isHttps) {
+      const httpsOrigin = parseOrigin(`https://${host}`)
+      if (httpsOrigin) origins.add(httpsOrigin)
+    } else {
+      const httpOrigin = parseOrigin(`http://${host}`)
+      if (httpOrigin) origins.add(httpOrigin)
+      const httpsOrigin = parseOrigin(`https://${host}`)
+      if (httpsOrigin) origins.add(httpsOrigin)
+    }
+  }
+
+  return origins
 }
 
 function appendVary(headers: Headers, tokens: string[]) {
@@ -71,23 +100,33 @@ function applySecurityHeaders(headers: Headers, isHttps: boolean) {
   }
 }
 
-function isCrossOriginMutation(request: Request, expectedOrigin: string): boolean {
+function isCrossOriginMutation(
+  request: Request,
+  url: URL,
+  isHttps: boolean,
+  trustedProxy: boolean
+): boolean {
+  // Fetch Metadata (cabecera controlada por el navegador, no falsificable desde JS/HTML):
+  // si es same-origin o none, se aprueba directamente igual que Astro checkOrigin.
   const fetchSite = request.headers.get('sec-fetch-site')?.trim().toLowerCase()
-  if (fetchSite && fetchSite !== 'same-origin' && fetchSite !== 'none') {
-    return true
+  if (fetchSite) {
+    return fetchSite !== 'same-origin' && fetchSite !== 'none'
   }
+
+  // Fallback cuando no llega Sec-Fetch-Site (navegadores antiguos o clientes no-browser):
+  // valida Origin o Referer contra el origen real de la solicitud.
+  const allowedOrigins = allowedRequestOrigins(request, url, isHttps, trustedProxy)
 
   const origin = request.headers.get('origin')?.trim()
   if (origin) {
-    if (origin === 'null' || !isSameOriginHeader(origin, expectedOrigin)) {
-      return true
-    }
-    return false
+    const parsedOrigin = parseOrigin(origin)
+    return !parsedOrigin || !allowedOrigins.has(parsedOrigin)
   }
 
   const referer = request.headers.get('referer')?.trim()
-  if (referer && !isSameOriginHeader(referer, expectedOrigin)) {
-    return true
+  if (referer) {
+    const parsedReferer = parseOrigin(referer)
+    return !parsedReferer || !allowedOrigins.has(parsedReferer)
   }
 
   return false
@@ -107,7 +146,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
 
   // Bloquea mutaciones cross-origin en /api/ incluso con Content-Type: application/json sin Sec-Fetch-Site.
   if (url.pathname.startsWith('/api/') && MUTATING_METHODS.has(request.method)) {
-    if (isCrossOriginMutation(request, url.origin)) {
+    if (isCrossOriginMutation(request, url, isHttps, trustedProxy)) {
       const headers = new Headers({
         'Content-Type': 'application/json; charset=utf-8',
         'Cache-Control': 'no-store'
