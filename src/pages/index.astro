@@ -38,6 +38,12 @@ const posterImage = await getImage({
 <!doctype html>
 <html lang="es-PE">
   <head>
+    <script is:inline>
+      // Reservar el espacio del Hero antes de la primera pintura.
+      if ((!location.hash || location.hash === '#inicio') && window.HTMLDialogElement?.prototype.showModal) {
+        document.documentElement.setAttribute('data-hero-pending', '')
+      }
+    </script>
     <BaseHead
       title="Ventas para estudiantes con horarios flexibles | GO.BUSINESS"
       description="¿Estudias en una universidad o instituto? Postula al área comercial de GO.BUSINESS y gana experiencia en ventas con horarios flexibles y comisiones por resultados."
@@ -72,7 +78,10 @@ const posterImage = await getImage({
       const startMotion = () => {
         video?.removeEventListener('playing', startMotion)
         dialog?.removeEventListener('close', startMotion)
-        void import('../motion')
+        void import('../motion').catch(error => {
+          if (!dialog?.open) document.documentElement.removeAttribute('data-hero-pending')
+          console.warn('Se muestra la página sin animaciones', error)
+        })
       }
       if (dialog?.open && video && video.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) {
         video.addEventListener('playing', startMotion)

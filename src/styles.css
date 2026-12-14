@@ -3,6 +3,7 @@
 @theme {
   --color-ink: #061935;
   --color-aqua: #32e7e4;
+  --color-hero-edge: #30d2d1;
   --color-deep: #006f79;
   --color-copy: #344863;
   --color-mist: #f0f7fb;
@@ -143,6 +144,11 @@
 }
 .field-input:is(:user-valid, .user-valid-fallback):not([aria-invalid="true"]) {
   border-color: #0f766e;
+}
+
+/* El diálogo abierto pertenece a la capa superior y sigue visible. */
+html[data-hero-pending] :is([data-site-header], [data-hero] > .wrap) {
+  opacity: 0 !important;
 }
 
 /* El diálogo permanece abierto mientras el video y el fondo se desvanecen. */

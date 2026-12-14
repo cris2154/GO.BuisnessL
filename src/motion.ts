@@ -103,7 +103,6 @@ class LandingPage extends HTMLElement {
       }
     })
 
-    let mounting = true
     media.add(motion, context => {
       gsap.fromTo('[data-scroll-progress]', { scaleX: 0 }, {
         scaleX: 1,
@@ -111,7 +110,6 @@ class LandingPage extends HTMLElement {
         scrollTrigger: { id: 'scroll-progress', start: 0, end: 'max', scrub: true }
       })
       const hero = this.querySelector<HTMLElement>('[data-hero]')
-      const showIntro = mounting && (!location.hash || location.hash === '#inicio') && window.scrollY === 0
       animateOpportunity()
       revealSection('[data-benefits]', '[data-reveal]')
       revealCards(context, '[data-benefit]', 28)
@@ -119,12 +117,10 @@ class LandingPage extends HTMLElement {
       revealSection('section[data-closing]', '[data-closing-item], [data-closing-heading], [data-closing-cta]')
       revealCards(context, '[data-footer]', 16)
       ScrollTrigger.sort()
-      if (hero) return bindHeroIntro(hero, showIntro, context)
+      if (hero) return bindHeroIntro(hero, context)
     })
-    mounting = false
 
     media.add(`(min-width: 64rem) and ${motion}`, () => {
-      animateScrollHint()
       gsap.fromTo('[data-opp-card]', { yPercent: 4 }, {
         yPercent: -4, ease: 'none',
         scrollTrigger: { trigger: '[data-opportunity]', start: 'top bottom', end: 'bottom top', scrub: .7 }
@@ -179,15 +175,18 @@ class LandingPage extends HTMLElement {
   }
 }
 
-function bindHeroIntro(hero: HTMLElement, showIntro: boolean, context: gsap.Context) {
+function bindHeroIntro(hero: HTMLElement, context: gsap.Context) {
   const dialog = hero.querySelector<HTMLDialogElement>('#presentacion')
   let intro: gsap.core.Timeline | undefined
   // Los tweens from() aplican su estado inicial incluso en una línea de tiempo pausada.
   // Crear la secuencia solo después de que el diálogo haya salido de la pantalla.
   const play = () => {
-    if (dialog?.open) return
+    const root = document.documentElement
+    if (dialog?.open || !root.hasAttribute('data-hero-pending')) return
     if (!intro) context.add(() => { intro = createHeroIntro(hero) })
     intro?.restart()
+    // Mostrar el contenedor con el primer fotograma de GSAP ya aplicado.
+    root.removeAttribute('data-hero-pending')
   }
   const observer = new MutationObserver(() => {
     if (dialog?.open && intro?.isActive()) intro.progress(1)
@@ -196,7 +195,7 @@ function bindHeroIntro(hero: HTMLElement, showIntro: boolean, context: gsap.Cont
     observer.observe(dialog, { attributes: true, attributeFilter: ['open'] })
     dialog.addEventListener('close', play)
   }
-  if (showIntro && !dialog?.open) play()
+  play()
   return () => {
     observer.disconnect()
     dialog?.removeEventListener('close', play)
@@ -221,16 +220,10 @@ function createHeroIntro(hero: HTMLElement) {
     .from(select('.actions > .cta'), { opacity: 0, clearProps: 'opacity' }, .52)
     .from(select('.actions > .cta > span:last-of-type'), { ...descend, y: -8 }, .52)
     .from(select('.actions + p'), { ...descend, y: -10 }, .62)
+    .from(select('ul'), { opacity: 0, clearProps: 'opacity' }, .65)
     .from(select('ul > li'), { ...descend, stagger: .06 }, .7)
-
 }
 
-function animateScrollHint() {
-  gsap.to('[data-scroll-hint]', {
-    autoAlpha: 0, y: 10, ease: 'none',
-    scrollTrigger: { start: 20, end: 160, scrub: true }
-  })
-}
 
 function animateOpportunity() {
   gsap.timeline({

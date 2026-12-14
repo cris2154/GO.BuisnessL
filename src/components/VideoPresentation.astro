@@ -130,7 +130,14 @@ const posterWebp = await getImage({ src: posterSource, width: 450, height: 800, 
       video.muted = !muted
       if (muted && video.paused) void play()
     })
-    dialog.addEventListener('close', () => video.pause())
+    dialog.addEventListener('close', () => {
+      video.pause()
+      const reveal = () => {
+        if (!dialog.open) document.documentElement.removeAttribute('data-hero-pending')
+      }
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) reveal()
+      else setTimeout(reveal, 1200) // Si el módulo de animaciones no llegó a cargar.
+    })
     syncControls()
     if (typeof dialog.showModal === 'function' && (!location.hash || location.hash === '#inicio')) {
       dialog.showModal()
@@ -150,6 +157,7 @@ const posterWebp = await getImage({ src: posterSource, width: 450, height: 800, 
     opener = link
     video.muted = false
     dialog.showModal()
+    document.documentElement.setAttribute('data-hero-pending', '')
     void video.play().catch(() => {})
   }
 
