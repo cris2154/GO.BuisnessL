@@ -13,6 +13,7 @@ if (!['http:', 'https:'].includes(site.protocol)) {
 export default defineConfig({
   site: site.origin,
   output: 'static',
+  server: { host: process.env.NODE_ENV === 'production' },
   adapter: node({ mode: 'standalone' }),
   integrations: [
     sitemap({ filter: (page) => !new URL(page).pathname.startsWith('/api/') })

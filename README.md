@@ -44,11 +44,11 @@ Copia `.env.example` a `.env` y define `SITE_URL` con tu dominio real (ejemplo: 
 ### Despliegue en Railway o Hostinger
 - **Railway (recomendado para híbrido SSG + API):**
   - Build Command: `npm run build`
-  - Start Command: `node ./dist/server/entry.mjs`
+  - Start Command: `npm start` (Railpack lo detecta en `package.json`).
   - Variables: `SITE_URL`, `HOST=0.0.0.0` (Railway inyecta `PORT` automáticamente) + variables de Google Sheets.
   - Healthcheck Path: `/api/health`.
 - **Hostinger:**
-  - En **Hostinger Node.js / VPS**: usa los mismos comandos que Railway (`npm run build` y `node ./dist/server/entry.mjs`).
+  - En **Hostinger Node.js / VPS**: usa los mismos comandos que Railway (`npm run build` y `npm start`).
   - En **Hostinger Hosting Web Estático (sin Node.js)**: sube únicamente `dist/client/` y configura el formulario apuntando directo a un micro-endpoint/worker o Apps Script.
 
 ## Comandos locales
@@ -60,7 +60,7 @@ npm run check
 npm run build
 npm run preview
 # o en producción:
-node ./dist/server/entry.mjs
+npm start
 ```
 
 ## Utilidades de multimedia, marca y tipografía

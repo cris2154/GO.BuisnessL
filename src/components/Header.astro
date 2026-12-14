@@ -8,7 +8,7 @@ const links = [
 ]
 ---
 <header data-site-header class="pointer-events-none fixed inset-x-0 top-0 z-40 text-white">
-  <div class="nav-shell wrap pointer-events-auto relative isolate flex min-h-18 items-center gap-3 md:grid md:min-h-22 md:grid-cols-[1fr_auto_1fr]">
+  <div class="nav-shell wrap pointer-events-auto relative isolate flex min-h-18 items-center gap-3 md:min-h-22 md:gap-8 lg:gap-10">
     <div class="nav-backdrop" aria-hidden="true">
       <div class="absolute inset-x-8 bottom-0 h-0.5 overflow-hidden rounded-full">
         <div data-scroll-progress class="h-full origin-left bg-linear-to-r from-[#149be8] to-aqua"></div>
@@ -35,7 +35,7 @@ const links = [
       <Menu size={21} aria-hidden="true" class="group-aria-expanded:hidden" />
       <X size={21} aria-hidden="true" class="hidden group-aria-expanded:block" />
     </button>
-    <nav id="secciones" aria-label="Principal" class="hidden items-center gap-9 font-medium md:flex lg:gap-12">
+    <nav id="secciones" aria-label="Principal" class="hidden items-center gap-7 font-medium md:flex lg:gap-9">
       {links.map(({ href, label }) => (
         <a href={href} data-nav-link class="nav-link flex min-h-11 items-center justify-between gap-2">
           <span>{label}</span>

@@ -1,6 +1,6 @@
 ---
 import { Picture } from 'astro:assets'
-import { BriefcaseBusiness, CalendarClock, ChevronDown, TrendingUp, UsersRound, Wallet } from 'lucide-astro'
+import { CalendarClock, ChevronDown, UsersRound, Wallet } from 'lucide-astro'
 import photo from '../assets/Maya.png'
 import VideoPresentation from './VideoPresentation.astro'
 
@@ -46,7 +46,6 @@ const highlights = [
       <div class="art">
         <div class="orb" data-hero-orb></div>
         <div class="orbit" data-hero-orbit></div>
-        <div class="dots" data-hero-dots></div>
         <div class="student-clip">
           <Picture
             src={photo}
@@ -61,8 +60,6 @@ const highlights = [
             pictureAttributes={{ class: 'student-frame' }}
           />
         </div>
-        <div class="symbol case" data-hero-symbol><BriefcaseBusiness strokeWidth={1.9} /></div>
-        <div class="symbol chart" data-hero-symbol><TrendingUp strokeWidth={2.3} /></div>
       </div>
     </div>
 
@@ -157,26 +154,6 @@ const highlights = [
     width: 100%;
     height: auto;
     transform: scaleX(-1);
-  }
-  .symbol {
-    display: grid;
-    place-items: center;
-    width: 15%;
-    aspect-ratio: 1;
-    border-radius: 27%;
-    position: absolute;
-    box-shadow: 0 14px 36px #00152b45;
-  }
-  .symbol :global(svg) { width: 54%; height: 54%; }
-  .chart { background: #f3ffff; color: #087f92; right: -3%; top: 18%; rotate: 12deg; }
-  .case { background: #10365e; color: #73fcfa; border: 1px solid #6bc8e2ab; left: -3%; bottom: 14%; rotate: -12deg; }
-  .dots {
-    position: absolute;
-    width: 24%;
-    height: 22%;
-    top: 4%;
-    left: 3%;
-    background: radial-gradient(circle, #8ef5f699 1.4px, transparent 1.7px) 0 0 / 16px 16px;
   }
   @media (width >= 40rem) {
     .art { width: min(74%, 21rem); }

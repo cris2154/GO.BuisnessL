@@ -148,7 +148,7 @@ Antes de publicar, ejecuta `npm run check` y `npm run build`. Verifica que el se
 1. Conecta el repositorio `cris2154/GO.BuisnessL` en Railway.
 2. Configura los comandos de despliegue:
    - **Build Command:** `npm run build`
-   - **Start Command:** `node ./dist/server/entry.mjs`
+   - **Start Command:** `npm start` (Railpack lo detecta en `package.json`).
    - **Healthcheck Path:** `/api/health`
 3. En **Variables**, agrega el dominio real, la URL completa de la aplicación web y la misma clave guardada en Google.
    ```env
@@ -162,7 +162,7 @@ Antes de publicar, ejecuta `npm run check` y `npm run build`. Verifica que el se
 
 ### Hostinger
 - **Plan Hostinger Node.js Web App o VPS (recomendado):**
-  - Usa los mismos comandos y variables que en Railway (`npm run build` → `node ./dist/server/entry.mjs`).
+  - Usa los mismos comandos y variables que en Railway (`npm run build` → `npm start`).
   - Guarda las variables y reinicia el servicio. Verifica con `GET https://tu-dominio.com/api/health` que responda `{"ok":true,"mode":"webhook"}` (o `"sheets-api"`).
 - **Plan Hostinger Hosting Web compartido (solo archivos estáticos, sin Node.js):**
   - Este plan no ejecuta el servidor Node (`dist/server/entry.mjs`).

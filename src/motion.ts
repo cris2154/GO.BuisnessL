@@ -191,12 +191,12 @@ function deferRings(canvas: HTMLCanvasElement) {
 }
 
 function animateIntro() {
-  // El contenido se mantiene visible incluso durante la primera pintura.
-  gsap.timeline({ defaults: { duration: .55, ease: 'power3.out' } })
-    .from('[data-intro]', { y: 12, stagger: .08, clearProps: 'transform' }, 0)
-    .from('[data-hero-art]', { y: 12, clearProps: 'transform' }, 0)
+  // Entrada rápida (<= 200ms) manteniendo el contenido visible en la primera pintura.
+  gsap.timeline({ defaults: { duration: .16, ease: 'power3.out' } })
+    .from('[data-intro]', { y: 10, stagger: .01, clearProps: 'transform' }, 0)
+    .from('[data-hero-art]', { y: 10, clearProps: 'transform' }, 0)
     .from('[data-hero-orb], [data-hero-orbit]', {
-      scale: .92, opacity: .6, stagger: .06, clearProps: 'opacity'
+      scale: .95, opacity: .75, stagger: .01, clearProps: 'opacity'
     }, 0)
 }
 
