@@ -21,6 +21,17 @@ class LandingPage extends HTMLElement {
         toggleClass: { targets: header, className: 'is-scrolled' }
       })
 
+      const hero = this.querySelector<HTMLElement>('[data-hero]')
+      if (hero) {
+        ScrollTrigger.create({
+          id: 'header-cta',
+          trigger: hero,
+          start: 'bottom 18%',
+          end: () => ScrollTrigger.maxScroll(window) + 1,
+          toggleClass: { targets: header, className: 'is-past-hero' }
+        })
+      }
+
       for (const link of links) {
         const section = this.querySelector<HTMLElement>(link.hash)
         if (!section) continue
@@ -39,13 +50,48 @@ class LandingPage extends HTMLElement {
       }
 
       return () => {
-        header.classList.remove('is-scrolled')
+        header.classList.remove('is-scrolled', 'is-past-hero')
         links.forEach(link => link.removeAttribute('aria-current'))
       }
     })
 
     // Mantener las entradas independientes del ancho evita repetirlas al girar el dispositivo.
     const motion = '(prefers-reduced-motion: no-preference)'
+    media.add(`(pointer: coarse) and ${motion}, (max-width: 767px) and ${motion}`, () => {
+      let cancelled = false
+      let destroy: (() => void) | undefined
+      void import('lenis').then(({ default: Lenis }) => {
+        if (cancelled) return
+        const lenis = new Lenis({
+          syncTouch: true,
+          syncTouchLerp: 0.12,
+          touchInertiaExponent: 1.5,
+          smoothWheel: false,
+          prevent: node => node.matches('dialog, nav.open, input, textarea, select')
+        })
+        const tick = (seconds: number) => lenis.raf(seconds * 1000)
+        lenis.on('scroll', ScrollTrigger.update)
+        gsap.ticker.add(tick)
+
+        const dialog = this.querySelector('dialog')
+        const syncDialog = () => dialog?.open ? lenis.stop() : lenis.start()
+        const observer = new MutationObserver(syncDialog)
+        if (dialog) observer.observe(dialog, { attributes: true, attributeFilter: ['open'] })
+        syncDialog()
+        destroy = () => {
+          observer.disconnect()
+          gsap.ticker.remove(tick)
+          lenis.destroy()
+        }
+      }).catch(error => console.warn('Se mantiene el desplazamiento nativo', error))
+      return () => {
+        cancelled = true
+        destroy?.()
+      }
+    })
+
+    const canvas = this.querySelector<HTMLCanvasElement>('[data-rings]')
+    if (canvas) media.add(motion, () => deferRings(canvas))
     let mounting = true
     media.add(motion, context => {
       gsap.fromTo('[data-scroll-progress]', { scaleX: 0 }, {
@@ -112,17 +158,46 @@ class LandingPage extends HTMLElement {
   }
 }
 
+function deferRings(canvas: HTMLCanvasElement) {
+  let cancelled = false
+  let dispose: (() => void) | undefined
+  const load = () => {
+    if (cancelled) return
+    void import('./components/MagicRings.js').then(({ mountRings }) => {
+      if (!cancelled) dispose = mountRings(canvas)
+    }).catch(error => console.warn('Se mantiene el fondo estático', error))
+  }
+  const observer = new IntersectionObserver(entries => {
+    if (!entries.some(entry => entry.isIntersecting)) return
+    observer.disconnect()
+    if ('requestIdleCallback' in window) window.requestIdleCallback(load, { timeout: 1200 })
+    else setTimeout(load, 100)
+  })
+  const dialog = document.querySelector<HTMLDialogElement>('#presentacion')
+  const observe = () => observer.observe(canvas)
+  const ready = () => {
+    if (dialog?.open) dialog.addEventListener('close', observe, { once: true })
+    else observe()
+  }
+  if (document.readyState === 'complete') ready()
+  else window.addEventListener('load', ready, { once: true })
+  return () => {
+    cancelled = true
+    window.removeEventListener('load', ready)
+    dialog?.removeEventListener('close', observe)
+    observer.disconnect()
+    dispose?.()
+  }
+}
+
 function animateIntro() {
   // El contenido se mantiene visible incluso durante la primera pintura.
   gsap.timeline({ defaults: { duration: .55, ease: 'power3.out' } })
     .from('[data-intro]', { y: 12, stagger: .08, clearProps: 'transform' }, 0)
     .from('[data-hero-art]', { y: 12, clearProps: 'transform' }, 0)
-    .from('[data-hero-orb], [data-hero-orbit], [data-hero-dots]', {
+    .from('[data-hero-orb], [data-hero-orbit]', {
       scale: .92, opacity: .6, stagger: .06, clearProps: 'opacity'
     }, 0)
-    .from('[data-hero-symbol]', {
-      scale: .8, opacity: 0, stagger: .1, clearProps: 'opacity'
-    }, .15)
 }
 
 function animateHeroScroll() {
@@ -138,8 +213,6 @@ function animateHeroScroll() {
   })
     .to('[data-hero-orb]', { yPercent: -7 }, 0)
     .to('[data-hero-orbit]', { yPercent: -10, rotation: 12 }, 0)
-    .to('[data-hero-dots]', { yPercent: -15, xPercent: 9 }, 0)
-    .to('[data-hero-symbol]', { yPercent: (i: number) => i === 0 ? -45 : 30 }, 0)
 
   gsap.to('[data-scroll-hint]', {
     autoAlpha: 0, y: 10, ease: 'none',

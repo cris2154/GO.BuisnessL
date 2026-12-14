@@ -18,13 +18,10 @@ const links = [
     <a
       href="#inicio"
       data-brand-link
-      aria-label="GO.BUSINESS — Área comercial, inicio"
-      class="me-auto inline-flex min-h-11 items-center gap-5 rounded-md"
+      aria-label="GO.BUSINESS — Inicio"
+      class="me-auto inline-flex min-h-11 items-center rounded-md"
     >
       <BrandLogo variant="horizontal" class="h-auto w-[clamp(5.5rem,28vw,7rem)] md:w-32" decorative />
-      <span class="hidden border-s border-white/25 ps-5 text-xs font-semibold tracking-[.14em] whitespace-nowrap text-aqua uppercase lg:inline">
-        Área comercial
-      </span>
     </a>
 
     <button
@@ -33,7 +30,7 @@ const links = [
       aria-label="Menú de navegación"
       aria-expanded="false"
       aria-controls="secciones"
-      class="group hidden size-11 shrink-0 place-items-center rounded-full border border-white/25 bg-white/5 transition-colors hover:border-aqua hover:text-aqua aria-expanded:border-aqua aria-expanded:text-aqua md:hidden"
+      class="group order-last hidden size-11 shrink-0 place-items-center rounded-full border border-white/25 bg-white/5 transition-colors hover:border-aqua hover:text-aqua aria-expanded:border-aqua aria-expanded:text-aqua md:order-none md:hidden"
     >
       <Menu size={21} aria-hidden="true" class="group-aria-expanded:hidden" />
       <X size={21} aria-hidden="true" class="hidden group-aria-expanded:block" />
@@ -60,14 +57,6 @@ const links = [
 </header>
 <style>
   :global(landing-page:not(:defined)) header { position: absolute; }
-  .nav-shell::after {
-    content: '';
-    position: absolute;
-    inset: auto 0 0;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, #b3efff38 12% 88%, transparent);
-    transition: opacity 180ms ease-out;
-  }
   .nav-backdrop {
     position: absolute;
     inset: .375rem -.5rem;
@@ -83,7 +72,6 @@ const links = [
   }
   [data-scroll-progress] { transform: scaleX(0); }
   header.is-scrolled .nav-backdrop { opacity: 1; }
-  header.is-scrolled .nav-shell::after { opacity: 0; }
   .nav-link {
     color: #e0ecf9;
     transition: color 150ms ease-out;
@@ -103,7 +91,12 @@ const links = [
   .nav-link[aria-current] { color: var(--color-aqua); }
   .nav-link[aria-current] span::after { transform: scaleX(1); }
   .nav-cta {
-    transition: background-color 150ms ease-out, scale 150ms ease-out;
+    transition: background-color 150ms ease-out, scale 150ms ease-out, opacity 220ms ease-out, transform 240ms ease-out, visibility 220ms ease-out;
+  }
+  header:not(.is-past-hero) .nav-cta {
+    background-color: var(--color-ink);
+    color: var(--color-aqua);
+    box-shadow: inset 0 0 0 1px currentColor;
   }
   .nav-cta:active, #menu:active { scale: .96; }
   .nav-cta[aria-current] {

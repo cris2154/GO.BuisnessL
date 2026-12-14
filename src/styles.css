@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "lenis/dist/lenis.css";
 @theme {
   --color-ink: #061935;
   --color-aqua: #32e7e4;
@@ -17,7 +18,7 @@
     scroll-padding-top: var(--header-offset);
   }
   @media (prefers-reduced-motion: no-preference) {
-    html { scroll-behavior: smooth; }
+    html:not(.lenis-smooth) { scroll-behavior: smooth; }
   }
   body {
     @apply bg-white text-ink font-sans leading-relaxed antialiased;
@@ -36,6 +37,7 @@
   button { cursor: pointer; }
   ::selection { @apply bg-aqua text-ink; }
   @media (prefers-reduced-motion: reduce) {
+    [data-rings] { display: none !important; }
     *, *::before, *::after {
       scroll-behavior: auto !important;
       transition-duration: 0.01ms !important;
@@ -144,15 +146,16 @@
 /* Top-layer dialog entry & exit transitions (@starting-style + allow-discrete + fallback) */
 dialog#presentacion {
   opacity: 0;
-  transition-property: opacity, transform, display, overlay;
-  transition-duration: 0.28s;
-  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transition-property: opacity, transform, filter, display, overlay;
+  transition-duration: 200ms, 200ms, 200ms, 400ms, 400ms;
+  transition-timing-function: cubic-bezier(.33, .17, .67, .5);
   transition-behavior: allow-discrete;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   dialog#presentacion {
-    transform: translateY(12px) scale(0.96);
+    transform: perspective(500px) rotateX(-20deg) scale(.8);
+    filter: blur(4px);
   }
 }
 
@@ -160,8 +163,8 @@ dialog#presentacion::backdrop {
   background-color: rgb(0 15 38 / 0);
   backdrop-filter: blur(0px);
   transition-property: background-color, backdrop-filter, display, overlay;
-  transition-duration: 0.28s;
-  transition-timing-function: ease-out;
+  transition-duration: 400ms;
+  transition-timing-function: cubic-bezier(.215, .61, .355, 1);
   transition-behavior: allow-discrete;
 }
 
@@ -173,10 +176,14 @@ dialog#presentacion::backdrop {
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    transform: translateY(0) scale(1);
+    transform: perspective(500px) rotateX(0deg) scale(1);
+    filter: blur(0);
+    transition-duration: 400ms, 620ms, 400ms, 400ms, 400ms;
+    transition-timing-function: cubic-bezier(.215, .61, .355, 1), cubic-bezier(.18, .77, .25, 1), ease-out;
 
     @starting-style {
-      transform: translateY(12px) scale(0.96);
+      transform: perspective(500px) rotateX(-20deg) scale(.8);
+      filter: blur(4px);
     }
   }
 
@@ -189,6 +196,12 @@ dialog#presentacion::backdrop {
       backdrop-filter: blur(0px);
     }
   }
+}
+
+/* En móvil basta con oscurecer el fondo, sin recalcular dos desenfoques por cuadro. */
+@media (pointer: coarse), (width < 48rem) {
+  dialog#presentacion { filter: none !important; }
+  dialog#presentacion::backdrop { backdrop-filter: none !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {

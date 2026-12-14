@@ -64,6 +64,7 @@ const posterImage = await getImage({
       videoUrl="/campana.mp4"
       videoPoster={posterImage.src}
     />
+    <link rel="preload" href={posterImage.src} as="image" fetchpriority="high" />
     <link rel="preload" href={hasCocogoose ? '/fonts/CocogooseProTrial-Regular.woff2' : leagueSpartan} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={hasAxiforma ? '/fonts/Axiforma-Book.woff2' : poppins} as="font" type="font/woff2" crossorigin />
     {customFontFaceCss && <style is:inline set:html={customFontFaceCss} />}
@@ -82,7 +83,19 @@ const posterImage = await getImage({
       <Footer />
     </landing-page>
     <script>
-      import '../motion'
+      const dialog = document.querySelector<HTMLDialogElement>('#presentacion')
+      const video = dialog?.querySelector('video')
+      const startMotion = () => {
+        video?.removeEventListener('playing', startMotion)
+        dialog?.removeEventListener('close', startMotion)
+        void import('../motion')
+      }
+      if (dialog?.open && video && video.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) {
+        video.addEventListener('playing', startMotion)
+        dialog.addEventListener('close', startMotion)
+      } else {
+        startMotion()
+      }
     </script>
   </body>
 </html>

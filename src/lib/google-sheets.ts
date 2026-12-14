@@ -16,6 +16,7 @@ interface TokenCache {
 const env = import.meta.env.DEV ? import.meta.env : process.env
 
 const processedSubmissions = new Map<string, number>()
+const pendingSubmissions = new Map<string, Promise<SheetWriteResult>>()
 const DEDUPE_TTL_MS = 15 * 60 * 1000
 const MAX_DEDUPE_ENTRIES = 500
 let cachedToken: TokenCache | null = null
@@ -104,6 +105,24 @@ export async function appendPostulacionToSheet(
     return { mode: getConfiguredMode(), submissionId, duplicate: true }
   }
 
+  // Un reintento mientras Google sigue respondiendo comparte la misma escritura.
+  const pending = pendingSubmissions.get(submissionId)
+  if (pending) return { ...await pending, duplicate: true }
+
+  const write = writeSubmission(datos, submissionId, now)
+  pendingSubmissions.set(submissionId, write)
+  try {
+    return await write
+  } finally {
+    pendingSubmissions.delete(submissionId)
+  }
+}
+
+async function writeSubmission(
+  datos: Postulacion,
+  submissionId: string,
+  now: number
+): Promise<SheetWriteResult> {
   const fechaIso = new Date(now).toISOString()
   const sheetId = env.GOOGLE_SHEETS_ID?.trim()
   const clientEmail = env.GOOGLE_SERVICE_ACCOUNT_EMAIL?.trim()

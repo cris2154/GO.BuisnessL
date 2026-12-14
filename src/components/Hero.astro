@@ -1,61 +1,60 @@
 ---
 import { Picture } from 'astro:assets'
-import { BriefcaseBusiness, ChevronDown, TrendingUp } from 'lucide-astro'
+import { ArrowRight, Check, ChevronDown, Clock3 } from 'lucide-astro'
 import photo from '../assets/Maya.png'
 import VideoPresentation from './VideoPresentation.astro'
 ---
 <section id="inicio" data-hero aria-labelledby="titulo" class="hero relative isolate grid min-h-svh items-center overflow-hidden bg-ink pt-24 pb-12 text-white sm:pt-28 sm:pb-16 lg:pt-32 lg:pb-24">
+  <div class="hero-rings pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
+    <canvas data-rings class="absolute inset-0 block size-full"></canvas>
+  </div>
   <div class="wrap relative grid min-w-0 items-center gap-10 sm:gap-14 lg:grid-cols-[54fr_46fr] lg:gap-8">
     <div class="relative z-10 text-center lg:text-left">
       <p data-intro class="kicker justify-center text-aqua lg:justify-start">Para estudiantes</p>
       <h1 id="titulo" data-intro class="mt-4 font-extrabold sm:mt-5">
-        Estudia y <span class="block text-aqua">genera ingresos</span>
+        Trabaja en ventas <span class="block text-aqua">mientras estudias</span>
       </h1>
-      <p data-intro class="mx-auto mt-4 max-w-[43ch] text-balance leading-relaxed text-[#d0dfee] sm:mt-6 sm:text-lg lg:mx-0 lg:text-xl">
-        Gana experiencia en ventas y desarrolla tus habilidades sin dejar tus estudios.
+      <p data-intro class="mx-auto mt-4 max-w-[45ch] text-pretty text-base leading-relaxed text-slate-100 sm:text-lg lg:mx-0 lg:text-xl">
+        En GO.BUSINESS aprenderás a identificar qué necesita cada cliente y a ofrecerle opciones.
       </p>
+      <ul data-intro class="mx-auto mt-5 grid w-fit gap-2 text-left text-base font-medium text-white lg:mx-0 lg:text-[17px]">
+        {['Gana comisiones según tus resultados', 'Organiza tus horarios según tus clases', 'Puedes empezar sin experiencia'].map(text => (
+          <li class="flex items-start gap-2.5">
+            <Check size={19} strokeWidth={3} aria-hidden="true" class="mt-0.5 shrink-0 text-aqua" />
+            {text}
+          </li>
+        ))}
+      </ul>
       <div data-intro class="actions mt-6 flex flex-wrap items-center justify-center gap-x-7 gap-y-3 sm:mt-8 lg:justify-start">
         <a class="cta" data-magnetic href="#postular">
           <span data-btn-shine aria-hidden="true" class="btn-shine pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/45 to-transparent"></span>
-          <span class="relative z-10">Quiero postular</span>
+          <span class="relative z-10">Empezar ahora</span>
+          <ArrowRight size={19} class="ml-2" aria-hidden="true" />
         </a>
         <VideoPresentation />
       </div>
-      <ul data-intro class="mx-auto mt-5 grid w-fit gap-x-5 gap-y-1 text-sm font-medium text-[#b9cfe4] sm:mt-7 sm:flex sm:flex-wrap sm:justify-center sm:gap-y-2 lg:mx-0 lg:justify-start">
-        <li class="inline-flex items-center gap-2">
-          <span class="size-1.5 rounded-full bg-aqua" aria-hidden="true"></span>
-          Horarios flexibles
-        </li>
-        <li class="inline-flex items-center gap-2">
-          <span class="size-1.5 rounded-full bg-aqua" aria-hidden="true"></span>
-          Con o sin experiencia previa
-        </li>
-        <li class="inline-flex items-center gap-2">
-          <span class="size-1.5 rounded-full bg-aqua" aria-hidden="true"></span>
-          Comisiones por resultados
-        </li>
-      </ul>
+      <p data-intro class="mt-4 flex items-center justify-center gap-2 text-sm text-slate-200 lg:justify-start">
+        <Clock3 size={16} class="shrink-0 text-aqua" aria-hidden="true" />
+        <span class="text-balance">Postula en menos de un minuto. Te contactaremos por teléfono o WhatsApp.</span>
+      </p>
     </div>
     <div class="art" data-hero-art aria-hidden="true">
       <div class="orb" data-hero-orb></div>
       <div class="orbit" data-hero-orbit></div>
-      <div class="dots" data-hero-dots></div>
       <div class="student-clip">
         <Picture
           src={photo}
           alt=""
           formats={['avif']}
           fallbackFormat="webp"
-          widths={[240, 320, 360, 432, 512, 648, 864, 960]}
+          widths={[240, 320, 360, 432, 512, 648, 780, 864]}
           sizes="(min-width: 80rem) 426px, (min-width: 64rem) 34vw, (min-width: 31rem) 325px, 66vw"
-          quality={72}
+          quality={55}
           priority
           class="student"
           pictureAttributes={{ class: 'student-frame' }}
         />
       </div>
-      <div class="symbol case" data-hero-symbol><BriefcaseBusiness strokeWidth={1.9} /></div>
-      <div class="symbol chart" data-hero-symbol><TrendingUp strokeWidth={2.3} /></div>
     </div>
   </div>
   <a
@@ -74,8 +73,17 @@ import VideoPresentation from './VideoPresentation.astro'
       radial-gradient(ellipse at 72% 54%, #09496a 0, transparent 52%),
       radial-gradient(ellipse at 20% 85%, rgb(50 231 228 / 0.06) 0, transparent 48%);
   }
+  .hero-rings {
+    opacity: .48;
+    mask-image: linear-gradient(to bottom, #0005, #0008 38%, #000 65%);
+  }
+  @media (width >= 64rem) {
+    .hero-rings {
+      mask-image: linear-gradient(to right, #0006 30%, #000 62%);
+    }
+  }
   h1 {
-    font-size: clamp(2.45rem, 10.5vw, 5.5rem);
+    font-size: min(10vw, 4.8rem);
     line-height: 1.02;
     letter-spacing: -.042em;
   }
@@ -128,41 +136,19 @@ import VideoPresentation from './VideoPresentation.astro'
     height: auto;
     transform: scaleX(-1);
   }
-  .symbol {
-    display: grid;
-    place-items: center;
-    width: 14.5%;
-    aspect-ratio: 1;
-    border-radius: 27%;
-    position: absolute;
-    box-shadow: 0 14px 36px #00152b45;
-  }
-  .symbol :global(svg) { width: 54%; height: 54%; }
-  .chart { background: #f3ffff; color: #087f92; right: -1%; top: 18%; rotate: 12deg; }
-  .case { background: #10365e; color: #73fcfa; border: 1px solid #6bc8e2ab; left: -1%; bottom: 14%; rotate: -12deg; }
-  .dots {
-    position: absolute;
-    width: 24%;
-    height: 22%;
-    top: 4%;
-    left: 3%;
-    background: radial-gradient(circle, #8ef5f699 1.4px, transparent 1.7px) 0 0 / 16px 16px;
-  }
   @media (width >= 64rem) {
-    h1 { font-size: min(6.2vw, 5.45rem); }
+    h1 { font-size: min(5.55vw, 4.8rem); }
     .art { width: min(100%, 31.5rem); }
   }
-  @media (width < 27rem) {
-    .actions { gap: 1rem; }
-    .actions .cta { padding-inline: 1.2rem; }
-  }
-  @media (width < 22rem) {
-    .actions { column-gap: .75rem; }
+  @media (width < 30rem) {
+    .actions { gap: .75rem; }
     .actions .cta { padding-inline: 1rem; }
+    .actions :global(#ver-video) { font-size: .875rem; gap: .375rem; }
+    .actions :global([data-play-circle]) { width: 2rem; height: 2rem; }
   }
   @media (48rem <= width < 64rem) and (orientation: landscape) {
     .wrap { grid-template-columns: 54fr 46fr; gap: 1.5rem; }
-    h1 { font-size: 6.2vw; }
+    h1 { font-size: 5.5vw; }
     .art { width: 100%; }
     .actions { column-gap: 1rem; }
     .actions .cta { padding-inline: 1.25rem; }
