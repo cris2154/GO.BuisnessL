@@ -19,6 +19,18 @@
   }
   @media (prefers-reduced-motion: no-preference) {
     html:not(.lenis-smooth) { scroll-behavior: smooth; }
+    [data-rings] {
+      opacity: 0;
+      transition: opacity 360ms ease-out;
+    }
+    [data-rings][data-ready] {
+      opacity: 1;
+    }
+    [data-scroll-progress],
+    [data-hero-orb],
+    [data-hero-orbit] {
+      will-change: transform;
+    }
   }
   body {
     @apply bg-white text-ink font-sans leading-relaxed antialiased;

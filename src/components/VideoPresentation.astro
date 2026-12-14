@@ -1,6 +1,6 @@
 ---
 import { getImage } from 'astro:assets'
-import { Play, Volume2, X } from 'lucide-astro'
+import { Pause, Play, Volume2, VolumeX, X } from 'lucide-astro'
 import { existsSync, statSync } from 'node:fs'
 import posterSource from '../assets/presentacion-poster.webp'
 
@@ -50,21 +50,24 @@ const posterWebp = await getImage({ src: posterSource, width: 450, height: 800, 
     <source src={mp4} type="video/mp4" />
     {captions && <track kind="captions" src="/campana.vtt" srclang="es" label="Español" default />}
   </video>
-  <button
-    type="button"
-    data-play-sound
-    hidden
-    class="absolute bottom-[19%] left-1/2 z-10 flex min-h-12 -translate-x-1/2 items-center gap-2 rounded-full bg-aqua px-5 py-3 text-sm font-bold whitespace-nowrap text-ink shadow-lg hover:bg-[#80f8ef]"
-  >
-    <Volume2 size={20} aria-hidden="true" />
-    Reproducir con sonido
-  </button>
+  <div class="absolute top-3 left-3 z-10 flex max-w-[calc(100%-5rem)] gap-2" role="group" aria-label="Controles de video">
+    <button type="button" data-play-toggle aria-label="Reproducir" class="group grid size-11 shrink-0 place-items-center rounded-full bg-black/75 text-white hover:bg-black">
+      <Play size={19} fill="currentColor" aria-hidden="true" class="group-data-playing:hidden" />
+      <Pause size={19} fill="currentColor" aria-hidden="true" class="hidden group-data-playing:block" />
+    </button>
+    <button type="button" data-play-sound aria-label="Silenciar" class="group flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full bg-black/75 px-3 text-xs font-bold text-white data-muted:bg-aqua data-muted:text-ink">
+      <Volume2 size={19} aria-hidden="true" class="shrink-0 group-data-muted:hidden" />
+      <VolumeX size={19} aria-hidden="true" class="hidden shrink-0 group-data-muted:block" />
+      <span class="hidden group-data-muted:inline">Activar sonido</span>
+    </button>
+  </div>
 </dialog>
 <script is:inline>
   // Iniciar la presentación en cuanto se procesa el diálogo, sin esperar a GSAP.
   {
     const dialog = document.getElementById('presentacion')
     const video = dialog.querySelector('video')
+    const playButton = dialog.querySelector('[data-play-toggle]')
     const soundButton = dialog.querySelector('[data-play-sound]')
     // Mantener el diálogo en la capa superior hasta terminar la salida.
     const closeVideo = async event => {
@@ -91,26 +94,50 @@ const posterWebp = await getImage({ src: posterSource, width: 450, height: 800, 
             event.clientY < rect.top || event.clientY > rect.bottom) closeVideo(event)
       })
     }
-    const playWithSound = () => {
-      if (dialog.hasAttribute('data-closing')) return
-      video.muted = false
-      video.play().catch(error => {
-        if (error.name !== 'NotAllowedError' || !dialog.open || !video.paused) return
-        // Esperar el gesto sin perder los primeros segundos de audio.
-        soundButton.hidden = false
-      })
+    const syncControls = () => {
+      const muted = video.muted || video.volume === 0
+      playButton.toggleAttribute('data-playing', !video.paused)
+      playButton.setAttribute('aria-label', video.paused ? 'Reproducir' : 'Pausar')
+      soundButton.toggleAttribute('data-muted', muted)
+      soundButton.setAttribute('aria-label', muted ? 'Activar sonido' : 'Silenciar')
     }
-    soundButton.addEventListener('click', playWithSound)
-    video.addEventListener('play', () => { soundButton.hidden = true })
-    dialog.addEventListener('close', () => {
-      soundButton.hidden = true
-      video.pause()
+    for (const event of ['play', 'pause', 'volumechange', 'ended']) {
+      video.addEventListener(event, syncControls)
+    }
+    const play = async (automatic = false) => {
+      if (!dialog.open || dialog.hasAttribute('data-closing')) return
+      try {
+        await video.play()
+      } catch (error) {
+        // Solo reintentar en silencio si el navegador bloquea el inicio con audio.
+        if (automatic && error.name === 'NotAllowedError' && dialog.open &&
+            !dialog.hasAttribute('data-closing') && video.paused) {
+          video.muted = true
+          await play()
+        }
+      } finally {
+        syncControls()
+      }
+    }
+    playButton.addEventListener('click', () => {
+      if (video.paused) {
+        video.muted = false
+        void play()
+      } else video.pause()
     })
+    soundButton.addEventListener('click', () => {
+      const muted = video.muted || video.volume === 0
+      if (video.volume === 0) video.volume = 1
+      video.muted = !muted
+      if (muted && video.paused) void play()
+    })
+    dialog.addEventListener('close', () => video.pause())
+    syncControls()
     if (typeof dialog.showModal === 'function' && (!location.hash || location.hash === '#inicio')) {
       dialog.showModal()
       // Pintar la portada antes de que el decodificador empiece a trabajar.
       requestAnimationFrame(() => requestAnimationFrame(() => {
-        if (dialog.open && video.paused && !video.played.length) playWithSound()
+        if (video.paused && !video.played.length) void play(true)
       }))
     }
   }

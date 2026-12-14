@@ -1,15 +1,7 @@
 ---
 export const prerender = true
 
-import { existsSync } from 'node:fs'
 import { getImage } from 'astro:assets'
-import '@fontsource-variable/league-spartan/index.css'
-import leagueSpartan from '@fontsource-variable/league-spartan/files/league-spartan-latin-wght-normal.woff2?url'
-import poppins from '@fontsource/poppins/files/poppins-latin-400-normal.woff2?url'
-import '@fontsource/poppins/latin-400.css'
-import '@fontsource/poppins/latin-500.css'
-import '@fontsource/poppins/latin-600.css'
-import '@fontsource/poppins/latin-700.css'
 import '../styles.css'
 import campanaOg from '../assets/campana-og.jpg'
 import posterSource from '../assets/presentacion-poster.webp'
@@ -22,18 +14,10 @@ import ApplicationForm from '../components/ApplicationForm.astro'
 import FinalCTA from '../components/FinalCTA.astro'
 import Footer from '../components/Footer.astro'
 
-const hasCocogoose = existsSync('public/fonts/CocogooseProTrial-Regular.woff2')
-const hasAxiforma = existsSync('public/fonts/Axiforma-Book.woff2')
 const customFontFaceCss = [
-  hasCocogoose
-    ? `@font-face{font-family:'CocogooseProTrial';src:url('/fonts/CocogooseProTrial-Regular.woff2') format('woff2');font-weight:400 800;font-style:normal;font-display:swap;}`
-    : '',
-  hasAxiforma
-    ? `@font-face{font-family:'Axiforma';src:url('/fonts/Axiforma-Book.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap;}`
-    : ''
-]
-  .filter(Boolean)
-  .join('')
+  `@font-face{font-family:'CocogooseProTrial';src:url('/fonts/CocogooseProTrial-Regular.woff2') format('woff2');font-weight:400 800;font-style:normal;font-display:swap;}`,
+  `@font-face{font-family:'Axiforma';src:url('/fonts/Axiforma-Book.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap;}`
+].join('')
 
 const ogImage = await getImage({
   src: campanaOg,
@@ -65,9 +49,9 @@ const posterImage = await getImage({
       videoPoster={posterImage.src}
     />
     <link rel="preload" href={posterImage.src} as="image" fetchpriority="high" />
-    <link rel="preload" href={hasCocogoose ? '/fonts/CocogooseProTrial-Regular.woff2' : leagueSpartan} as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href={hasAxiforma ? '/fonts/Axiforma-Book.woff2' : poppins} as="font" type="font/woff2" crossorigin />
-    {customFontFaceCss && <style is:inline set:html={customFontFaceCss} />}
+    <link rel="preload" href="/fonts/CocogooseProTrial-Regular.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/Axiforma-Book.woff2" as="font" type="font/woff2" crossorigin />
+    <style is:inline set:html={customFontFaceCss} />
   </head>
   <body>
     <a class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-4" href="#postular">Ir al formulario</a>
