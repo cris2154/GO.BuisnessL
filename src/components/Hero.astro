@@ -20,7 +20,7 @@ const highlights = [
   { icon: UsersRound, title: 'Experiencia comercial', short: 'Trato con clientes', detail: 'Trato real con clientes' }
 ]
 ---
-<section id="inicio" data-hero aria-labelledby="titulo" class="hero relative isolate flex flex-col justify-center overflow-hidden bg-ink text-white">
+<section id="inicio" data-hero aria-labelledby="titulo" class="hero bg-grain relative isolate flex flex-col justify-center overflow-hidden bg-ink text-white">
   <div class="wrap relative grid min-w-0 items-center justify-items-center text-center lg:text-left">
     <div class="hero-copy relative z-10 contents w-full min-w-0 flex-col lg:flex lg:items-start">
       <h1 id="titulo" class="font-display font-normal">
@@ -85,9 +85,7 @@ const highlights = [
     min-height: 100svh;
     padding-block: calc(max(3.5rem + var(--nav-top), 8svh) + var(--content-offset))
       calc(6svh - var(--content-offset));
-    background-image:
-      linear-gradient(to top, var(--color-ink) 2px, transparent 3rem),
-      url('../assets/hero-grain.png');
+    --grain-fade: linear-gradient(to top, var(--color-ink) 2px, transparent 3rem);
   }
   .wrap { width: 89%; }
   .wrap, .hero-copy { container-type: inline-size; }

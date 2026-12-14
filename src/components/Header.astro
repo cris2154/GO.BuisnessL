@@ -147,7 +147,7 @@ const links = [
   }
 </style>
 <script>
-  import { gsap } from 'gsap'
+  type GsapModule = typeof import('gsap')
 
   const header = document.querySelector<HTMLElement>('[data-site-header]')!
   const trigger = header.querySelector<HTMLButtonElement>('#menu')!
@@ -159,110 +159,167 @@ const links = [
 
   trigger.classList.replace('hidden', 'grid')
 
+  const mobileQuery = window.matchMedia('(max-width: 47.999rem)')
+  const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
+  const shouldAnimate = () => mobileQuery.matches && !reducedMotionQuery.matches
+
   let isOpen = false
-  let menuTimeline: gsap.core.Timeline | undefined
-  let allowMotion = false
+  let toggleSeq = 0
+  let gsapPromise: Promise<GsapModule> | undefined
+  let gsapRef: GsapModule['gsap'] | undefined
+  let menuTimeline: ReturnType<GsapModule['gsap']['timeline']> | undefined
+  let mmReady = false
 
-  const mm = gsap.matchMedia()
-  mm.add(
-    {
-      isMobile: '(max-width: 47.999rem)',
-      reduceMotion: '(prefers-reduced-motion: reduce)'
-    },
-    (context) => {
-      const { isMobile, reduceMotion } = context.conditions!
-      allowMotion = Boolean(isMobile && !reduceMotion)
+  function resetMenuInstant() {
+    isOpen = false
+    trigger.setAttribute('aria-expanded', 'false')
+    nav.classList.remove('open')
+    gsapRef?.set([nav, ...navLinks, ...navArrows], {
+      clearProps: 'transform,transformOrigin,opacity,visibility'
+    })
+  }
 
-      if (allowMotion) {
-        menuTimeline = gsap.timeline({
-          paused: true,
-          defaults: { ease: 'power3.out' },
-          onReverseComplete: () => {
-            if (!isOpen) {
-              nav.classList.remove('open')
-              gsap.set([nav, ...navLinks, ...navArrows], { clearProps: 'transform,transformOrigin,opacity,visibility' })
+  mobileQuery.addEventListener('change', (event) => {
+    if (!event.matches && isOpen) resetMenuInstant()
+  })
+
+  async function ensureMotion() {
+    if (!shouldAnimate()) return null
+    if (gsapRef && menuTimeline) return { gsap: gsapRef, timeline: menuTimeline }
+
+    try {
+      gsapPromise ??= import('gsap')
+      const { gsap } = await gsapPromise
+      gsapRef = gsap
+
+      if (!mmReady) {
+        mmReady = true
+        const mm = gsap.matchMedia()
+        mm.add(
+          {
+            isMobile: '(max-width: 47.999rem)',
+            reduceMotion: '(prefers-reduced-motion: reduce)'
+          },
+          (context) => {
+            const { isMobile, reduceMotion } = context.conditions!
+            if (isMobile && !reduceMotion) {
+              menuTimeline = gsap.timeline({
+                paused: true,
+                defaults: { ease: 'power3.out' },
+                onReverseComplete: () => {
+                  if (!isOpen) {
+                    nav.classList.remove('open')
+                    gsap.set([nav, ...navLinks, ...navArrows], {
+                      clearProps: 'transform,transformOrigin,opacity,visibility'
+                    })
+                  }
+                }
+              })
+
+              menuTimeline
+                .fromTo(
+                  nav,
+                  { autoAlpha: 0, y: -12, scale: 0.96, transformOrigin: 'top center' },
+                  { autoAlpha: 1, y: 0, scale: 1, duration: 0.3 },
+                  0
+                )
+                .fromTo(
+                  navLinks,
+                  { autoAlpha: 0, y: -10 },
+                  { autoAlpha: 1, y: 0, duration: 0.24, stagger: 0.06, ease: 'power2.out' },
+                  0.06
+                )
+                .fromTo(
+                  navArrows,
+                  { autoAlpha: 0, x: -6 },
+                  { autoAlpha: 1, x: 0, duration: 0.22, stagger: 0.06, ease: 'power2.out' },
+                  0.1
+                )
+            }
+
+            return () => {
+              menuTimeline?.kill()
+              menuTimeline = undefined
+              resetMenuInstant()
             }
           }
-        })
-
-        menuTimeline
-          .fromTo(
-            nav,
-            { autoAlpha: 0, y: -12, scale: 0.96, transformOrigin: 'top center' },
-            { autoAlpha: 1, y: 0, scale: 1, duration: 0.3 },
-            0
-          )
-          .fromTo(
-            navLinks,
-            { autoAlpha: 0, y: -10 },
-            { autoAlpha: 1, y: 0, duration: 0.24, stagger: 0.06, ease: 'power2.out' },
-            0.06
-          )
-          .fromTo(
-            navArrows,
-            { autoAlpha: 0, x: -6 },
-            { autoAlpha: 1, x: 0, duration: 0.22, stagger: 0.06, ease: 'power2.out' },
-            0.1
-          )
+        )
       }
 
-      return () => {
-        isOpen = false
-        menuTimeline?.kill()
-        menuTimeline = undefined
-        allowMotion = false
-        trigger.setAttribute('aria-expanded', 'false')
-        nav.classList.remove('open')
-        gsap.set([nav, ...navLinks, ...navArrows], { clearProps: 'transform,transformOrigin,opacity,visibility' })
-      }
+      return menuTimeline ? { gsap, timeline: menuTimeline } : null
+    } catch {
+      return null
     }
-  )
+  }
 
-  function animateTriggerIcon(open: boolean) {
-    if (!allowMotion) return
+  function animateTriggerIcon(gsap: GsapModule['gsap'], open: boolean) {
     const activeIcon = open ? closeIcon : openIcon
     if (!activeIcon) return
     gsap.fromTo(
       activeIcon,
       { rotation: open ? -90 : 90, scale: 0.72, opacity: 0.4 },
-      { rotation: 0, scale: 1, opacity: 1, duration: 0.26, ease: 'back.out(1.7)', clearProps: 'transform,opacity', overwrite: 'auto' }
+      {
+        rotation: 0,
+        scale: 1,
+        opacity: 1,
+        duration: 0.26,
+        ease: 'back.out(1.7)',
+        clearProps: 'transform,opacity',
+        overwrite: 'auto'
+      }
     )
   }
 
-  function toggle(open: boolean) {
+  async function toggle(open: boolean) {
     if (open === isOpen) return
+    const seq = ++toggleSeq
     isOpen = open
     trigger.setAttribute('aria-expanded', String(open))
-    animateTriggerIcon(open)
 
-    if (!allowMotion || !menuTimeline) {
+    if (!shouldAnimate()) {
       nav.classList.toggle('open', open)
       return
     }
 
+    const runtime = await ensureMotion()
+    if (seq !== toggleSeq) return
+
+    if (!runtime) {
+      nav.classList.toggle('open', open)
+      return
+    }
+
+    animateTriggerIcon(runtime.gsap, open)
     if (open) {
       nav.classList.add('open')
-      menuTimeline.timeScale(1).play()
+      runtime.timeline.timeScale(1).play()
     } else {
-      menuTimeline.timeScale(1.35).reverse()
+      runtime.timeline.timeScale(1.35).reverse()
     }
   }
 
-  trigger.addEventListener('click', () => toggle(!isOpen))
+  // Calienta GSAP solo cuando el usuario interactúa con el botón móvil.
+  trigger.addEventListener('pointerdown', () => {
+    if (shouldAnimate() && !gsapPromise) void ensureMotion()
+  }, { passive: true })
+
+  trigger.addEventListener('click', () => {
+    void toggle(!isOpen)
+  })
   nav.addEventListener('click', (event) => {
-    if ((event.target as Element | null)?.closest('a')) toggle(false)
+    if ((event.target as Element | null)?.closest('a')) void toggle(false)
   })
   document.addEventListener('click', (event) => {
     const target = event.target as Node
-    if (isOpen && !trigger.contains(target) && !nav.contains(target)) toggle(false)
+    if (isOpen && !trigger.contains(target) && !nav.contains(target)) void toggle(false)
   })
   document.addEventListener('focusin', (event) => {
     const target = event.target as Node
-    if (isOpen && !trigger.contains(target) && !nav.contains(target)) toggle(false)
+    if (isOpen && !trigger.contains(target) && !nav.contains(target)) void toggle(false)
   })
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && isOpen) {
-      toggle(false)
+      void toggle(false)
       trigger.focus()
     }
   })

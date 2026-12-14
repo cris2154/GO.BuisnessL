@@ -6,7 +6,7 @@ import MessagesSquare from 'lucide-astro/MessagesSquare'
 import Sprout from 'lucide-astro/Sprout'
 import Wallet from 'lucide-astro/Wallet'
 import X from 'lucide-astro/X'
-import BrandLogo from './BrandLogo.astro'
+import { brandLogoSvg } from '../lib/media'
 
 const benefits = [
   {
@@ -63,7 +63,7 @@ const benefits = [
   }
 ]
 ---
-<section id="beneficios" data-benefits aria-labelledby="titulo-beneficios" class="benefits section relative isolate border-y border-white/10 bg-ink text-white">
+<section id="beneficios" data-benefits aria-labelledby="titulo-beneficios" class="benefits bg-grain section relative isolate border-y border-white/10 bg-ink text-white">
   <div class="wrap">
     <div data-reveal class="max-w-2xl">
       <p class="kicker text-aqua">Beneficios</p>
@@ -71,7 +71,7 @@ const benefits = [
       <p class="mt-4 text-lg text-mist">Habilidades comerciales y personales que potencian tu perfil profesional desde tus primeros ciclos.</p>
     </div>
     <ul class="mt-7 grid gap-4 sm:mt-10 sm:grid-cols-2 sm:gap-5 lg:mt-12 lg:gap-6 xl:grid-cols-4">
-      {benefits.map(({ slug, icon: Icon, title, text }) => (
+      {benefits.map(({ slug, icon: Icon, title, text, summary, points }) => (
         <li
           data-benefit
           class="benefit-card group relative flex flex-col items-start gap-3 rounded-3xl border border-[#2b3e59] bg-[#132641] p-5 shadow-[0_12px_30px_rgba(3,17,39,0.28)] transition-colors duration-200 hover:border-aqua/50 hover:bg-[#173052] hover:shadow-[0_20px_42px_rgba(3,17,39,0.45)] min-[25rem]:flex-row sm:block sm:p-7"
@@ -83,8 +83,12 @@ const benefits = [
             <h3 class="text-xl font-bold leading-tight tracking-tight text-white">
               <button
                 type="button"
-                data-benefit-trigger={`beneficio-${slug}`}
+                data-benefit-trigger={slug}
+                data-benefit-title={title}
+                data-benefit-summary={summary}
+                data-benefit-points={JSON.stringify(points)}
                 aria-haspopup="dialog"
+                aria-controls="beneficio-dialog"
                 class="benefit-trigger text-left after:absolute after:inset-0 after:rounded-3xl focus-visible:outline-none"
               >
                 {title}
@@ -101,80 +105,87 @@ const benefits = [
     </ul>
   </div>
 
-  {benefits.map(({ slug, icon: Icon, title, summary, points }) => (
-    <dialog
-      id={`beneficio-${slug}`}
-      data-benefit-dialog
-      data-animated
-      closedby="any"
-      aria-labelledby={`beneficio-${slug}-titulo`}
-      aria-describedby={`beneficio-${slug}-resumen`}
-      class="fixed inset-0 m-auto max-h-[90dvh] w-[92%] max-w-md overflow-y-auto rounded-3xl border border-white/15 bg-ink p-0 text-left text-white shadow-2xl"
-    >
-      <div class="relative p-6 sm:p-8">
-        <div class="flex items-center justify-between gap-4 border-b border-white/10 pb-4">
-          <BrandLogo class="h-7 w-auto" />
-          <form method="dialog">
-            <button
-              type="submit"
-              aria-label={`Cerrar detalle de ${title}`}
-              class="grid size-10 place-items-center rounded-full bg-white/8 text-white transition-colors hover:bg-white/15 hover:text-aqua"
-            >
-              <X size={19} aria-hidden="true" />
-            </button>
-          </form>
-        </div>
-
-        <div class="mt-6 flex items-center gap-3.5">
-          <span class="grid size-12 shrink-0 place-items-center rounded-2xl bg-aqua/12 text-aqua">
-            <Icon size={24} strokeWidth={1.9} aria-hidden="true" />
-          </span>
-          <h1 id={`beneficio-${slug}-titulo`} class="font-display text-2xl leading-tight font-bold text-white">
-            {title}
-          </h1>
-        </div>
-
-        <p id={`beneficio-${slug}-resumen`} class="mt-4 text-sm leading-relaxed text-[#dce8f6] sm:text-base">
-          {summary}
-        </p>
-
-        <ul class="mt-5 space-y-2.5 text-sm text-mist">
-          {points.map((point) => (
-            <li class="flex items-start gap-2.5">
-              <Check size={16} strokeWidth={2.5} class="mt-0.5 shrink-0 text-aqua" aria-hidden="true" />
-              <span>{point}</span>
-            </li>
-          ))}
-        </ul>
-
-        <div class="mt-7 flex flex-col gap-2.5 sm:flex-row-reverse">
+  <dialog
+    id="beneficio-dialog"
+    data-benefit-dialog
+    data-animated
+    closedby="any"
+    aria-labelledby="beneficio-dialog-titulo"
+    aria-describedby="beneficio-dialog-resumen"
+    class="fixed inset-0 m-auto max-h-[90dvh] w-[92%] max-w-md overflow-y-auto rounded-3xl border border-white/15 bg-ink p-0 text-left text-white shadow-2xl"
+  >
+    <div class="relative p-6 sm:p-8">
+      <div class="flex items-center justify-between gap-4 border-b border-white/10 pb-4">
+        <img
+          src={brandLogoSvg}
+          alt="GO.BUSINESS"
+          width="203"
+          height="56"
+          decoding="async"
+          class="h-7 w-auto"
+        />
+        <form method="dialog">
           <button
-            type="button"
-            data-benefit-apply
-            class="cta min-h-12 w-full px-6 py-3 text-sm sm:flex-1"
+            type="submit"
+            data-benefit-close
+            aria-label="Cerrar detalle del beneficio"
+            class="grid size-10 place-items-center rounded-full bg-white/8 text-white transition-colors hover:bg-white/15 hover:text-aqua"
           >
-            Quiero postular
+            <X size={19} aria-hidden="true" />
           </button>
-          <form method="dialog" class="w-full sm:w-auto">
-            <button
-              type="submit"
-              autofocus
-              class="inline-flex min-h-12 w-full items-center justify-center rounded-full border border-white/20 bg-white/5 px-5 text-sm font-bold text-white transition-colors hover:border-aqua hover:text-aqua"
-            >
-              Entendido
-            </button>
-          </form>
-        </div>
+        </form>
       </div>
-    </dialog>
-  ))}
+
+      <div class="mt-6 flex items-center gap-3.5">
+        <span
+          data-benefit-icon
+          aria-hidden="true"
+          class="grid size-12 shrink-0 place-items-center rounded-2xl bg-aqua/12 text-aqua"
+        ></span>
+        <h1 id="beneficio-dialog-titulo" data-benefit-heading class="font-display text-2xl leading-tight font-bold text-white">
+          {benefits[0].title}
+        </h1>
+      </div>
+
+      <p id="beneficio-dialog-resumen" data-benefit-summary class="mt-4 text-sm leading-relaxed text-[#dce8f6] sm:text-base">
+        {benefits[0].summary}
+      </p>
+
+      <ul data-benefit-points class="mt-5 space-y-2.5 text-sm text-mist"></ul>
+
+      <template data-benefit-point-tpl>
+        <li class="flex items-start gap-2.5">
+          <Check size={16} strokeWidth={2.5} class="mt-0.5 shrink-0 text-aqua" aria-hidden="true" />
+          <span></span>
+        </li>
+      </template>
+
+      <div class="mt-7 flex flex-col gap-2.5 sm:flex-row-reverse">
+        <button
+          type="button"
+          data-benefit-apply
+          class="cta min-h-12 w-full px-6 py-3 text-sm sm:flex-1"
+        >
+          Quiero postular
+        </button>
+        <form method="dialog" class="w-full sm:w-auto">
+          <button
+            type="submit"
+            autofocus
+            class="inline-flex min-h-12 w-full items-center justify-center rounded-full border border-white/20 bg-white/5 px-5 text-sm font-bold text-white transition-colors hover:border-aqua hover:text-aqua"
+          >
+            Entendido
+          </button>
+        </form>
+      </div>
+    </div>
+  </dialog>
 </section>
 <style>
   .benefits {
-    background-image:
+    --grain-fade:
       linear-gradient(to bottom, var(--color-ink) 2px, transparent 3rem),
-      linear-gradient(to top, var(--color-ink) 2px, transparent 3rem),
-      url('../assets/hero-grain.png');
+      linear-gradient(to top, var(--color-ink) 2px, transparent 3rem);
   }
   .benefit-card:has(.benefit-trigger:focus-visible) {
     outline: 3px solid var(--color-aqua);
@@ -183,43 +194,73 @@ const benefits = [
 </style>
 <script>
   const triggers = document.querySelectorAll<HTMLButtonElement>('[data-benefit-trigger]')
-  const dialogs = document.querySelectorAll<HTMLDialogElement>('[data-benefit-dialog]')
+  const dialog = document.querySelector<HTMLDialogElement>('[data-benefit-dialog]')
 
-  async function closeDialog(dialog: HTMLDialogElement) {
-    if (!dialog.open || dialog.hasAttribute('data-closing')) return
-    dialog.setAttribute('data-closing', '')
-    try {
-      const transitions = dialog.getAnimations?.() ?? []
-      await Promise.allSettled(transitions.map((animation) => animation.finished))
-    } finally {
-      dialog.close()
-      dialog.removeAttribute('data-closing')
-    }
-  }
+  if (dialog) {
+    const closeBtn = dialog.querySelector<HTMLButtonElement>('[data-benefit-close]')
+    const iconSlot = dialog.querySelector<HTMLElement>('[data-benefit-icon]')
+    const headingEl = dialog.querySelector<HTMLElement>('[data-benefit-heading]')
+    const summaryEl = dialog.querySelector<HTMLElement>('[data-benefit-summary]')
+    const pointsList = dialog.querySelector<HTMLUListElement>('[data-benefit-points]')
+    const pointTpl = dialog.querySelector<HTMLTemplateElement>('[data-benefit-point-tpl]')
 
-  triggers.forEach((trigger) => {
-    trigger.addEventListener('click', () => {
-      const targetId = trigger.dataset.benefitTrigger
-      if (!targetId) return
-      const dialog = document.getElementById(targetId)
-      if (dialog instanceof HTMLDialogElement && !dialog.open) {
-        dialog.showModal()
+    async function closeDialog(target: HTMLDialogElement) {
+      if (!target.open || target.hasAttribute('data-closing')) return
+      target.setAttribute('data-closing', '')
+      try {
+        const transitions = target.getAnimations?.() ?? []
+        await Promise.allSettled(transitions.map((animation) => animation.finished))
+      } finally {
+        target.close()
+        target.removeAttribute('data-closing')
       }
+    }
+
+    function populateDialog(trigger: HTMLButtonElement) {
+      const title = trigger.dataset.benefitTitle ?? ''
+      const summary = trigger.dataset.benefitSummary ?? ''
+      let points: string[] = []
+      try {
+        const parsed = JSON.parse(trigger.dataset.benefitPoints ?? '[]')
+        if (Array.isArray(parsed)) points = parsed.map(String)
+      } catch {
+        points = []
+      }
+
+      if (headingEl) headingEl.textContent = title
+      if (summaryEl) summaryEl.textContent = summary
+      if (closeBtn) closeBtn.setAttribute('aria-label', `Cerrar detalle de ${title}`)
+
+      if (iconSlot) {
+        const sourceSvg = trigger.closest('[data-benefit]')?.querySelector<SVGElement>('[data-icon] svg')
+        if (sourceSvg) {
+          const clone = sourceSvg.cloneNode(true) as SVGElement
+          clone.setAttribute('width', '24')
+          clone.setAttribute('height', '24')
+          iconSlot.replaceChildren(clone)
+        }
+      }
+
+      if (pointsList && pointTpl) {
+        const fragment = document.createDocumentFragment()
+        for (const point of points) {
+          const item = pointTpl.content.cloneNode(true) as DocumentFragment
+          const textNode = item.querySelector('span')
+          if (textNode) textNode.textContent = point
+          fragment.appendChild(item)
+        }
+        pointsList.replaceChildren(fragment)
+      }
+    }
+
+    triggers.forEach((trigger) => {
+      trigger.addEventListener('click', () => {
+        if (dialog.open) return
+        populateDialog(trigger)
+        dialog.showModal()
+      })
     })
-  })
 
-  const supportsClosedBy = 'closedBy' in HTMLDialogElement.prototype
-  const isOutside = (event: PointerEvent, dialog: HTMLDialogElement) => {
-    const rect = dialog.getBoundingClientRect()
-    return (
-      event.clientX < rect.left ||
-      event.clientX > rect.right ||
-      event.clientY < rect.top ||
-      event.clientY > rect.bottom
-    )
-  }
-
-  dialogs.forEach((dialog) => {
     dialog.addEventListener('submit', (event) => {
       event.preventDefault()
       void closeDialog(dialog)
@@ -230,13 +271,22 @@ const benefits = [
       void closeDialog(dialog)
     })
 
-    if (!supportsClosedBy) {
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      const isOutside = (event: PointerEvent) => {
+        const rect = dialog.getBoundingClientRect()
+        return (
+          event.clientX < rect.left ||
+          event.clientX > rect.right ||
+          event.clientY < rect.top ||
+          event.clientY > rect.bottom
+        )
+      }
       let pressedOutside = false
       dialog.addEventListener('pointerdown', (event) => {
-        pressedOutside = isOutside(event, dialog)
+        pressedOutside = isOutside(event)
       })
       dialog.addEventListener('pointerup', (event) => {
-        if (pressedOutside && isOutside(event, dialog)) {
+        if (pressedOutside && isOutside(event)) {
           void closeDialog(dialog)
         }
         pressedOutside = false
@@ -249,5 +299,5 @@ const benefits = [
         document.querySelector<HTMLAnchorElement>('a[href="#postular"]')?.click()
       })
     })
-  })
+  }
 </script>

@@ -1,16 +1,20 @@
 import type { APIRoute } from 'astro'
 import { randomUUID } from 'node:crypto'
+import { isIP } from 'node:net'
 import { normalizar, validar, type Postulacion } from '../../postulacion'
 import { appendPostulacionToSheet } from '../../lib/google-sheets'
 
 export const prerender = false
 
 const MAX_BODY_BYTES = 8 * 1024 // 8 KiB
-const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000 // 10 minutos
+const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000 // 10 minutos por IP
 const RATE_LIMIT_MAX_REQUESTS = 6
+const GLOBAL_RATE_LIMIT_WINDOW_MS = 60 * 1000 // 1 minuto global
+const GLOBAL_RATE_LIMIT_MAX_REQUESTS = 30
 const MAX_TRACKED_IPS = 2000
 
 const rateBuckets = new Map<string, number[]>()
+let globalTimestamps: number[] = []
 
 class PayloadTooLargeError extends Error {
   constructor() {
@@ -24,7 +28,77 @@ class UnsupportedMediaTypeError extends Error {
   }
 }
 
+function normalizeIp(raw: string | null | undefined): string {
+  if (!raw) return ''
+  const trimmed = raw.trim().replace(/^\[|\]$/g, '')
+  const mapped = trimmed.toLowerCase().startsWith('::ffff:') ? trimmed.slice(7) : trimmed
+  return isIP(mapped) ? mapped : ''
+}
+
+function isPrivateOrLoopbackIp(ip: string): boolean {
+  if (!ip) return false
+  if (ip === '::1') return true
+  const lower = ip.toLowerCase()
+  if (lower.startsWith('fc') || lower.startsWith('fd') || /^fe[89ab]/.test(lower)) return true
+  const parts = ip.split('.').map(Number)
+  if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return false
+  const [a, b] = parts
+  return (
+    a === 127 ||
+    a === 10 ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 168) ||
+    (a === 169 && b === 254)
+  )
+}
+
+function extractRightmostForwardedIp(headerValue: string | null): string {
+  if (!headerValue) return ''
+  const ips = headerValue
+    .split(',')
+    .map((part) => normalizeIp(part))
+    .filter(Boolean)
+  for (let i = ips.length - 1; i >= 0; i -= 1) {
+    if (!isPrivateOrLoopbackIp(ips[i])) return ips[i]
+  }
+  return ips[ips.length - 1] ?? ''
+}
+
+function resolveClientIp(request: Request, clientAddress: string | undefined): string {
+  const peerIp = normalizeIp(clientAddress)
+  const trustMode = (process.env.TRUST_PROXY || '').trim().toLowerCase()
+  const trustHeaders =
+    trustMode === 'true' || trustMode === '1'
+      ? true
+      : trustMode === 'false' || trustMode === '0'
+        ? false
+        : !peerIp || isPrivateOrLoopbackIp(peerIp)
+
+  if (trustHeaders) {
+    const cfIp = normalizeIp(request.headers.get('cf-connecting-ip'))
+    if (cfIp) return cfIp
+
+    const realIp = normalizeIp(request.headers.get('x-real-ip'))
+    if (realIp) return realIp
+
+    const forwardedIp = extractRightmostForwardedIp(request.headers.get('x-forwarded-for'))
+    if (forwardedIp) return forwardedIp
+  }
+
+  return peerIp || 'unknown'
+}
+
 function checkRateLimit(clientKey: string, now: number): { allowed: boolean; retryAfterSeconds: number } {
+  globalTimestamps = globalTimestamps.filter((ts) => now - ts < GLOBAL_RATE_LIMIT_WINDOW_MS)
+  if (globalTimestamps.length >= GLOBAL_RATE_LIMIT_MAX_REQUESTS) {
+    const oldestGlobal = globalTimestamps[0] ?? now
+    const retryAfterSeconds = Math.max(
+      1,
+      Math.ceil((GLOBAL_RATE_LIMIT_WINDOW_MS - (now - oldestGlobal)) / 1000)
+    )
+    return { allowed: false, retryAfterSeconds }
+  }
+
   for (const [key, timestamps] of rateBuckets) {
     const fresh = timestamps.filter((ts) => now - ts < RATE_LIMIT_WINDOW_MS)
     if (fresh.length === 0) rateBuckets.delete(key)
@@ -40,10 +114,14 @@ function checkRateLimit(clientKey: string, now: number): { allowed: boolean; ret
   const timestamps = rateBuckets.get(clientKey) ?? []
   if (timestamps.length >= RATE_LIMIT_MAX_REQUESTS) {
     const oldestInWindow = timestamps[0] ?? now
-    const retryAfterSeconds = Math.max(1, Math.ceil((RATE_LIMIT_WINDOW_MS - (now - oldestInWindow)) / 1000))
+    const retryAfterSeconds = Math.max(
+      1,
+      Math.ceil((RATE_LIMIT_WINDOW_MS - (now - oldestInWindow)) / 1000)
+    )
     return { allowed: false, retryAfterSeconds }
   }
 
+  globalTimestamps.push(now)
   timestamps.push(now)
   rateBuckets.set(clientKey, timestamps)
   return { allowed: true, retryAfterSeconds: 0 }
@@ -181,7 +259,7 @@ async function parseBody(request: Request): Promise<{
 export const POST: APIRoute = async ({ request, clientAddress }) => {
   const asJson = wantsJson(request)
 
-  const ip = clientAddress || request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown'
+  const ip = resolveClientIp(request, clientAddress)
   const rate = checkRateLimit(ip, Date.now())
   if (!rate.allowed) {
     const message = 'Has realizado demasiados intentos. Espera unos minutos antes de volver a enviar.'
@@ -206,7 +284,10 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
       if (asJson) {
         return jsonResponse({ ok: true, mode: 'demo', message: 'Postulación recibida.' }, 200)
       }
-      return new Response(null, { status: 303, headers: { Location: '/?postulacion=ok#postular' } })
+      return new Response(null, {
+        status: 303,
+        headers: { Location: '/?postulacion=ok#postular', 'Cache-Control': 'no-store' }
+      })
     }
 
     const limpio = normalizar(datos)
@@ -216,7 +297,10 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
       if (asJson) {
         return jsonResponse({ ok: false, errores, message: 'Revisa los campos marcados.' }, 400)
       }
-      return new Response(null, { status: 303, headers: { Location: '/?postulacion=error#postular' } })
+      return new Response(null, {
+        status: 303,
+        headers: { Location: '/?postulacion=error#postular', 'Cache-Control': 'no-store' }
+      })
     }
 
     const result = await appendPostulacionToSheet(limpio, submissionId)
@@ -250,17 +334,26 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     if (err instanceof PayloadTooLargeError) {
       return asJson
         ? jsonResponse({ ok: false, message: err.message }, 413)
-        : new Response(err.message, { status: 413, headers: { 'Content-Type': 'text/plain; charset=utf-8' } })
+        : new Response(err.message, {
+            status: 413,
+            headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }
+          })
     }
     if (err instanceof UnsupportedMediaTypeError) {
       return asJson
         ? jsonResponse({ ok: false, message: err.message }, 415)
-        : new Response(err.message, { status: 415, headers: { 'Content-Type': 'text/plain; charset=utf-8' } })
+        : new Response(err.message, {
+            status: 415,
+            headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }
+          })
     }
     if (err instanceof SyntaxError) {
       return asJson
         ? jsonResponse({ ok: false, message: 'Formato JSON inválido.' }, 400)
-        : new Response(null, { status: 303, headers: { Location: '/?postulacion=error#postular' } })
+        : new Response(null, {
+            status: 303,
+            headers: { Location: '/?postulacion=error#postular', 'Cache-Control': 'no-store' }
+          })
     }
 
     console.error('[api/postulacion]', err)
@@ -268,6 +361,9 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     if (asJson) {
       return jsonResponse({ ok: false, message }, 502)
     }
-    return new Response(null, { status: 303, headers: { Location: '/?postulacion=server-error#postular' } })
+    return new Response(null, {
+      status: 303,
+      headers: { Location: '/?postulacion=server-error#postular', 'Cache-Control': 'no-store' }
+    })
   }
 }

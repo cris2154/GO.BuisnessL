@@ -1,6 +1,63 @@
+import { isIP } from 'node:net'
 import { defineMiddleware } from 'astro:middleware'
 
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
+
+function normalizeIp(raw: string | null | undefined): string {
+  if (!raw) return ''
+  const trimmed = raw.trim().replace(/^\[|\]$/g, '')
+  const mapped = trimmed.toLowerCase().startsWith('::ffff:') ? trimmed.slice(7) : trimmed
+  return isIP(mapped) ? mapped : ''
+}
+
+function isPrivateOrLoopbackIp(ip: string): boolean {
+  if (!ip) return false
+  if (ip === '::1') return true
+  const lower = ip.toLowerCase()
+  if (lower.startsWith('fc') || lower.startsWith('fd') || /^fe[89ab]/.test(lower)) return true
+  const parts = ip.split('.').map(Number)
+  if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return false
+  const [a, b] = parts
+  return (
+    a === 127 ||
+    a === 10 ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 168) ||
+    (a === 169 && b === 254)
+  )
+}
+
+function isTrustedProxy(clientAddress: string | undefined): boolean {
+  const mode = (process.env.TRUST_PROXY || '').trim().toLowerCase()
+  if (mode === 'false' || mode === '0') return false
+  if (mode === 'true' || mode === '1') return true
+  return isPrivateOrLoopbackIp(normalizeIp(clientAddress))
+}
+
+function isSameOriginHeader(headerValue: string, expectedOrigin: string): boolean {
+  try {
+    return new URL(headerValue).origin === expectedOrigin
+  } catch {
+    return false
+  }
+}
+
+function appendVary(headers: Headers, tokens: string[]) {
+  const existing = new Set(
+    (headers.get('Vary') || '')
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean)
+  )
+  const lowerExisting = new Set([...existing].map((item) => item.toLowerCase()))
+  for (const token of tokens) {
+    if (!lowerExisting.has(token.toLowerCase())) {
+      existing.add(token)
+      lowerExisting.add(token.toLowerCase())
+    }
+  }
+  if (existing.size > 0) headers.set('Vary', [...existing].join(', '))
+}
 
 function applySecurityHeaders(headers: Headers, isHttps: boolean) {
   headers.set('X-Content-Type-Options', 'nosniff')
@@ -14,20 +71,48 @@ function applySecurityHeaders(headers: Headers, isHttps: boolean) {
   }
 }
 
+function isCrossOriginMutation(request: Request, expectedOrigin: string): boolean {
+  const fetchSite = request.headers.get('sec-fetch-site')?.trim().toLowerCase()
+  if (fetchSite && fetchSite !== 'same-origin' && fetchSite !== 'none') {
+    return true
+  }
+
+  const origin = request.headers.get('origin')?.trim()
+  if (origin) {
+    if (origin === 'null' || !isSameOriginHeader(origin, expectedOrigin)) {
+      return true
+    }
+    return false
+  }
+
+  const referer = request.headers.get('referer')?.trim()
+  if (referer && !isSameOriginHeader(referer, expectedOrigin)) {
+    return true
+  }
+
+  return false
+}
+
 export const onRequest = defineMiddleware(async (context, next) => {
   const { request, url, isPrerendered } = context
 
-  // Aislamiento de recursos mediante Fetch Metadata en mutaciones de /api/
-  if (!isPrerendered && url.pathname.startsWith('/api/') && MUTATING_METHODS.has(request.method)) {
-    const fetchSite = request.headers.get('sec-fetch-site')
-    if (fetchSite && fetchSite !== 'same-origin' && fetchSite !== 'none') {
+  if (isPrerendered) {
+    return next()
+  }
+
+  const trustedProxy = isTrustedProxy(context.clientAddress)
+  const isHttps =
+    url.protocol === 'https:' ||
+    (trustedProxy && request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase() === 'https')
+
+  // Bloquea mutaciones cross-origin en /api/ incluso con Content-Type: application/json sin Sec-Fetch-Site.
+  if (url.pathname.startsWith('/api/') && MUTATING_METHODS.has(request.method)) {
+    if (isCrossOriginMutation(request, url.origin)) {
       const headers = new Headers({
         'Content-Type': 'application/json; charset=utf-8',
-        'Cache-Control': 'no-store',
-        Vary: 'Sec-Fetch-Dest, Sec-Fetch-Mode, Sec-Fetch-Site'
+        'Cache-Control': 'no-store'
       })
-      const isHttps =
-        url.protocol === 'https:' || request.headers.get('x-forwarded-proto') === 'https'
+      appendVary(headers, ['Origin', 'Sec-Fetch-Dest', 'Sec-Fetch-Mode', 'Sec-Fetch-Site'])
       applySecurityHeaders(headers, isHttps)
       return new Response(
         JSON.stringify({ ok: false, message: 'Solicitud bloqueada por política de origen.' }),
@@ -38,16 +123,10 @@ export const onRequest = defineMiddleware(async (context, next) => {
 
   const response = await next()
 
-  if (isPrerendered) {
-    return response
-  }
-
   const headers = new Headers(response.headers)
   if (url.pathname.startsWith('/api/')) {
-    headers.append('Vary', 'Sec-Fetch-Dest, Sec-Fetch-Mode, Sec-Fetch-Site')
+    appendVary(headers, ['Origin', 'Sec-Fetch-Dest', 'Sec-Fetch-Mode', 'Sec-Fetch-Site'])
   }
-  const isHttps =
-    url.protocol === 'https:' || request.headers.get('x-forwarded-proto') === 'https'
   applySecurityHeaders(headers, isHttps)
 
   return new Response(response.body, {

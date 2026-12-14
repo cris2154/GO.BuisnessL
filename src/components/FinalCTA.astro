@@ -1,12 +1,12 @@
 ---
 import Play from 'lucide-astro/Play'
-import { campaignMedia } from '../lib/media'
+import { brandLogoSvg, campaignMedia } from '../lib/media'
 ---
 <section data-closing class="closing section relative isolate overflow-hidden bg-ink text-white" aria-labelledby="titulo-cierre">
   <div class="closing-rings pointer-events-none absolute inset-0 -z-10" data-closing-rings aria-hidden="true"></div>
   <div class="wrap flex flex-col items-center text-center">
     <div data-closing-item class="mb-7 inline-flex items-center gap-3 rounded-full border border-white/15 bg-white/5 px-5 py-2.5 backdrop-blur-sm">
-      <img src="/logo-go-business.svg" alt="" width="203" height="56" loading="lazy" decoding="async" aria-hidden="true" class="h-6 w-auto" />
+      <img src={brandLogoSvg} alt="" width="203" height="56" loading="lazy" decoding="async" aria-hidden="true" class="h-6 w-auto" />
     </div>
     <p data-closing-item class="kicker justify-center text-aqua">Tu momento</p>
     <h2 id="titulo-cierre" data-closing-heading class="closing-title mt-5 max-w-[18ch] font-extrabold">

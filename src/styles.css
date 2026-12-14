@@ -53,6 +53,9 @@
 
 @layer components {
   .wrap { @apply mx-auto w-[89%] max-w-[1200px]; }
+  .bg-grain {
+    background-image: var(--grain-fade, none), url('./assets/hero-grain.png');
+  }
   .section {
     padding-block: clamp(3.5rem, 8vw, 7.5rem);
   }

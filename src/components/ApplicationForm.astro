@@ -7,7 +7,7 @@ import MapPin from 'lucide-astro/MapPin'
 import Smartphone from 'lucide-astro/Smartphone'
 import School from 'lucide-astro/School'
 import Cake from 'lucide-astro/Cake'
-import BrandLogo from './BrandLogo.astro'
+import { brandLogoSvg } from '../lib/media'
 import { reglasNumericas, type Postulacion } from '../postulacion'
 
 type TextFieldKey = Exclude<keyof Postulacion, 'aceptaPrivacidad'>
@@ -235,7 +235,14 @@ const campos: {
   class="fixed inset-0 m-auto max-h-[90dvh] w-[90%] max-w-sm overflow-y-auto rounded-3xl border border-white/15 bg-ink text-center text-white shadow-2xl"
 >
   <form method="dialog" tabindex="-1" autofocus class="flex flex-col items-center px-6 py-8 sm:p-9">
-    <BrandLogo class="h-8 w-auto" />
+    <img
+      src={brandLogoSvg}
+      alt="GO.BUSINESS"
+      width="203"
+      height="56"
+      decoding="async"
+      class="h-8 w-auto"
+    />
     <div class="mt-7 rounded-full bg-aqua/10 p-3 text-aqua">
       <CircleCheck size={44} strokeWidth={1.8} aria-hidden="true" />
     </div>
