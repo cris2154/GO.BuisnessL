@@ -8,6 +8,12 @@ import Wallet from 'lucide-astro/Wallet'
 import photo from '../assets/Maya.png'
 import VideoPresentation from './VideoPresentation.astro'
 
+interface Props {
+  posterSrc: string
+}
+
+const { posterSrc } = Astro.props
+
 const highlights = [
   { icon: Wallet, title: 'Comisiones por resultados', short: 'Gana comisiones', detail: 'Ingresos mientras estudias' },
   { icon: CalendarClock, title: 'Horarios flexibles', short: 'Horarios flexibles', detail: 'Adaptados a tus clases' },
@@ -29,7 +35,7 @@ const highlights = [
           <span class="relative z-10">Quiero postular</span>
           <ArrowRight size={18} class="ml-2" aria-hidden="true" />
         </a>
-        <VideoPresentation />
+        <VideoPresentation posterSrc={posterSrc} />
       </div>
       <p class="assurances flex flex-wrap items-center justify-center gap-y-1 text-mist">
         <span><Check size={15} class="text-aqua" aria-hidden="true" />Registro gratuito</span>

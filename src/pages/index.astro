@@ -5,6 +5,7 @@ import { getImage } from 'astro:assets'
 import '../styles.css'
 import campanaOg from '../assets/campana-og.jpg'
 import posterSource from '../assets/presentacion-poster.webp'
+import { campaignMedia, hashInlineScript } from '../lib/media'
 import BaseHead from '../components/BaseHead.astro'
 import Header from '../components/Header.astro'
 import Hero from '../components/Hero.astro'
@@ -13,11 +14,6 @@ import Benefits from '../components/Benefits.astro'
 import ApplicationForm from '../components/ApplicationForm.astro'
 import FinalCTA from '../components/FinalCTA.astro'
 import Footer from '../components/Footer.astro'
-
-const customFontFaceCss = [
-  `@font-face{font-family:'CocogooseProTrial';src:url('/fonts/CocogooseProTrial-Regular.woff2') format('woff2');font-weight:400 800;font-style:normal;font-display:swap;}`,
-  `@font-face{font-family:'Axiforma';src:url('/fonts/Axiforma-Book.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap;}`
-].join('')
 
 const ogImage = await getImage({
   src: campanaOg,
@@ -34,16 +30,18 @@ const posterImage = await getImage({
   format: 'webp',
   quality: 80
 })
+
+const heroPendingScript = `if((!location.hash||location.hash==='#inicio')&&window.HTMLDialogElement?.prototype.showModal){document.documentElement.setAttribute('data-hero-pending','')}`
+
+const anchorNavScript = `(()=>{const sectionFor=hash=>document.getElementById(hash.slice(1))?.closest('main > section[id]');const clampTop=top=>Math.max(0,Math.min(top,document.documentElement.scrollHeight-window.innerHeight));const headerClearance=()=>{const header=document.querySelector('[data-site-header]');return header?Math.ceil(header.getBoundingClientRect().bottom)+12:76};const computeTargetTop=section=>{if(section.id==='inicio')return 0;const clearance=headerClearance();if(section.id==='postular'){const isDesktop=matchMedia('(min-width: 48rem)').matches;const formCard=section.querySelector('#postulacion-form');const wrap=section.querySelector('.wrap');const target=isDesktop?(wrap||section):(formCard||section);const rect=target.getBoundingClientRect();const available=Math.max(0,window.innerHeight-clearance);if(rect.height<=available){return clampTop(rect.top+window.scrollY-clearance-(available-rect.height)/2)}if(isDesktop&&formCard){const fRect=formCard.getBoundingClientRect();if(fRect.height<=available){return clampTop(fRect.top+window.scrollY-clearance-(available-fRect.height)/2)}return clampTop(fRect.top+window.scrollY-clearance)}return clampTop(rect.top+window.scrollY-clearance)}return clampTop(section.getBoundingClientRect().top+window.scrollY)};const scrollToTop=(top,behavior)=>{const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;const mode=behavior==='instant'||reduce?'instant':'smooth';const evt=new CustomEvent('landing:scroll-to',{cancelable:true,detail:{top,behavior:mode}});const handled=!window.dispatchEvent(evt);if(!handled)window.scrollTo({top,behavior:mode})};const navigate=(section,behavior)=>{if(!section.hasAttribute('tabindex'))section.tabIndex=-1;section.focus({preventScroll:true});scrollToTop(computeTargetTop(section),behavior)};document.addEventListener('click',event=>{if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;const link=event.target.closest('a[href^="#"]');if(!link||link.target||link.hasAttribute('download'))return;const section=sectionFor(link.hash);if(!section)return;event.preventDefault();navigate(section,'smooth')});const normalizeUrl=()=>{if(!location.hash&&location.pathname==='/')return;const section=sectionFor(location.hash);history.replaceState(history.state,'','/'+location.search);if(section&&section.id!=='inicio')requestAnimationFrame(()=>navigate(section,'instant'))};normalizeUrl();window.addEventListener('hashchange',normalizeUrl)})()`
+
+Astro.csp?.insertScriptHash(hashInlineScript(heroPendingScript))
+Astro.csp?.insertScriptHash(hashInlineScript(anchorNavScript))
 ---
 <!doctype html>
 <html lang="es-PE">
   <head>
-    <script is:inline>
-      // Reservar el espacio del Hero antes de la primera pintura.
-      if ((!location.hash || location.hash === '#inicio') && window.HTMLDialogElement?.prototype.showModal) {
-        document.documentElement.setAttribute('data-hero-pending', '')
-      }
-    </script>
+    <script is:inline set:html={heroPendingScript} />
     <BaseHead
       canonicalPath="/"
       title="Ventas para estudiantes con horarios flexibles | GO.BUSINESS"
@@ -52,20 +50,17 @@ const posterImage = await getImage({
       imageAlt="Estudia y genera ingresos en el área comercial de GO.BUSINESS"
       imageWidth={1200}
       imageHeight={630}
-      videoUrl="/campana.mp4"
+      videoUrl={campaignMedia.mp4}
       videoPoster={posterImage.src}
     />
-    <link rel="preload" href={posterImage.src} as="image" fetchpriority="high" />
-    <link rel="preload" href="/fonts/CocogooseProTrial-Regular.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/Axiforma-Book.woff2" as="font" type="font/woff2" crossorigin />
-    <style is:inline set:html={customFontFaceCss} />
+    <link rel="preload" href={posterImage.src} as="image" />
   </head>
   <body>
     <a class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-4" href="#postular">Ir al formulario</a>
     <landing-page class="block">
       <Header />
       <main>
-        <Hero />
+        <Hero posterSrc={posterImage.src} />
         <Opportunity />
         <Benefits />
         <ApplicationForm />
@@ -73,36 +68,7 @@ const posterImage = await getImage({
       </main>
       <Footer />
     </landing-page>
-    <script is:inline>
-      (() => {
-        const sectionFor = hash => document.getElementById(hash.slice(1))?.closest('main > section[id]')
-        const navigate = (section, behavior) => {
-          if (!section.hasAttribute('tabindex')) section.tabIndex = -1
-          section.focus({ preventScroll: true })
-          section.scrollIntoView({ block: 'start', behavior })
-        }
-
-        document.addEventListener('click', event => {
-          if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
-          const link = event.target.closest('a[href^="#"]')
-          if (!link || link.target || link.hasAttribute('download')) return
-          const section = sectionFor(link.hash)
-          if (!section) return
-          event.preventDefault()
-          navigate(section, 'auto')
-        })
-
-        // Resolver enlaces antiguos después de que el video decida si debe abrirse.
-        const normalizeUrl = () => {
-          if (!location.hash && location.pathname === '/') return
-          const section = sectionFor(location.hash)
-          history.replaceState(history.state, '', '/' + location.search)
-          if (section && section.id !== 'inicio') navigate(section, 'instant')
-        }
-        normalizeUrl()
-        window.addEventListener('hashchange', normalizeUrl)
-      })()
-    </script>
+    <script is:inline set:html={anchorNavScript} />
     <script>
       const dialog = document.querySelector<HTMLDialogElement>('#presentacion')
       const video = dialog?.querySelector('video')

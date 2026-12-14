@@ -1,0 +1,52 @@
+---
+export const prerender = true
+
+import ArrowLeft from 'lucide-astro/ArrowLeft'
+import '../styles.css'
+import BaseHead from '../components/BaseHead.astro'
+import BrandLogo from '../components/BrandLogo.astro'
+---
+<!doctype html>
+<html lang="es-PE">
+  <head>
+    <BaseHead
+      canonicalPath="/404"
+      title="Página no encontrada | GO.BUSINESS"
+      description="La página que buscas no existe o fue movida. Vuelve al inicio de GO.BUSINESS para conocer la convocatoria comercial."
+      noindex={true}
+    />
+  </head>
+  <body class="flex min-h-dvh flex-col bg-ink text-white">
+    <header class="wrap flex min-h-20 w-full items-center py-5">
+      <a href="/" aria-label="GO.BUSINESS — Inicio" class="inline-flex min-h-11 items-center rounded-md">
+        <BrandLogo variant="horizontal" class="h-auto w-24" decorative />
+      </a>
+    </header>
+
+    <main class="wrap flex flex-1 flex-col items-center justify-center py-12 text-center">
+      <p class="kicker justify-center text-aqua">Error 404</p>
+      <h1 class="mt-4 max-w-[16ch] font-display text-4xl leading-tight font-extrabold tracking-tight text-balance sm:text-5xl">
+        No encontramos esta página
+      </h1>
+      <p class="mt-4 max-w-[44ch] text-base text-mist sm:text-lg">
+        El enlace puede estar desactualizado o mal escrito. Vuelve a la portada para conocer la oportunidad o enviar tu postulación.
+      </p>
+      <div class="mt-8 flex flex-wrap items-center justify-center gap-4">
+        <a href="/" class="cta">
+          <ArrowLeft size={18} class="mr-2" aria-hidden="true" />
+          Volver al inicio
+        </a>
+        <a
+          href="/#postular"
+          class="inline-flex min-h-14 items-center justify-center rounded-full border border-white/25 bg-white/5 px-6 text-base font-bold text-white transition-colors hover:border-aqua hover:text-aqua"
+        >
+          Ir al formulario
+        </a>
+      </div>
+    </main>
+
+    <footer class="wrap border-t border-white/10 py-5 text-center text-sm text-[#d0dfee]">
+      <p>GO.BUSINESS · Área comercial</p>
+    </footer>
+  </body>
+</html>

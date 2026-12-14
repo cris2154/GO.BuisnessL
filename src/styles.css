@@ -1,13 +1,13 @@
 @import "tailwindcss";
 @import "lenis/dist/lenis.css";
-@theme {
+@theme inline {
   --color-ink: #061935;
   --color-aqua: #32e7e4;
   --color-deep: #006f79;
   --color-copy: #344863;
   --color-mist: #f0f7fb;
-  --font-display: 'CocogooseProTrial', 'Cocogoose Pro', 'League Spartan Variable', sans-serif;
-  --font-sans: 'Axiforma', 'Poppins', sans-serif;
+  --font-display: var(--font-brand-display);
+  --font-sans: var(--font-brand-sans);
 }
 
 @layer base {
@@ -26,6 +26,7 @@
   }
   body {
     @apply bg-white text-ink font-sans leading-relaxed antialiased;
+    font-size-adjust: from-font;
     overflow-wrap: anywhere;
   }
   input {
@@ -34,7 +35,10 @@
     font-size: max(1rem, 1em);
   }
   body:has(dialog[open]) { overflow: hidden; }
-  h1, h2, h3, legend { font-family: var(--font-display); }
+  h1, h2, h3, legend {
+    font-family: var(--font-display);
+    font-size-adjust: from-font;
+  }
   h2 { @apply text-balance font-extrabold tracking-[-.035em] leading-[1.06]; font-size: clamp(2.1rem, 3.6vw, 3.25rem); }
   :focus-visible { outline: 3px solid #0985c9; outline-offset: 4px; }
   a, button { -webkit-tap-highlight-color: transparent; }
@@ -60,6 +64,9 @@
     @media (width >= 48rem) {
       padding-block-start: clamp(7rem, 9vw, 7.5rem);
     }
+  }
+  #postulacion-form {
+    scroll-margin-top: var(--header-offset);
   }
   .kicker { @apply inline-flex items-center gap-3 uppercase tracking-[.14em] text-sm font-bold; }
   .kicker::before { content: ''; width: 2.25rem; height: 2px; background: currentColor; }

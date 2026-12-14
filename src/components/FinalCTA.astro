@@ -1,5 +1,6 @@
 ---
 import Play from 'lucide-astro/Play'
+import { campaignMedia } from '../lib/media'
 ---
 <section data-closing class="closing section relative isolate overflow-hidden bg-ink text-white" aria-labelledby="titulo-cierre">
   <div class="closing-rings pointer-events-none absolute inset-0 -z-10" data-closing-rings aria-hidden="true"></div>
@@ -20,7 +21,7 @@ import Play from 'lucide-astro/Play'
         <span class="relative z-10">Postula ahora</span>
       </a>
       <a
-        href="/campana.mp4"
+        href={campaignMedia.mp4}
         data-video-link
         aria-haspopup="dialog"
         class="group inline-flex min-h-14 items-center gap-3 rounded-full border border-white/25 bg-white/5 px-6 py-3 font-bold text-white transition-colors hover:border-aqua hover:text-aqua"

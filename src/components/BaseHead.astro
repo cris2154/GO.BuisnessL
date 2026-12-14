@@ -1,9 +1,11 @@
 ---
+import { Font } from 'astro:assets'
+
 export interface Props {
   title: string
   description: string
-  image: string
-  imageAlt: string
+  image?: string
+  imageAlt?: string
   imageWidth?: number
   imageHeight?: number
   videoUrl?: string
@@ -15,12 +17,12 @@ export interface Props {
 const {
   title,
   description,
-  image,
-  imageAlt,
-  imageWidth = 1200,
-  imageHeight = 630,
-  videoUrl = '/campana.mp4',
-  videoPoster = '/presentacion.webp',
+  image = '/logo-go-business.png',
+  imageAlt = 'GO.BUSINESS — Área comercial',
+  imageWidth = 600,
+  imageHeight = 240,
+  videoUrl,
+  videoPoster,
   canonicalPath = Astro.url.pathname,
   noindex = false
 } = Astro.props
@@ -28,65 +30,78 @@ const {
 const siteOrigin = Astro.site!
 const canonicalURL = new URL(canonicalPath, siteOrigin).href
 const socialImageURL = new URL(image, siteOrigin).href
-const logoURL = new URL('/logo-go-business.svg', siteOrigin).href
-const videoContentURL = new URL(videoUrl, siteOrigin).href
-const videoThumbnailURL = new URL(videoPoster, siteOrigin).href
+const socialImageType = image.endsWith('.png')
+  ? 'image/png'
+  : image.endsWith('.webp')
+    ? 'image/webp'
+    : 'image/jpeg'
+const logoURL = new URL('/logo-go-business.png', siteOrigin).href
+const videoContentURL = videoUrl ? new URL(videoUrl, siteOrigin).href : null
+const videoThumbnailURL = videoPoster ? new URL(videoPoster, siteOrigin).href : null
 const robotsContent = noindex
   ? 'noindex,nofollow'
   : 'index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1'
 
+const graph: Record<string, unknown>[] = [
+  {
+    '@type': 'Organization',
+    '@id': `${siteOrigin.origin}/#organization`,
+    name: 'GO.BUSINESS',
+    url: siteOrigin.origin,
+    logo: {
+      '@type': 'ImageObject',
+      url: logoURL,
+      width: 600,
+      height: 240
+    }
+  },
+  {
+    '@type': 'WebSite',
+    '@id': `${siteOrigin.origin}/#website`,
+    url: siteOrigin.origin,
+    name: 'GO.BUSINESS — Área comercial',
+    inLanguage: 'es-PE',
+    publisher: { '@id': `${siteOrigin.origin}/#organization` }
+  },
+  {
+    '@type': 'WebPage',
+    '@id': `${canonicalURL}#webpage`,
+    url: canonicalURL,
+    name: title,
+    description,
+    inLanguage: 'es-PE',
+    isPartOf: { '@id': `${siteOrigin.origin}/#website` },
+    about: { '@id': `${siteOrigin.origin}/#organization` },
+    ...(videoContentURL ? { video: { '@id': `${canonicalURL}#video-presentacion` } } : {}),
+    primaryImageOfPage: {
+      '@type': 'ImageObject',
+      url: socialImageURL,
+      caption: imageAlt,
+      width: imageWidth,
+      height: imageHeight
+    }
+  }
+]
+
+if (videoContentURL && videoThumbnailURL) {
+  graph.push({
+    '@type': 'VideoObject',
+    '@id': `${canonicalURL}#video-presentacion`,
+    name: 'Presentación de la oportunidad comercial — GO.BUSINESS',
+    description:
+      'Video corto de 27 segundos sobre cómo estudiar y generar ingresos ganando experiencia en el área comercial de GO.BUSINESS.',
+    thumbnailUrl: [videoThumbnailURL],
+    contentUrl: videoContentURL,
+    duration: 'PT27S',
+    inLanguage: 'es-PE',
+    uploadDate: '2026-12-10T00:00:00-05:00',
+    publisher: { '@id': `${siteOrigin.origin}/#organization` }
+  })
+}
+
 const structuredData = {
   '@context': 'https://schema.org',
-  '@graph': [
-    {
-      '@type': 'Organization',
-      '@id': `${siteOrigin.origin}/#organization`,
-      name: 'GO.BUSINESS',
-      url: siteOrigin.origin,
-      logo: {
-        '@type': 'ImageObject',
-        url: logoURL
-      }
-    },
-    {
-      '@type': 'WebSite',
-      '@id': `${siteOrigin.origin}/#website`,
-      url: siteOrigin.origin,
-      name: 'GO.BUSINESS — Área comercial',
-      inLanguage: 'es-PE',
-      publisher: { '@id': `${siteOrigin.origin}/#organization` }
-    },
-    {
-      '@type': 'WebPage',
-      '@id': `${canonicalURL}#webpage`,
-      url: canonicalURL,
-      name: title,
-      description,
-      inLanguage: 'es-PE',
-      isPartOf: { '@id': `${siteOrigin.origin}/#website` },
-      about: { '@id': `${siteOrigin.origin}/#organization` },
-      video: { '@id': `${canonicalURL}#video-presentacion` },
-      primaryImageOfPage: {
-        '@type': 'ImageObject',
-        url: socialImageURL,
-        caption: imageAlt,
-        width: imageWidth,
-        height: imageHeight
-      }
-    },
-    {
-      '@type': 'VideoObject',
-      '@id': `${canonicalURL}#video-presentacion`,
-      name: 'Presentación de la oportunidad comercial — GO.BUSINESS',
-      description: 'Video corto de 27 segundos sobre cómo estudiar y generar ingresos ganando experiencia en el área comercial de GO.BUSINESS.',
-      thumbnailUrl: [videoThumbnailURL],
-      contentUrl: videoContentURL,
-      duration: 'PT27S',
-      inLanguage: 'es-PE',
-      uploadDate: '2026-12-10T00:00:00-05:00',
-      publisher: { '@id': `${siteOrigin.origin}/#organization` }
-    }
-  ]
+  '@graph': graph
 }
 ---
 <!-- Global Metadata -->
@@ -96,12 +111,17 @@ const structuredData = {
 <meta name="theme-color" content="#061935" />
 <meta name="generator" content={Astro.generator} />
 <meta name="robots" content={robotsContent} />
-<meta http-equiv="Content-Security-Policy" content="form-action 'self'; base-uri 'self'" />
+
+<!-- Fonts (Astro Fonts API: caché inmutable en /_astro/fonts/ y fallbacks optimizados) -->
+<Font cssVariable="--font-brand-display" preload />
+<Font cssVariable="--font-brand-sans" preload />
 
 <!-- Icons & Sitemap Discovery -->
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 <link rel="sitemap" href="/sitemap-index.xml" />
-<link rel="canonical" href={canonicalURL} />
+{!noindex && <link rel="canonical" href={canonicalURL} />}
 
 <!-- Primary SEO Meta Tags -->
 <title>{title}</title>
@@ -116,7 +136,7 @@ const structuredData = {
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
 <meta property="og:image" content={socialImageURL} />
-<meta property="og:image:type" content="image/jpeg" />
+<meta property="og:image:type" content={socialImageType} />
 <meta property="og:image:width" content={String(imageWidth)} />
 <meta property="og:image:height" content={String(imageHeight)} />
 <meta property="og:image:alt" content={imageAlt} />
@@ -130,4 +150,6 @@ const structuredData = {
 <meta name="twitter:image:alt" content={imageAlt} />
 
 <!-- Structured Data (JSON-LD) -->
-<script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData).replace(/</g, '\\u003c')} />
+{!noindex && (
+  <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData).replace(/</g, '\\u003c')} />
+)}

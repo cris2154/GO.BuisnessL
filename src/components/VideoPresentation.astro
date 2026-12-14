@@ -1,19 +1,21 @@
 ---
-import { getImage } from 'astro:assets'
 import Pause from 'lucide-astro/Pause'
 import Play from 'lucide-astro/Play'
 import Volume2 from 'lucide-astro/Volume2'
 import VolumeX from 'lucide-astro/VolumeX'
 import X from 'lucide-astro/X'
-import { existsSync, statSync } from 'node:fs'
-import posterSource from '../assets/presentacion-poster.webp'
+import { campaignMedia, hashInlineScript } from '../lib/media'
 
-const captions = existsSync('public/campana.vtt')
-const webm = existsSync('public/campana.webm')
-  ? `/campana.webm?v=${statSync('public/campana.webm').size}`
-  : null
-const mp4 = `/campana.mp4?v=${statSync('public/campana.mp4').size}`
-const posterWebp = await getImage({ src: posterSource, width: 450, height: 800, format: 'webp', quality: 80 })
+interface Props {
+  posterSrc: string
+}
+
+const { posterSrc } = Astro.props
+const { mp4, webm, vtt, width, height } = campaignMedia
+
+const videoInitScript = `{const dialog=document.getElementById('presentacion');const video=dialog.querySelector('video');const playButton=dialog.querySelector('[data-play-toggle]');const soundButton=dialog.querySelector('[data-play-sound]');const closeVideo=async event=>{event.preventDefault();if(!dialog.open||dialog.hasAttribute('data-closing'))return;dialog.setAttribute('data-closing','');video.pause();try{const transitions=dialog.getAnimations?.()??[];await Promise.allSettled(transitions.map(animation=>animation.finished))}finally{dialog.close();dialog.removeAttribute('data-closing')}};dialog.addEventListener('submit',closeVideo);dialog.addEventListener('cancel',closeVideo);video.addEventListener('ended',closeVideo);if(!('closedBy' in dialog)){dialog.addEventListener('click',event=>{if(event.target!==dialog)return;const rect=dialog.getBoundingClientRect();if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)closeVideo(event)})}const syncControls=()=>{const muted=video.muted||video.volume===0;playButton.toggleAttribute('data-playing',!video.paused);playButton.setAttribute('aria-label',video.paused?'Reproducir':'Pausar');soundButton.toggleAttribute('data-muted',muted);soundButton.setAttribute('aria-label',muted?'Activar sonido':'Silenciar')};for(const event of['play','pause','volumechange','ended']){video.addEventListener(event,syncControls)}const play=async(automatic=false)=>{if(!dialog.open||dialog.hasAttribute('data-closing'))return;try{await video.play()}catch(error){if(automatic&&error.name==='NotAllowedError'&&dialog.open&&!dialog.hasAttribute('data-closing')&&video.paused){video.muted=true;await play()}}finally{syncControls()}};playButton.addEventListener('click',()=>{if(video.paused){video.muted=false;void play()}else video.pause()});soundButton.addEventListener('click',()=>{const muted=video.muted||video.volume===0;if(video.volume===0)video.volume=1;video.muted=!muted;if(muted&&video.paused)void play()});dialog.addEventListener('close',()=>{video.pause();const reveal=()=>{if(!dialog.open)document.documentElement.removeAttribute('data-hero-pending')};if(matchMedia('(prefers-reduced-motion: reduce)').matches)reveal();else setTimeout(reveal,1200)});syncControls();if(typeof dialog.showModal==='function'&&(!location.hash||location.hash==='#inicio')){dialog.dataset.autoOpened='true';dialog.showModal();requestAnimationFrame(()=>requestAnimationFrame(()=>{if(video.paused&&!video.played.length)void play(true)}))}}`
+
+Astro.csp?.insertScriptHash(hashInlineScript(videoInitScript))
 ---
 <a href={mp4} id="ver-video" data-video-link aria-haspopup="dialog"
    class="group inline-flex min-h-12 items-center gap-2 rounded-full text-base font-bold text-white transition-colors hover:text-aqua">
@@ -44,15 +46,15 @@ const posterWebp = await getImage({ src: posterSource, width: 450, height: 800, 
     playsinline
     controls
     preload="none"
-    width="1080"
-    height="1920"
-    poster={posterWebp.src}
+    width={width}
+    height={height}
+    poster={posterSrc}
     aria-label="Presentación de la oportunidad comercial"
     class="block aspect-[9/16] w-[min(90vw,48svh)] rounded-3xl bg-black object-cover"
   >
     {webm && <source src={webm} type='video/webm; codecs="vp9, opus"' />}
     <source src={mp4} type="video/mp4" />
-    {captions && <track kind="captions" src="/campana.vtt" srclang="es" label="Español" default />}
+    {vtt && <track kind="captions" src={vtt} srclang="es" label="Español" default />}
   </video>
   <div class="absolute top-3 left-3 z-10 flex max-w-[calc(100%-5rem)] gap-2" role="group" aria-label="Controles de video">
     <button type="button" data-play-toggle aria-label="Reproducir" class="group grid size-11 shrink-0 place-items-center rounded-full bg-black/75 text-white hover:bg-black">
@@ -66,93 +68,7 @@ const posterWebp = await getImage({ src: posterSource, width: 450, height: 800, 
     </button>
   </div>
 </dialog>
-<script is:inline>
-  // Iniciar la presentación en cuanto se procesa el diálogo, sin esperar a GSAP.
-  {
-    const dialog = document.getElementById('presentacion')
-    const video = dialog.querySelector('video')
-    const playButton = dialog.querySelector('[data-play-toggle]')
-    const soundButton = dialog.querySelector('[data-play-sound]')
-    // Mantener el diálogo en la capa superior hasta terminar la salida.
-    const closeVideo = async event => {
-      event.preventDefault()
-      if (!dialog.open || dialog.hasAttribute('data-closing')) return
-      dialog.setAttribute('data-closing', '')
-      video.pause()
-      try {
-        const transitions = dialog.getAnimations?.() ?? []
-        await Promise.allSettled(transitions.map(animation => animation.finished))
-      } finally {
-        dialog.close()
-        dialog.removeAttribute('data-closing')
-      }
-    }
-    dialog.addEventListener('submit', closeVideo)
-    dialog.addEventListener('cancel', closeVideo)
-    video.addEventListener('ended', closeVideo)
-    if (!('closedBy' in dialog)) {
-      dialog.addEventListener('click', event => {
-        if (event.target !== dialog) return
-        const rect = dialog.getBoundingClientRect()
-        if (event.clientX < rect.left || event.clientX > rect.right ||
-            event.clientY < rect.top || event.clientY > rect.bottom) closeVideo(event)
-      })
-    }
-    const syncControls = () => {
-      const muted = video.muted || video.volume === 0
-      playButton.toggleAttribute('data-playing', !video.paused)
-      playButton.setAttribute('aria-label', video.paused ? 'Reproducir' : 'Pausar')
-      soundButton.toggleAttribute('data-muted', muted)
-      soundButton.setAttribute('aria-label', muted ? 'Activar sonido' : 'Silenciar')
-    }
-    for (const event of ['play', 'pause', 'volumechange', 'ended']) {
-      video.addEventListener(event, syncControls)
-    }
-    const play = async (automatic = false) => {
-      if (!dialog.open || dialog.hasAttribute('data-closing')) return
-      try {
-        await video.play()
-      } catch (error) {
-        // Solo reintentar en silencio si el navegador bloquea el inicio con audio.
-        if (automatic && error.name === 'NotAllowedError' && dialog.open &&
-            !dialog.hasAttribute('data-closing') && video.paused) {
-          video.muted = true
-          await play()
-        }
-      } finally {
-        syncControls()
-      }
-    }
-    playButton.addEventListener('click', () => {
-      if (video.paused) {
-        video.muted = false
-        void play()
-      } else video.pause()
-    })
-    soundButton.addEventListener('click', () => {
-      const muted = video.muted || video.volume === 0
-      if (video.volume === 0) video.volume = 1
-      video.muted = !muted
-      if (muted && video.paused) void play()
-    })
-    dialog.addEventListener('close', () => {
-      video.pause()
-      const reveal = () => {
-        if (!dialog.open) document.documentElement.removeAttribute('data-hero-pending')
-      }
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) reveal()
-      else setTimeout(reveal, 1200) // Si el módulo de animaciones no llegó a cargar.
-    })
-    syncControls()
-    if (typeof dialog.showModal === 'function' && (!location.hash || location.hash === '#inicio')) {
-      dialog.showModal()
-      // Pintar la portada antes de que el decodificador empiece a trabajar.
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        if (video.paused && !video.played.length) void play(true)
-      }))
-    }
-  }
-</script>
+<script is:inline set:html={videoInitScript} />
 <script>
   let opener: HTMLElement | null = null
   const dialog = document.querySelector<HTMLDialogElement>('#presentacion')!
@@ -160,9 +76,12 @@ const posterWebp = await getImage({ src: posterSource, width: 450, height: 800, 
   function openVideo(link: HTMLElement) {
     if (dialog.open) return
     opener = link
+    delete dialog.dataset.autoOpened
     video.muted = false
     dialog.showModal()
-    document.documentElement.setAttribute('data-hero-pending', '')
+    if (link.id === 'ver-video') {
+      document.documentElement.setAttribute('data-hero-pending', '')
+    }
     void video.play().catch(() => {})
   }
 
@@ -175,11 +94,15 @@ const posterWebp = await getImage({ src: posterSource, width: 450, height: 800, 
   })
 
   dialog.addEventListener('close', () => {
-    if (video.ended) {
+    const wasAuto = dialog.dataset.autoOpened === 'true'
+    delete dialog.dataset.autoOpened
+    if (wasAuto && video.ended) {
       window.scrollTo({ top: 0, behavior: 'instant' })
       document.getElementById('ver-video')?.focus({ preventScroll: true })
-    } else {
-      opener?.focus({ preventScroll: true })
+    } else if (opener) {
+      opener.focus({ preventScroll: true })
+    } else if (wasAuto) {
+      document.getElementById('ver-video')?.focus({ preventScroll: true })
     }
     opener = null
   })

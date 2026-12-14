@@ -1,35 +1,122 @@
-import { defineConfig } from 'astro/config'
+import { defineConfig, envField, fontProviders } from 'astro/config'
 import node from '@astrojs/node'
 import sitemap from '@astrojs/sitemap'
 import tailwindcss from '@tailwindcss/vite'
 import { loadEnv } from 'vite'
 
-const { SITE_URL } = loadEnv(process.env.NODE_ENV ?? 'development', process.cwd(), 'SITE_URL')
-const site = new URL(SITE_URL?.trim() || 'https://gobusiness.pe')
+const envMode = process.env.NODE_ENV ?? 'production'
+const loadedEnv = loadEnv(envMode, process.cwd(), 'SITE_URL')
+const rawSiteUrl = process.env.SITE_URL?.trim() || loadedEnv.SITE_URL?.trim() || 'https://gobusiness.pe'
+const site = new URL(rawSiteUrl)
 if (!['http:', 'https:'].includes(site.protocol)) {
   throw new Error('SITE_URL debe ser una URL pública con protocolo http o https.')
 }
 
+const isDev = process.env.NODE_ENV === 'development'
+
 export default defineConfig({
   site: site.origin,
   output: 'static',
-  server: { host: process.env.NODE_ENV === 'production' },
-  adapter: node({ mode: 'standalone' }),
+  session: false,
+  adapter: node({
+    mode: 'standalone',
+    staticHeaders: true,
+    bodySizeLimit: 16 * 1024
+  }),
   integrations: [
-    sitemap({ filter: (page) => !new URL(page).pathname.startsWith('/api/') })
+    sitemap({
+      filter: (page) => {
+        const pathname = new URL(page).pathname
+        return !pathname.startsWith('/api/') && pathname !== '/404' && pathname !== '/404/' && pathname !== '/500' && pathname !== '/500/'
+      }
+    })
   ],
   compressHTML: true,
+  markdown: {
+    syntaxHighlight: false
+  },
+  env: {
+    schema: {
+      GOOGLE_SHEETS_ID: envField.string({ context: 'server', access: 'secret', optional: true }),
+      GOOGLE_SERVICE_ACCOUNT_EMAIL: envField.string({ context: 'server', access: 'secret', optional: true }),
+      GOOGLE_PRIVATE_KEY: envField.string({ context: 'server', access: 'secret', optional: true }),
+      GOOGLE_SHEETS_RANGE: envField.string({ context: 'server', access: 'secret', optional: true }),
+      GOOGLE_SHEETS_WEBHOOK_URL: envField.string({ context: 'server', access: 'secret', optional: true }),
+      GOOGLE_SHEETS_WEBHOOK_SECRET: envField.string({ context: 'server', access: 'secret', optional: true })
+    }
+  },
+  fonts: [
+    {
+      provider: fontProviders.local(),
+      name: 'CocogooseProTrial',
+      cssVariable: '--font-brand-display',
+      fallbacks: ['sans-serif'],
+      options: {
+        variants: [
+          {
+            src: ['./src/assets/fonts/CocogooseProTrial-Regular.woff2'],
+            weight: '400 800',
+            style: 'normal',
+            display: 'swap'
+          }
+        ]
+      }
+    },
+    {
+      provider: fontProviders.local(),
+      name: 'Axiforma',
+      cssVariable: '--font-brand-sans',
+      fallbacks: ['sans-serif'],
+      options: {
+        variants: [
+          {
+            src: ['./src/assets/fonts/Axiforma-Book.woff2'],
+            weight: 400,
+            style: 'normal',
+            display: 'swap'
+          }
+        ]
+      }
+    }
+  ],
   security: {
     checkOrigin: true,
     allowedDomains: [
-      { protocol: 'http', hostname: 'localhost' },
-      { protocol: 'http', hostname: '127.0.0.1' },
+      ...(isDev
+        ? [
+            { protocol: 'http' as const, hostname: 'localhost' },
+            { protocol: 'http' as const, hostname: '127.0.0.1' }
+          ]
+        : []),
       {
         protocol: site.protocol === 'http:' ? 'http' : 'https',
         hostname: site.hostname,
         ...(site.port ? { port: site.port } : {})
       }
-    ]
+    ],
+    csp: {
+      algorithm: 'SHA-256',
+      directives: [
+        "default-src 'self'",
+        "img-src 'self' data:",
+        "media-src 'self'",
+        "font-src 'self'",
+        "connect-src 'self'",
+        "object-src 'none'",
+        "base-uri 'none'",
+        "form-action 'self'",
+        "frame-ancestors 'none'"
+      ],
+      scriptDirective: {
+        resources: ["'self'", "'report-sample'"]
+      },
+      styleDirective: {
+        resources: [
+          { resource: "'self'", kind: 'element' },
+          { resource: "'unsafe-inline'", kind: 'attribute' }
+        ]
+      }
+    }
   },
   build: {
     inlineStylesheets: 'always'
@@ -40,6 +127,7 @@ export default defineConfig({
   vite: {
     plugins: [tailwindcss()],
     build: {
+      cssTarget: ['chrome111', 'edge111', 'firefox114', 'safari16.4', 'ios16.4'],
       rollupOptions: {
         output: {
           manualChunks(id) {

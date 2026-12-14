@@ -9,11 +9,14 @@ export interface Postulacion {
 
 export type ErroresPostulacion = Partial<Record<keyof Postulacion, string>>
 
+export const EDAD_MINIMA = 18
+export const EDAD_MAXIMA = 120
+
 export const reglasNumericas = {
   edad: {
-    pattern: '19|[2-9][0-9]|1[01][0-9]|120',
+    pattern: '1[89]|[2-9][0-9]|1[01][0-9]|120',
     maxlength: 3,
-    defaultError: 'Debes ser mayor de 18 años. Ingresa una edad de 19 a 120 años.'
+    defaultError: 'Debes tener al menos 18 años. Ingresa una edad de 18 a 120 años.'
   },
   celular: {
     pattern: '[0-9]{9,12}',

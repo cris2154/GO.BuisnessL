@@ -177,8 +177,8 @@ function doPost(e) {
     if (!expectedSecret || payload.secret !== expectedSecret) {
       return jsonOut({ ok: false, error: 'unauthorized' })
     }
-    if (!Number.isInteger(payload.edad) || payload.edad < 1 || payload.edad > 120) {
-      return jsonOut({ ok: false, error: 'edad inválida' })
+    if (!Number.isInteger(payload.edad) || payload.edad < 18 || payload.edad > 120) {
+      return jsonOut({ ok: false, error: 'edad inválida (debe ser entre 18 y 120)' })
     }
 
     const submissionId = String(payload.submissionId || '').trim() || Utilities.getUuid()

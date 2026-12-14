@@ -28,27 +28,27 @@ function optimizeVideo(inputVideoPath: string) {
   const input = [
     '-y', '-v', 'warning', '-i', inputVideoPath,
     '-map', '0:v:0', '-map', '0:a:0?', '-map_metadata', '-1',
-    '-vf', 'scale=1080:1920:flags=lanczos', '-pix_fmt', 'yuv420p', '-g', '60'
+    '-vf', 'scale=720:1280:flags=lanczos', '-pix_fmt', 'yuv420p', '-g', '60'
   ]
-  console.log('Generando WebM y MP4 verticales de 1080 × 1920...')
+  console.log('Generando WebM y MP4 verticales optimizados de 720 × 1280...')
   execFileSync(
     'ffmpeg',
     [
-      ...input, '-c:v', 'libvpx-vp9', '-crf', '28', '-b:v', '0',
+      ...input, '-c:v', 'libvpx-vp9', '-crf', '34', '-b:v', '0',
       '-deadline', 'good', '-cpu-used', '3', '-threads', '8', '-row-mt', '1', '-tile-columns', '1',
       '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
-      '-c:a', 'libopus', '-b:a', '112k', '-cluster_time_limit', '1000', 'public/campana.webm'
+      '-c:a', 'libopus', '-b:a', '96k', '-cluster_time_limit', '1000', 'public/campana.webm'
     ],
     { stdio: 'inherit' }
   )
 
   execFileSync('ffmpeg', [
-    ...input, '-c:v', 'libx264', '-crf', '22', '-preset', 'medium', '-threads', '6',
-    '-maxrate', '2600k', '-bufsize', '3200k', '-c:a', 'aac', '-b:a', '128k',
+    ...input, '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.0', '-crf', '24', '-preset', 'medium', '-threads', '6',
+    '-maxrate', '1000k', '-bufsize', '2000k', '-c:a', 'aac', '-b:a', '96k',
     '-movflags', '+faststart', 'public/campana.mp4'
   ], { stdio: 'inherit' })
 
-  if (!existsSync('public/presentacion.webp')) {
+  if (!existsSync('src/assets/presentacion-poster.webp')) {
     console.log('Generando póster WebP inicial...')
     execFileSync(
       'ffmpeg',
@@ -56,11 +56,10 @@ function optimizeVideo(inputVideoPath: string) {
         '-y', '-v', 'warning', '-ss', '00:00:04.0', '-i', inputVideoPath,
         '-frames:v', '1', '-vf', 'scale=450:800:flags=lanczos',
         '-c:v', 'libwebp', '-quality', '82',
-        'public/presentacion.webp'
+        'src/assets/presentacion-poster.webp'
       ],
       { stdio: 'inherit' }
     )
-    copyFileSync('public/presentacion.webp', 'src/assets/presentacion-poster.webp')
   }
 }
 

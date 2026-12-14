@@ -6,10 +6,10 @@ Esta guía cubre la conexión del formulario con Google Sheets, la actualizació
 
 ## 1. Arquitectura de bajo consumo (SSG + API mínima)
 
-El proyecto usa **Astro 5 en modo híbrido (`output: 'static'` + `@astrojs/node`)**:
+El proyecto usa **Astro 7 en modo híbrido (`output: 'static'` + `@astrojs/node`, `session: false`, `security.csp` y `staticHeaders: true`)**:
 
-- **Landing 100 % SSG (`src/pages/index.astro`, `src/pages/robots.txt.ts`):** se compila a HTML estático, CSS en línea, `sitemap-index.xml`, `robots.txt` e imágenes `AVIF`/`WebP` en `dist/client/`. El servidor entrega los archivos generados sin renderizar la página en cada visita.
-- **Formulario en el servidor (`src/pages/api/postulacion.ts`, `export const prerender = false`):** valida en servidor, evita duplicados por `submissionId`, filtra bots por *honeypot* y envía la fila a Google Sheets usando `fetch` y `node:crypto` nativos (sin instalar el SDK pesado `googleapis`).
+- **Landing 100 % SSG (`src/pages/index.astro`, `src/pages/privacidad.astro`, `src/pages/404.astro`, `src/pages/robots.txt.ts`):** se compila a HTML estático, CSS en línea, `sitemap-index.xml`, `robots.txt`, fuentes inmutables en `/_astro/fonts/` e imágenes `AVIF`/`WebP` en `dist/client/`. El servidor (`server.mjs`) añade cabeceras de seguridad HTTP y caché optimizada para recursos estáticos.
+- **Formulario en el servidor (`src/pages/api/postulacion.ts`, `export const prerender = false`):** valida en servidor (edad 18–120), aplica límite de tamaño (8 KiB), rate limiting por IP, aislamiento Fetch Metadata (`src/middleware.ts`), evita duplicados por `submissionId` (en memoria y en la hoja), filtra bots por *honeypot* y escribe en Google Sheets usando `astro:env/server`, `fetch` y `node:crypto` nativos.
 - **Healthcheck liviano:** `GET /api/health` (`src/pages/api/health.ts`) devuelve `{ "ok": true, "mode": "webhook" | "sheets-api" | "demo" }` para monitoreo en Railway o VPS.
 
 ---
@@ -72,7 +72,7 @@ Pega la URL completa del paso 3 y la misma clave que guardaste como `WEBHOOK_SEC
 1. Si Astro está corriendo, detén el proceso con **Ctrl + C**. Ejecuta `npm run dev` desde la raíz. En desarrollo, el conector lee el `.env` mediante Astro. Como alternativa para cargarlo explícitamente con Node, usa `node --env-file=.env ./node_modules/astro/astro.js dev`.
 2. Usa la dirección que muestre la terminal. Si es el puerto 4321, abre [el diagnóstico local](http://localhost:4321/api/health). La respuesta esperada es `{"ok":true,"mode":"webhook"}`. Este diagnóstico indica qué configuración se seleccionó. La prueba de escritura se hace en el paso siguiente.
 3. Abre [el formulario local](http://localhost:4321/#postular). Usa «PRUEBA WEB - NO CONTACTAR», edad `21`, celular `000000000` y distrito «Prueba». La institución es opcional. Marca la autorización de contacto y pulsa **Enviar mis datos**.
-4. Comprueba el mensaje de éxito y abre la pestaña **Postulaciones**. Busca una única fila nueva con el nombre de prueba, el código completo, la hora de Lima y `21` en J. Comprueba también que una edad vacía, decimal o fuera de 1 a 120 impida el envío.
+4. Comprueba el mensaje de éxito y abre la pestaña **Postulaciones**. Busca una única fila nueva con el nombre de prueba, el código completo, la hora de Lima y `21` en J. Comprueba también que una edad vacía, decimal o fuera de 18 a 120 impida el envío.
 5. Repite la prueba desde el dominio público después del despliegue. El entorno local y el hosting se configuran por separado.
 
 ### Actualizar una implementación existente
@@ -101,7 +101,7 @@ El primer envío válido también activa la migración. Se admiten los formatos 
 | G | Distrito | Distrito de residencia. |
 | H | Institución educativa | Campo opcional. |
 | I | Privacidad | Autorización de contacto y uso de datos. |
-| J | Edad | Años completos, de 1 a 120. |
+| J | Edad | Años completos, de 18 a 120. |
 
 Las filas se ordenan por fecha y hora de Lima en orden descendente. Si coinciden, aparece primero el ID más alto. Ordenar la hoja conserva los números asignados. Si eliminas la prueba, su número queda reservado. Conserva la propiedad automática `LAST_ID_…` del script.
 
@@ -111,7 +111,7 @@ Puedes cambiar colores, tipografía, bordes, alineación, anchos, alturas y colo
 
 | Síntoma | Qué comprobar |
 | --- | --- |
-| `mode: "demo"` o «modo vista previa» | En ese modo no se guardan filas. Comprueba que editaste `.env` en la raíz, guardaste la URL y reiniciaste Astro. En producción revisa las variables del servicio Node. Reenvía la postulación tras corregirlo. |
+| `mode: "demo"` o «modo vista previa» | En ese modo no se guardan filas. Comprueba que editaste `.env` en la raíz, guardaste tanto `GOOGLE_SHEETS_WEBHOOK_URL` como `GOOGLE_SHEETS_WEBHOOK_SECRET` y reiniciaste Astro. En producción revisa las variables del servicio Node. Reenvía la postulación tras corregirlo. |
 | `mode: "sheets-api"` cuando esperabas `webhook` | Las tres credenciales completas de la opción B tienen prioridad. Retíralas del entorno que usa Apps Script y reinicia. |
 | Google devuelve 401 o redirige al inicio de sesión | Revisa la implementación activa, **Ejecutar como → Yo** y **Quién tiene acceso → Cualquier persona**. Si tu organización restringe esta opción, consulta al administrador o evalúa la opción B. |
 | Apps Script devuelve `unauthorized` | Comprueba que `WEBHOOK_SECRET` coincide exactamente con `GOOGLE_SHEETS_WEBHOOK_SECRET`. Mantén los valores fuera de los registros de diagnóstico. |

@@ -4,6 +4,7 @@ import CalendarClock from 'lucide-astro/CalendarClock'
 import Play from 'lucide-astro/Play'
 import UsersRound from 'lucide-astro/UsersRound'
 import posterSource from '../assets/presentacion-poster.webp'
+import { campaignMedia } from '../lib/media'
 ---
 <section id="oportunidad" data-opportunity aria-labelledby="titulo-oportunidad" class="section bg-white text-ink">
   <div class="wrap grid items-center gap-8 md:grid-cols-[.95fr_1.05fr] lg:gap-16">
@@ -13,7 +14,7 @@ import posterSource from '../assets/presentacion-poster.webp'
       <p class="mt-5 max-w-[40ch] text-lg text-copy lg:text-xl">Si estudias en una universidad o instituto, puedes empezar a ganar experiencia en ventas mientras sigues con tus clases.</p>
 
       <a
-        href="/campana.mp4"
+        href={campaignMedia.mp4}
         data-video-link
         aria-haspopup="dialog"
         class="group mt-6 flex max-w-md items-center gap-3 rounded-2xl border border-[#c9dce8] bg-mist/80 p-3.5 shadow-[0_8px_24px_rgba(6,25,53,0.05)] transition-colors hover:border-deep/45 hover:bg-mist sm:mt-8 sm:gap-4 sm:pr-5"

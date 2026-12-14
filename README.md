@@ -1,6 +1,6 @@
 # Estudia y genera ingresos — GO.BUSINESS
 
-Landing page construida con **Astro 5 (SSG híbrido)**, **Tailwind CSS 4**, **GSAP 3 + ScrollTrigger**, **SEO técnico oficial de Astro** y carga optimizada de imágenes y video.
+Landing page construida con **Astro 7 (SSG híbrido)**, **Tailwind CSS 4**, **GSAP 3 + ScrollTrigger**, **SEO técnico oficial de Astro**, **CSP nativa**, **Astro Fonts API** y carga optimizada de imágenes y video.
 
 ## Arquitectura SSG + Formulario dinámico (bajo consumo de recursos)
 
@@ -66,5 +66,5 @@ npm start
 ## Utilidades de multimedia, marca y tipografía
 
 - **Logo oficial `GO.BUSINESS`:** extraído en vector SVG desde el brandbook (`src/components/BrandLogo.astro`, `public/logo-go-business.svg`, `public/favicon.svg`).
-- **Tipografías del Brandbook:** `--font-display` prioriza **CocogooseProTrial** y `--font-sans` prioriza **Axiforma**, respaldadas en SSG por sus equivalentes geométricos autohospedados (`League Spartan Variable` y `Poppins` Latin). Si agregas los `.woff2` con licencia en `public/fonts/CocogooseProTrial-Regular.woff2` y `public/fonts/Axiforma-Book.woff2`, Astro los carga y precarga automáticamente.
-- **Video vertical Full HD**. El modal usa una portada WebP y prioriza `public/campana.webm` (VP9, CRF 28, Opus). `public/campana.mp4` (H.264, AAC, faststart) sirve de respaldo. Ambos se generan en 1080 × 1920 a partir del video vertical original. Para regenerarlos instala FFmpeg con libvpx, libopus y libx264 y ejecuta `npm run importar -- "ruta/a/LANDING PAGE"` con una carpeta o un ZIP. Los videos generados se incluyen en el repositorio y Railway no necesita ejecutar FFmpeg.
+- **Tipografías del Brandbook:** registradas mediante la **Fonts API de Astro** (`fontProviders.local()`) desde `src/assets/fonts/CocogooseProTrial-Regular.woff2` y `src/assets/fonts/Axiforma-Book.woff2`. Astro las emite bajo `/_astro/fonts/` con caché inmutable de 1 año, precarga automática (`<Font preload />`) y fallbacks ajustados para evitar saltos de diseño.
+- **Video vertical HD (720 × 1280) + subtítulos:** el modal usa una portada WebP y prioriza `public/campana.webm` (VP9, CRF 34, Opus) con respaldo `public/campana.mp4` (H.264, AAC, faststart) y subtítulos WebVTT (`public/campana.vtt`). Para regenerarlos instala FFmpeg y ejecuta `npm run importar -- "ruta/a/LANDING PAGE"`. Los archivos optimizados se incluyen en el repositorio y Railway no necesita ejecutar FFmpeg.

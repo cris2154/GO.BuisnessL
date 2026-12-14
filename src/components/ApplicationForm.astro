@@ -40,7 +40,7 @@ const campos: {
   },
   {
     id: 'edad',
-    label: 'Edad (mayores de 18 años)',
+    label: 'Edad (18 años a más)',
     icon: Cake,
     type: 'text',
     autocomplete: 'off',
@@ -109,7 +109,7 @@ const campos: {
       action="/api/postulacion"
       method="POST"
       aria-labelledby="titulo-formulario"
-      class="min-w-0 rounded-3xl border border-[#c9dce8] bg-white p-4 shadow-[0_14px_48px_#0a28580b] min-[24rem]:p-5 lg:p-9"
+      class="mx-auto w-full max-w-xl min-w-0 rounded-3xl border border-[#c9dce8] bg-white p-4 shadow-[0_14px_48px_#0a28580b] min-[24rem]:p-5 md:max-w-none lg:p-9"
     >
       <fieldset class="grid min-w-0 grid-cols-1 gap-4">
         <legend class="mb-2 text-2xl font-bold tracking-tight">Completa tus datos</legend>
@@ -166,7 +166,7 @@ const campos: {
               class="mt-1 size-5 shrink-0 cursor-pointer rounded border-slate-500 accent-deep"
             />
             <label for="aceptaPrivacidad" class="cursor-pointer text-sm leading-snug text-copy">
-              Acepto que <strong class="font-semibold text-ink">GO.BUSINESS</strong> me contacte por teléfono o WhatsApp y autorizo el uso de mis datos para esta convocatoria.
+              Acepto la <a href="/privacidad" class="font-semibold text-deep underline underline-offset-2 hover:text-ink">Política de privacidad</a> y autorizo que <strong class="font-semibold text-ink">GO.BUSINESS</strong> me contacte por teléfono o WhatsApp para esta convocatoria.
             </label>
           </div>
           <p id="aceptaPrivacidad-error" class="mt-1 text-sm text-red-700 empty:hidden"></p>
@@ -396,12 +396,21 @@ const campos: {
   // Handle query fallback when JS was off on a previous POST redirect
   const params = new URLSearchParams(window.location.search)
   const postStatus = params.get('postulacion')
-  if (postStatus === 'ok' || postStatus === 'demo') {
-    showConfirmation(postStatus === 'demo')
-  } else if (postStatus === 'error' || postStatus === 'server-error') {
-    statusErr.classList.remove('hidden')
-    statusErr.classList.add('flex')
-    statusErrText.textContent = 'No pudimos completar el envío. Verifica tus datos e intenta nuevamente.'
+  if (postStatus) {
+    if (postStatus === 'ok' || postStatus === 'demo') {
+      showConfirmation(postStatus === 'demo')
+    } else if (postStatus === 'rate-limit') {
+      statusErr.classList.remove('hidden')
+      statusErr.classList.add('flex')
+      statusErrText.textContent = 'Has realizado demasiados intentos. Espera unos minutos antes de volver a enviar.'
+    } else if (postStatus === 'error' || postStatus === 'server-error') {
+      statusErr.classList.remove('hidden')
+      statusErr.classList.add('flex')
+      statusErrText.textContent = 'No pudimos completar el envío. Verifica tus datos e intenta nuevamente.'
+    }
+    params.delete('postulacion')
+    const cleanQuery = params.toString()
+    history.replaceState(history.state, '', window.location.pathname + (cleanQuery ? `?${cleanQuery}` : ''))
   }
 
   let submitting = false

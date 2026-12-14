@@ -1,4 +1,5 @@
 import { createSign } from 'node:crypto'
+import { getSecret } from 'astro:env/server'
 import type { Postulacion } from '../postulacion'
 
 export interface SheetWriteResult {
@@ -12,8 +13,9 @@ interface TokenCache {
   expiresAt: number
 }
 
-// Astro carga el .env local en desarrollo. En producción, Node recibe las variables del hosting.
-const env = import.meta.env.DEV ? import.meta.env : process.env
+function readSecret(name: string): string | undefined {
+  return getSecret(name)?.trim() || undefined
+}
 
 const processedSubmissions = new Map<string, number>()
 const pendingSubmissions = new Map<string, Promise<SheetWriteResult>>()
@@ -25,9 +27,10 @@ function pruneProcessed(now: number) {
   for (const [id, ts] of processedSubmissions) {
     if (now - ts > DEDUPE_TTL_MS) processedSubmissions.delete(id)
   }
-  if (processedSubmissions.size > MAX_DEDUPE_ENTRIES) {
+  while (processedSubmissions.size > MAX_DEDUPE_ENTRIES) {
     const oldest = processedSubmissions.keys().next().value
-    if (oldest) processedSubmissions.delete(oldest)
+    if (!oldest) break
+    processedSubmissions.delete(oldest)
   }
 }
 
@@ -107,7 +110,7 @@ export async function appendPostulacionToSheet(
 
   // Un reintento mientras Google sigue respondiendo comparte la misma escritura.
   const pending = pendingSubmissions.get(submissionId)
-  if (pending) return { ...await pending, duplicate: true }
+  if (pending) return { ...(await pending), duplicate: true }
 
   const write = writeSubmission(datos, submissionId, now)
   pendingSubmissions.set(submissionId, write)
@@ -124,45 +127,67 @@ async function writeSubmission(
   now: number
 ): Promise<SheetWriteResult> {
   const fechaIso = new Date(now).toISOString()
-  const sheetId = env.GOOGLE_SHEETS_ID?.trim()
-  const clientEmail = env.GOOGLE_SERVICE_ACCOUNT_EMAIL?.trim()
-  const privateKey = env.GOOGLE_PRIVATE_KEY?.trim()
-  const range = env.GOOGLE_SHEETS_RANGE?.trim() || 'Postulaciones!A:I'
-  const webhookUrl = env.GOOGLE_SHEETS_WEBHOOK_URL?.trim()
-  const webhookSecret = env.GOOGLE_SHEETS_WEBHOOK_SECRET?.trim()
+  const sheetId = readSecret('GOOGLE_SHEETS_ID')
+  const clientEmail = readSecret('GOOGLE_SERVICE_ACCOUNT_EMAIL')
+  const privateKey = readSecret('GOOGLE_PRIVATE_KEY')
+  const range = readSecret('GOOGLE_SHEETS_RANGE') || 'Postulaciones!A:I'
+  const webhookUrl = readSecret('GOOGLE_SHEETS_WEBHOOK_URL')
+  const webhookSecret = readSecret('GOOGLE_SHEETS_WEBHOOK_SECRET')
 
-  // 1. API directa. Comprueba el esquema antes de ordenar una hoja existente.
+  // 1. API directa: valida encabezados y deduplica submissionId contra la hoja persistida.
   if (sheetId && clientEmail && privateKey) {
     const token = await getGoogleAccessToken(clientEmail, privateKey)
     const endpoint = 'https://sheets.googleapis.com/v4/spreadsheets/' + encodeURIComponent(sheetId)
     const headers = { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }
     const tab = range.split('!')[0]
-    const query = new URLSearchParams({
-      ranges: tab + '!A1:I1',
-      fields: 'sheets(properties(sheetId),data(rowData(values(formattedValue))))'
-    })
-    const meta = await fetch(endpoint + '?' + query, { headers, signal: AbortSignal.timeout(10000) })
+    const query = new URLSearchParams()
+    query.append('ranges', tab + '!A1:I1')
+    query.append('ranges', tab + '!A2:A')
+    query.set('fields', 'sheets(properties(sheetId),data(rowData(values(formattedValue))))')
+
+    const meta = await fetch(endpoint + '?' + query, { headers, signal: AbortSignal.timeout(10_000) })
     if (!meta.ok) throw new Error('No se pudo leer la pestaña de postulaciones.')
-    const sheet = (await meta.json()).sheets?.[0]
+    const sheet = (await meta.json())?.sheets?.[0] as {
+      properties?: { sheetId?: number }
+      data?: Array<{ rowData?: Array<{ values?: Array<{ formattedValue?: string }> }> }>
+    } | undefined
+
     const titles = sheet?.data?.[0]?.rowData?.[0]?.values
     const expected = ['ID Envío', 'Fecha', 'Hora', 'Nombre completo', 'Celular', 'Distrito', 'Institución educativa', 'Privacidad', 'Edad']
     if (!expected.every((name, i) => titles?.[i]?.formattedValue === name)) {
       throw new Error('Actualiza los encabezados de la hoja antes de registrar postulaciones.')
     }
-    const tabId = sheet.properties.sheetId
+
+    const existingRows = sheet?.data?.[1]?.rowData ?? []
+    const alreadyExists = existingRows.some(
+      (row) => row.values?.[0]?.formattedValue?.trim() === submissionId
+    )
+    if (alreadyExists) {
+      processedSubmissions.set(submissionId, now)
+      return { mode: 'sheets-api', submissionId, duplicate: true }
+    }
+
+    const tabId = sheet?.properties?.sheetId
+    if (typeof tabId !== 'number') {
+      throw new Error('No se pudo determinar el identificador de la pestaña de postulaciones.')
+    }
+
     const local = new Intl.DateTimeFormat('sv-SE', {
-      timeZone: 'America/Lima', dateStyle: 'short', timeStyle: 'medium', hourCycle: 'h23'
+      timeZone: 'America/Lima',
+      dateStyle: 'short',
+      timeStyle: 'medium',
+      hourCycle: 'h23'
     }).format(now)
-    const ms = Date.parse(local.replace(' ', 'T') + 'Z') + now % 1000
+    const ms = Date.parse(local.replace(' ', 'T') + 'Z') + (now % 1000)
     const textCell = (stringValue: string) => ({ userEnteredValue: { stringValue } })
     const values = [
       textCell(submissionId),
       {
-        userEnteredValue: { numberValue: Math.floor(ms / 86400000) + 25569 },
+        userEnteredValue: { numberValue: Math.floor(ms / 86_400_000) + 25569 },
         userEnteredFormat: { numberFormat: { type: 'DATE', pattern: 'dd/MM/yyyy' } }
       },
       {
-        userEnteredValue: { numberValue: (ms % 86400000) / 86400000 },
+        userEnteredValue: { numberValue: (ms % 86_400_000) / 86_400_000 },
         userEnteredFormat: { numberFormat: { type: 'TIME', pattern: 'HH:mm:ss' } }
       },
       textCell(datos.nombreCompleto),
@@ -173,14 +198,25 @@ async function writeSubmission(
       { userEnteredValue: { numberValue: Number(datos.edad) } }
     ]
     const requests = [
-      { appendCells: { sheetId: tabId, rows: [{ values }], fields: 'userEnteredValue,userEnteredFormat.numberFormat' } },
-      { sortRange: {
-        range: { sheetId: tabId, startRowIndex: 1 },
-        sortSpecs: [1, 2].map(dimensionIndex => ({ dimensionIndex, sortOrder: 'DESCENDING' }))
-      } }
+      {
+        appendCells: {
+          sheetId: tabId,
+          rows: [{ values }],
+          fields: 'userEnteredValue,userEnteredFormat.numberFormat'
+        }
+      },
+      {
+        sortRange: {
+          range: { sheetId: tabId, startRowIndex: 1 },
+          sortSpecs: [1, 2].map((dimensionIndex) => ({ dimensionIndex, sortOrder: 'DESCENDING' }))
+        }
+      }
     ]
     const res = await fetch(endpoint + ':batchUpdate', {
-      method: 'POST', headers, body: JSON.stringify({ requests }), signal: AbortSignal.timeout(12000)
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ requests }),
+      signal: AbortSignal.timeout(12_000)
     })
 
     if (!res.ok) {
@@ -192,16 +228,16 @@ async function writeSubmission(
     return { mode: 'sheets-api', submissionId }
   }
 
-  // 2. Google Apps Script Web App webhook fallback (zero-dependency, low RAM)
-  if (webhookUrl) {
+  // 2. Google Apps Script Web App webhook (requiere URL y secreto compartido)
+  if (webhookUrl && webhookSecret) {
     const res = await fetch(webhookUrl, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        ...(webhookSecret ? { 'X-Webhook-Secret': webhookSecret } : {})
+        'X-Webhook-Secret': webhookSecret
       },
       body: JSON.stringify({
-        ...(webhookSecret ? { secret: webhookSecret } : {}),
+        secret: webhookSecret,
         fechaIso,
         submissionId,
         nombreCompleto: datos.nombreCompleto,
@@ -218,29 +254,29 @@ async function writeSubmission(
       throw new Error(`El webhook de Google Sheets respondió con estado ${res.status}.`)
     }
 
-    const body = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null
+    const body = (await res.json().catch(() => null)) as { ok?: boolean; error?: string; duplicate?: boolean } | null
     if (body?.ok !== true) {
       throw new Error(`El webhook rechazó la escritura: ${body?.error || 'error desconocido'}.`)
     }
 
     processedSubmissions.set(submissionId, now)
-    return { mode: 'webhook', submissionId }
+    return { mode: 'webhook', submissionId, duplicate: Boolean(body.duplicate) }
   }
 
-  // 3. Safe preview/demo mode when server credentials are not configured yet
+  // 3. Modo vista previa seguro cuando faltan credenciales completas
   processedSubmissions.set(submissionId, now)
   return { mode: 'demo', submissionId }
 }
 
 export function getConfiguredMode(): SheetWriteResult['mode'] {
   if (
-    env.GOOGLE_SHEETS_ID?.trim() &&
-    env.GOOGLE_SERVICE_ACCOUNT_EMAIL?.trim() &&
-    env.GOOGLE_PRIVATE_KEY?.trim()
+    readSecret('GOOGLE_SHEETS_ID') &&
+    readSecret('GOOGLE_SERVICE_ACCOUNT_EMAIL') &&
+    readSecret('GOOGLE_PRIVATE_KEY')
   ) {
     return 'sheets-api'
   }
-  if (env.GOOGLE_SHEETS_WEBHOOK_URL?.trim()) {
+  if (readSecret('GOOGLE_SHEETS_WEBHOOK_URL') && readSecret('GOOGLE_SHEETS_WEBHOOK_SECRET')) {
     return 'webhook'
   }
   return 'demo'

@@ -1,0 +1,55 @@
+---
+export const prerender = false
+
+import ArrowLeft from 'lucide-astro/ArrowLeft'
+import '../styles.css'
+import BaseHead from '../components/BaseHead.astro'
+import BrandLogo from '../components/BrandLogo.astro'
+
+interface Props {
+  error?: unknown
+}
+
+const { error } = Astro.props
+if (error) {
+  console.error('[500]', error instanceof Error ? error.message : 'Unexpected server error')
+}
+---
+<!doctype html>
+<html lang="es-PE">
+  <head>
+    <BaseHead
+      canonicalPath="/500"
+      title="Error temporal del servidor | GO.BUSINESS"
+      description="Ocurrió un inconveniente temporal al procesar tu solicitud. Intenta nuevamente en unos momentos."
+      noindex={true}
+    />
+  </head>
+  <body class="flex min-h-dvh flex-col bg-ink text-white">
+    <header class="wrap flex min-h-20 w-full items-center py-5">
+      <a href="/" aria-label="GO.BUSINESS — Inicio" class="inline-flex min-h-11 items-center rounded-md">
+        <BrandLogo variant="horizontal" class="h-auto w-24" decorative />
+      </a>
+    </header>
+
+    <main class="wrap flex flex-1 flex-col items-center justify-center py-12 text-center">
+      <p class="kicker justify-center text-aqua">Error 500</p>
+      <h1 class="mt-4 max-w-[18ch] font-display text-4xl leading-tight font-extrabold tracking-tight text-balance sm:text-5xl">
+        Algo salió mal de nuestro lado
+      </h1>
+      <p class="mt-4 max-w-[44ch] text-base text-mist sm:text-lg">
+        No pudimos completar tu solicitud en este momento. Intenta recargar o vuelve a la página principal.
+      </p>
+      <div class="mt-8 flex flex-wrap items-center justify-center gap-4">
+        <a href="/" class="cta">
+          <ArrowLeft size={18} class="mr-2" aria-hidden="true" />
+          Volver al inicio
+        </a>
+      </div>
+    </main>
+
+    <footer class="wrap border-t border-white/10 py-5 text-center text-sm text-[#d0dfee]">
+      <p>GO.BUSINESS · Área comercial</p>
+    </footer>
+  </body>
+</html>

@@ -11,8 +11,8 @@ const links = [
 ]
 ---
 <header data-site-header class="pointer-events-none fixed inset-x-0 top-[var(--nav-top)] z-40 text-white">
-  <div class="nav-shell wrap pointer-events-auto relative isolate flex min-h-12 items-center gap-2 text-[13px] md:min-h-13 md:gap-6">
-    <div class="nav-backdrop" aria-hidden="true">
+  <div data-nav-shell class="nav-shell wrap pointer-events-auto relative isolate flex min-h-12 items-center gap-2 text-[13px] md:min-h-13 md:gap-6">
+    <div data-nav-backdrop class="nav-backdrop" aria-hidden="true">
       <div class="absolute inset-x-8 bottom-0 h-0.5 overflow-hidden rounded-full">
         <div data-scroll-progress class="h-full origin-left bg-linear-to-r from-[#149be8] to-aqua"></div>
       </div>
@@ -35,14 +35,14 @@ const links = [
       aria-controls="secciones"
       class="group order-last hidden size-11 shrink-0 place-items-center rounded-full transition-colors hover:text-aqua aria-expanded:text-aqua md:order-none md:hidden"
     >
-      <Menu size={21} aria-hidden="true" class="group-aria-expanded:hidden" />
-      <X size={21} aria-hidden="true" class="hidden group-aria-expanded:block" />
+      <Menu size={21} aria-hidden="true" data-menu-open-icon class="group-aria-expanded:hidden" />
+      <X size={21} aria-hidden="true" data-menu-close-icon class="hidden group-aria-expanded:block" />
     </button>
     <nav id="secciones" aria-label="Principal" class="hidden items-center gap-5 md:flex">
       {links.map(({ href, label }) => (
         <a href={href} data-nav-link class="nav-link flex min-h-11 items-center justify-between gap-2">
           <span>{label}</span>
-          <ArrowRight size={18} class="md:hidden" aria-hidden="true" />
+          <ArrowRight size={18} data-nav-arrow class="md:hidden" aria-hidden="true" />
         </a>
       ))}
     </nav>
@@ -71,10 +71,12 @@ const links = [
     box-shadow: 0 8px 24px rgb(3 17 39 / .18), 0 2px 6px rgb(3 17 39 / .12);
     backdrop-filter: blur(18px);
     opacity: 0;
-    transition: opacity 180ms ease-out, transform 250ms ease-out;
   }
   [data-scroll-progress] { transform: scaleX(0); }
   header.is-scrolled .nav-backdrop { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) {
+    .nav-backdrop { transition: opacity 180ms ease-out; }
+  }
   .nav-link {
     color: #e0ecf9;
     transition: color 150ms ease-out;
@@ -113,7 +115,7 @@ const links = [
     .nav-link:not([aria-current]):hover span::after { transform: scaleX(.35); }
   }
   @media (prefers-reduced-motion: no-preference) {
-    header:not(.is-scrolled) .nav-backdrop { transform: translateY(-6px) scaleY(.94); }
+    .nav-backdrop { will-change: transform, opacity; }
     .nav-cta :global(svg) { transition: transform 180ms ease-out; }
     @media (hover: hover) {
       .nav-cta:hover :global(svg) { transform: translate(2px, 2px); }
@@ -121,54 +123,147 @@ const links = [
   }
   @media (width >= 48rem) {
     .nav-backdrop { inset: .25rem -.875rem; }
-    @media (prefers-reduced-motion: no-preference) {
-      .nav-shell { transition: transform 250ms ease-out; }
-      header.is-scrolled .nav-shell { transform: translateY(.25rem); }
-    }
   }
   @media (width < 48rem) {
     .nav-shell { gap: .25rem; }
     nav.open {
       position: absolute;
       display: grid;
-      inset: 100% -.5rem auto;
+      inset: calc(100% + .35rem) -.5rem auto;
       max-height: calc(100dvh - 5rem - var(--nav-top));
       overflow-y: auto;
       overscroll-behavior: contain;
       border-radius: 1.25rem;
-      border: 1px solid rgb(181 237 255 / .2);
-      background: var(--color-ink);
+      border: 1px solid rgb(181 237 255 / .22);
+      background: rgb(6 25 53 / .98);
+      backdrop-filter: blur(18px);
       padding: .5rem 1.25rem;
       gap: 0;
-      box-shadow: 0 14px 32px rgb(3 17 39 / .3);
+      box-shadow: 0 16px 36px rgb(3 17 39 / .38);
+      will-change: transform, opacity;
     }
     nav.open a { padding-block: .85rem; border-radius: .25rem; }
     nav.open a + a { border-top: 1px solid rgb(255 255 255 / .15); }
   }
 </style>
 <script>
-  const trigger = document.querySelector<HTMLButtonElement>('#menu')!
-  const nav = document.querySelector<HTMLElement>('#secciones')!
+  import { gsap } from 'gsap'
+
+  const header = document.querySelector<HTMLElement>('[data-site-header]')!
+  const trigger = header.querySelector<HTMLButtonElement>('#menu')!
+  const nav = header.querySelector<HTMLElement>('#secciones')!
+  const navLinks = Array.from(nav.querySelectorAll<HTMLAnchorElement>('a'))
+  const navArrows = Array.from(nav.querySelectorAll<SVGElement>('[data-nav-arrow]'))
+  const openIcon = trigger.querySelector<SVGElement>('[data-menu-open-icon]')
+  const closeIcon = trigger.querySelector<SVGElement>('[data-menu-close-icon]')
+
   trigger.classList.replace('hidden', 'grid')
 
-  function toggle(open: boolean) {
-    trigger.setAttribute('aria-expanded', String(open))
-    nav.classList.toggle('open', open)
+  let isOpen = false
+  let menuTimeline: gsap.core.Timeline | undefined
+  let allowMotion = false
+
+  const mm = gsap.matchMedia()
+  mm.add(
+    {
+      isMobile: '(max-width: 47.999rem)',
+      reduceMotion: '(prefers-reduced-motion: reduce)'
+    },
+    (context) => {
+      const { isMobile, reduceMotion } = context.conditions!
+      allowMotion = Boolean(isMobile && !reduceMotion)
+
+      if (allowMotion) {
+        menuTimeline = gsap.timeline({
+          paused: true,
+          defaults: { ease: 'power3.out' },
+          onReverseComplete: () => {
+            if (!isOpen) {
+              nav.classList.remove('open')
+              gsap.set([nav, ...navLinks, ...navArrows], { clearProps: 'transform,transformOrigin,opacity,visibility' })
+            }
+          }
+        })
+
+        menuTimeline
+          .fromTo(
+            nav,
+            { autoAlpha: 0, y: -12, scale: 0.96, transformOrigin: 'top center' },
+            { autoAlpha: 1, y: 0, scale: 1, duration: 0.3 },
+            0
+          )
+          .fromTo(
+            navLinks,
+            { autoAlpha: 0, y: -10 },
+            { autoAlpha: 1, y: 0, duration: 0.24, stagger: 0.06, ease: 'power2.out' },
+            0.06
+          )
+          .fromTo(
+            navArrows,
+            { autoAlpha: 0, x: -6 },
+            { autoAlpha: 1, x: 0, duration: 0.22, stagger: 0.06, ease: 'power2.out' },
+            0.1
+          )
+      }
+
+      return () => {
+        isOpen = false
+        menuTimeline?.kill()
+        menuTimeline = undefined
+        allowMotion = false
+        trigger.setAttribute('aria-expanded', 'false')
+        nav.classList.remove('open')
+        gsap.set([nav, ...navLinks, ...navArrows], { clearProps: 'transform,transformOrigin,opacity,visibility' })
+      }
+    }
+  )
+
+  function animateTriggerIcon(open: boolean) {
+    if (!allowMotion) return
+    const activeIcon = open ? closeIcon : openIcon
+    if (!activeIcon) return
+    gsap.fromTo(
+      activeIcon,
+      { rotation: open ? -90 : 90, scale: 0.72, opacity: 0.4 },
+      { rotation: 0, scale: 1, opacity: 1, duration: 0.26, ease: 'back.out(1.7)', clearProps: 'transform,opacity', overwrite: 'auto' }
+    )
   }
 
-  trigger.addEventListener('click', () => toggle(!nav.classList.contains('open')))
-  document.addEventListener('click', event => {
-    if (!trigger.contains(event.target as Node)) toggle(false)
+  function toggle(open: boolean) {
+    if (open === isOpen) return
+    isOpen = open
+    trigger.setAttribute('aria-expanded', String(open))
+    animateTriggerIcon(open)
+
+    if (!allowMotion || !menuTimeline) {
+      nav.classList.toggle('open', open)
+      return
+    }
+
+    if (open) {
+      nav.classList.add('open')
+      menuTimeline.timeScale(1).play()
+    } else {
+      menuTimeline.timeScale(1.35).reverse()
+    }
+  }
+
+  trigger.addEventListener('click', () => toggle(!isOpen))
+  nav.addEventListener('click', (event) => {
+    if ((event.target as Element | null)?.closest('a')) toggle(false)
   })
-  document.addEventListener('focusin', event => {
+  document.addEventListener('click', (event) => {
     const target = event.target as Node
-    if (!trigger.contains(target) && !nav.contains(target)) toggle(false)
+    if (isOpen && !trigger.contains(target) && !nav.contains(target)) toggle(false)
   })
-  document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && nav.classList.contains('open')) {
+  document.addEventListener('focusin', (event) => {
+    const target = event.target as Node
+    if (isOpen && !trigger.contains(target) && !nav.contains(target)) toggle(false)
+  })
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && isOpen) {
       toggle(false)
       trigger.focus()
     }
   })
-  window.matchMedia('(min-width: 48rem)').addEventListener('change', () => toggle(false))
 </script>

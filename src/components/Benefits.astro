@@ -10,28 +10,36 @@ const benefits = [
   { icon: Wallet, title: 'Ingresos propios', text: 'Explora la posibilidad de generar ingresos mientras estudias.' }
 ]
 ---
-<section id="beneficios" data-benefits aria-labelledby="titulo-beneficios" class="section border-y border-[#d7e6ef] bg-mist text-ink">
+<section id="beneficios" data-benefits aria-labelledby="titulo-beneficios" class="benefits section relative isolate border-y border-white/10 bg-ink text-white">
   <div class="wrap">
     <div data-reveal class="max-w-2xl">
-      <p class="kicker text-deep">Beneficios</p>
-      <h2 id="titulo-beneficios" class="mt-4">¿Qué puedes desarrollar?</h2>
-      <p class="mt-4 text-lg text-copy">Habilidades comerciales y personales que potencian tu perfil profesional desde tus primeros ciclos.</p>
+      <p class="kicker text-aqua">Beneficios</p>
+      <h2 id="titulo-beneficios" class="mt-4 text-white">¿Qué puedes desarrollar?</h2>
+      <p class="mt-4 text-lg text-mist">Habilidades comerciales y personales que potencian tu perfil profesional desde tus primeros ciclos.</p>
     </div>
     <ul class="mt-7 grid gap-4 sm:mt-10 sm:grid-cols-2 sm:gap-5 lg:mt-12 lg:gap-6 xl:grid-cols-4">
       {benefits.map(({icon: Icon, title, text}) => (
         <li
           data-benefit
-          class="benefit-card flex flex-col items-start gap-3 rounded-3xl border border-[#c9dce8] bg-white p-5 shadow-[0_8px_22px_rgba(18,47,80,0.05)] transition-colors duration-200 hover:border-deep/45 hover:shadow-[0_20px_42px_rgba(6,25,53,0.1)] min-[25rem]:flex-row sm:block sm:p-7"
+          class="benefit-card flex flex-col items-start gap-3 rounded-3xl border border-[#2b3e59] bg-[#132641] p-5 shadow-[0_12px_30px_rgba(3,17,39,0.28)] transition-colors duration-200 hover:border-aqua/50 hover:bg-[#173052] hover:shadow-[0_20px_42px_rgba(3,17,39,0.45)] min-[25rem]:flex-row sm:block sm:p-7"
         >
-          <span data-icon class="grid size-12 shrink-0 place-items-center rounded-2xl bg-[#cef8f3] text-[#005c67] sm:mb-6 sm:size-14">
+          <span data-icon class="grid size-12 shrink-0 place-items-center rounded-2xl bg-aqua/10 text-aqua sm:mb-6 sm:size-14">
             <Icon size={26} strokeWidth={1.9} aria-hidden="true"/>
           </span>
           <div>
-            <h3 class="text-xl font-bold leading-tight tracking-tight text-ink">{title}</h3>
-            <p class="mt-2.5 text-copy">{text}</p>
+            <h3 class="text-xl font-bold leading-tight tracking-tight text-white">{title}</h3>
+            <p class="mt-2.5 text-[#dce8f6]">{text}</p>
           </div>
         </li>
       ))}
     </ul>
   </div>
 </section>
+<style>
+  .benefits {
+    background-image:
+      linear-gradient(to bottom, var(--color-ink) 2px, transparent 3rem),
+      linear-gradient(to top, var(--color-ink) 2px, transparent 3rem),
+      url('../assets/hero-grain.png');
+  }
+</style>

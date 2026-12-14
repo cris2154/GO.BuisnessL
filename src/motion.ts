@@ -5,14 +5,33 @@ gsap.registerPlugin(ScrollTrigger)
 gsap.ticker.lagSmoothing(500, 33)
 ScrollTrigger.config({ ignoreMobileResize: true })
 
+interface ScrollToDetail {
+  top: number
+  behavior: 'smooth' | 'instant'
+}
+
 // Este módulo solo se importa desde el script de cliente de la landing.
 class LandingPage extends HTMLElement {
   private dispose?: () => void
+  private lenisInstance?: { scrollTo: (target: number, options?: { immediate?: boolean; duration?: number }) => void }
 
   connectedCallback() {
     const media = gsap.matchMedia(this)
     const header = this.querySelector<HTMLElement>('[data-site-header]')!
     const links = header.querySelectorAll<HTMLAnchorElement>('[data-nav-link]')
+
+    const onProgrammaticScroll = (event: Event) => {
+      const custom = event as CustomEvent<ScrollToDetail>
+      if (!this.lenisInstance || !custom.detail) return
+      event.preventDefault()
+      const { top, behavior } = custom.detail
+      this.lenisInstance.scrollTo(top, {
+        immediate: behavior === 'instant',
+        duration: 0.9
+      })
+    }
+    window.addEventListener('landing:scroll-to', onProgrammaticScroll)
+
     media.add('all', () => {
       // El fondo y la sección actual también se indican con movimiento reducido.
       ScrollTrigger.create({
@@ -74,6 +93,7 @@ class LandingPage extends HTMLElement {
             smoothWheel: false,
             prevent: node => node.matches('dialog, nav.open, input, textarea, select')
           })
+          this.lenisInstance = lenis
           const tick = (seconds: number) => lenis.raf(seconds * 1000)
           lenis.on('scroll', ScrollTrigger.update)
           gsap.ticker.add(tick)
@@ -85,6 +105,7 @@ class LandingPage extends HTMLElement {
           })
           syncDialog()
           destroy = () => {
+            if (this.lenisInstance === lenis) this.lenisInstance = undefined
             observer.disconnect()
             gsap.ticker.remove(tick)
             lenis.destroy()
@@ -110,10 +131,46 @@ class LandingPage extends HTMLElement {
         ease: 'none',
         scrollTrigger: { id: 'scroll-progress', start: 0, end: 'max', scrub: true }
       })
+
+      // Despliegue fluido de la cápsula del nav al desplazarse (móvil, tablet y escritorio).
+      const navBackdrop = header.querySelector<HTMLElement>('[data-nav-backdrop]')
+      const navShell = header.querySelector<HTMLElement>('[data-nav-shell]')
+      if (navBackdrop && navShell) {
+        const navScrollTl = gsap.timeline({
+          paused: true,
+          defaults: { duration: 0.34, ease: 'power3.out' }
+        })
+        navScrollTl
+          .fromTo(
+            navBackdrop,
+            { opacity: 0, y: -10, scaleX: 0.96, scaleY: 0.9, transformOrigin: '50% 0%' },
+            { opacity: 1, y: 0, scaleX: 1, scaleY: 1 },
+            0
+          )
+          .fromTo(
+            navShell,
+            { y: 0 },
+            { y: () => (window.matchMedia('(min-width: 48rem)').matches ? 4 : 0) },
+            0
+          )
+
+        ScrollTrigger.create({
+          id: 'nav-deploy-scroll',
+          start: 24,
+          end: () => ScrollTrigger.maxScroll(window) + 1,
+          onEnter: () => navScrollTl.timeScale(1).play(),
+          onLeaveBack: () => navScrollTl.timeScale(1.3).reverse(),
+          onRefresh: self => {
+            if (self.isActive) navScrollTl.progress(1)
+            else navScrollTl.progress(0)
+          }
+        })
+      }
+
       const hero = this.querySelector<HTMLElement>('[data-hero]')
       revealLandingText(this)
       ScrollTrigger.sort()
-      if (hero) return bindHeroIntro(hero, context)
+      if (hero) return bindHeroIntro(hero, header, context)
     })
 
     media.add(`(min-width: 64rem) and ${motion}`, () => {
@@ -159,9 +216,11 @@ class LandingPage extends HTMLElement {
     })
 
     this.dispose = () => {
+      window.removeEventListener('landing:scroll-to', onProgrammaticScroll)
       window.clearTimeout(refreshTimer)
       observer.disconnect()
       media.revert()
+      this.lenisInstance = undefined
     }
   }
 
@@ -171,21 +230,72 @@ class LandingPage extends HTMLElement {
   }
 }
 
-function bindHeroIntro(hero: HTMLElement, context: gsap.Context) {
+function createHeaderIntro(header: HTMLElement) {
+  const brand = header.querySelector<HTMLElement>('[data-brand-link]')
+  const desktopLinks = window.matchMedia('(min-width: 48rem)').matches
+    ? Array.from(header.querySelectorAll<HTMLElement>('#secciones > [data-nav-link]'))
+    : []
+  const cta = header.querySelector<HTMLElement>('[data-nav-cta]')
+  const menuBtn = window.matchMedia('(max-width: 47.999rem)').matches
+    ? header.querySelector<HTMLElement>('#menu')
+    : null
+  const trailing = [cta, menuBtn].filter((el): el is HTMLElement => Boolean(el))
+
+  const tl = gsap.timeline({
+    paused: true,
+    defaults: { duration: 0.46, ease: 'power3.out', clearProps: 'transform,opacity,visibility' }
+  })
+
+  if (brand) {
+    tl.from(brand, { y: -14, autoAlpha: 0 }, 0)
+  }
+  if (desktopLinks.length > 0) {
+    tl.from(desktopLinks, { y: -12, autoAlpha: 0, stagger: 0.07, duration: 0.4 }, 0.08)
+  }
+  if (trailing.length > 0) {
+    tl.from(trailing, { y: -12, scale: 0.94, autoAlpha: 0, stagger: 0.06, duration: 0.4 }, desktopLinks.length ? 0.18 : 0.1)
+  }
+
+  return tl
+}
+
+function bindHeroIntro(hero: HTMLElement, header: HTMLElement, context: gsap.Context) {
   const dialog = hero.querySelector<HTMLDialogElement>('#presentacion')
   let intro: gsap.core.Timeline | undefined
+  let navIntro: gsap.core.Timeline | undefined
+  let navIntroPlayed = false
+
   // Los tweens from() aplican su estado inicial incluso en una línea de tiempo pausada.
   // Crear la secuencia solo después de que el diálogo haya salido de la pantalla.
   const play = () => {
     const root = document.documentElement
-    if (dialog?.open || !root.hasAttribute('data-hero-pending')) return
-    if (!intro) context.add(() => { intro = createHeroIntro(hero) })
-    intro?.restart()
-    // Mostrar el contenedor con el primer fotograma de GSAP ya aplicado.
-    root.removeAttribute('data-hero-pending')
+    if (dialog?.open) return
+    if (root.hasAttribute('data-hero-pending')) {
+      if (!intro) {
+        context.add(() => {
+          navIntro = createHeaderIntro(header)
+          intro = createHeroIntro(hero)
+        })
+      }
+      navIntro?.restart()
+      intro?.restart()
+      navIntroPlayed = true
+      // Mostrar el contenedor con el primer fotograma de GSAP ya aplicado.
+      root.removeAttribute('data-hero-pending')
+    } else if (!navIntroPlayed) {
+      // Si se cargó directo a un ancla o sin modal inicial, desplegar igualmente el nav con GSAP.
+      context.add(() => {
+        navIntro = createHeaderIntro(header)
+      })
+      navIntro?.restart()
+      navIntroPlayed = true
+    }
   }
   const observer = new MutationObserver(() => {
-    if (dialog?.open && intro?.isActive()) intro.progress(1)
+    if (dialog?.open) {
+      if (intro?.isActive()) intro.progress(1)
+      if (navIntro?.isActive()) navIntro.progress(1)
+    }
   })
   if (dialog) {
     observer.observe(dialog, { attributes: true, attributeFilter: ['open'] })
@@ -222,7 +332,7 @@ function createHeroIntro(hero: HTMLElement) {
 
 
 function revealLandingText(root: HTMLElement) {
-  // Cada bloque tiene su propia entrada, incluso cuando las columnas se apilan en m?vil.
+  // Cada bloque tiene su propia entrada, incluso cuando las columnas se apilan en móvil.
   const groups = root.querySelectorAll<HTMLElement>(
     '[data-opp-left], [data-opp-row], [data-reveal], [data-benefit], [data-form-intro], [data-form-card], section[data-closing] > .wrap, [data-footer]'
   )
