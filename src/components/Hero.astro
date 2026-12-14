@@ -1,6 +1,6 @@
 ---
 import { Picture } from 'astro:assets'
-import { CalendarClock, ChevronDown, UsersRound, Wallet } from 'lucide-astro'
+import { ArrowRight, CalendarClock, ChevronDown, UsersRound, Wallet } from 'lucide-astro'
 import photo from '../assets/Maya.png'
 import VideoPresentation from './VideoPresentation.astro'
 
@@ -10,39 +10,38 @@ const highlights = [
   { icon: Wallet, title: 'Comisiones por resultados', detail: 'Ingresos mientras estudias' }
 ]
 ---
-<section id="inicio" data-hero aria-labelledby="titulo" class="hero relative isolate flex min-h-svh flex-col justify-center overflow-hidden bg-ink pt-24 pb-12 text-white sm:pt-28 sm:pb-16 lg:pt-30 lg:pb-20">
+<section id="inicio" data-hero aria-labelledby="titulo" class="hero relative isolate flex min-h-svh flex-col justify-center overflow-hidden bg-ink pt-20 pb-9 text-white lg:pt-24 lg:pb-16">
   <div class="hero-rings pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
     <canvas data-rings class="absolute inset-0 block size-full"></canvas>
   </div>
-  <div class="wrap relative flex min-w-0 flex-col items-center text-center">
-    <div class="relative z-10 flex w-full max-w-3xl flex-col items-center">
-      <p data-intro class="inline-flex items-center gap-2 rounded-full border border-aqua/30 bg-aqua/10 px-4 py-1.5 text-xs font-bold tracking-[0.14em] text-aqua uppercase backdrop-blur-xs sm:text-sm">
-        <span class="size-1.5 rounded-full bg-aqua" aria-hidden="true"></span>
+  <div class="wrap relative grid min-w-0 items-center justify-items-center gap-y-9 text-center lg:grid-cols-[55fr_45fr] lg:gap-x-8 lg:gap-y-12 lg:text-left">
+    <div class="hero-copy relative z-10 flex w-full min-w-0 flex-col items-center lg:items-start">
+      <p data-intro class="inline-flex items-center gap-3 text-xs font-bold tracking-[0.16em] text-aqua uppercase">
+        <span class="h-0.5 w-8 bg-aqua" aria-hidden="true"></span>
         Para estudiantes
       </p>
-      <h1 id="titulo" data-intro class="mt-4 max-w-[15ch] text-balance font-extrabold sm:mt-5">
-        Estudia y <span class="text-aqua">genera ingresos</span>
+      <h1 id="titulo" data-intro class="mt-4 font-display font-normal sm:mt-5">
+        Estudia y <span class="block text-aqua">genera ingresos</span>
       </h1>
-      <p data-intro class="mx-auto mt-4 max-w-[46ch] text-balance leading-relaxed text-[#d0dfee] sm:mt-5 sm:text-lg lg:text-xl">
-        Gana experiencia en ventas y desarrolla tus habilidades sin dejar tus estudios.
+      <p data-intro class="mt-4 max-w-[44ch] text-balance leading-relaxed text-[#e0ecf9] sm:mt-5 sm:text-lg">
+        Gana experiencia en ventas y organiza tus horarios según tus clases.
       </p>
-      <div data-intro class="actions mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 sm:mt-7">
+      <div data-intro class="actions mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 sm:mt-7">
         <a class="cta" data-magnetic href="#postular">
           <span data-btn-shine aria-hidden="true" class="btn-shine pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/45 to-transparent"></span>
           <span class="relative z-10">Quiero postular</span>
+          <ArrowRight size={18} class="ml-2" aria-hidden="true" />
         </a>
         <VideoPresentation />
       </div>
-      <p data-intro class="mt-4 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-xs font-medium text-[#b9cfe4] sm:mt-5 sm:text-sm">
-        <span>Postula en menos de 1 min</span>
-        <span aria-hidden="true" class="text-aqua/70">·</span>
+      <p data-intro class="mt-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-[#cfdfef] sm:text-sm">
         <span>Registro gratuito</span>
         <span aria-hidden="true" class="text-aqua/70">·</span>
-        <span>Con o sin experiencia previa</span>
+        <span>No necesitas experiencia</span>
       </p>
     </div>
 
-    <div data-hero-art class="showcase relative mt-8 w-full max-w-[46rem] overflow-hidden rounded-[2rem] border border-white/12 bg-white/[0.03] px-4 pt-8 pb-4 shadow-[0_24px_70px_rgba(3,17,39,0.45)] backdrop-blur-[2px] sm:mt-10 sm:px-8 sm:pt-10 sm:pb-6" aria-hidden="true">
+    <div data-hero-art class="relative w-full min-w-0" aria-hidden="true">
       <div class="art">
         <div class="orb" data-hero-orb></div>
         <div class="orbit" data-hero-orbit></div>
@@ -53,7 +52,7 @@ const highlights = [
             formats={['avif']}
             fallbackFormat="webp"
             widths={[240, 320, 360, 432, 512, 648, 780, 864]}
-            sizes="(min-width: 64rem) 352px, (min-width: 31rem) 304px, 70vw"
+            sizes="(min-width: 80rem) 406px, (min-width: 64rem) 33vw, (min-width: 40rem) 284px, (min-width: 26rem) 250px, 64vw"
             quality={55}
             priority
             class="student"
@@ -63,15 +62,15 @@ const highlights = [
       </div>
     </div>
 
-    <ul data-intro class="mt-6 grid w-full max-w-[46rem] grid-cols-1 gap-3 border-t border-white/12 pt-5 text-left sm:mt-7 sm:grid-cols-3 sm:gap-5 sm:text-center">
+    <ul data-intro class="grid w-full grid-cols-1 gap-4 border-t border-white/15 pt-5 text-left sm:grid-cols-3 lg:col-span-2 lg:pt-6">
       {highlights.map(({ icon: Icon, title, detail }) => (
-        <li class="flex items-center gap-3 rounded-2xl border border-white/8 bg-white/[0.025] px-4 py-3 sm:flex-col sm:gap-1.5 sm:border-0 sm:bg-transparent sm:p-0">
-          <span class="grid size-8 shrink-0 place-items-center rounded-xl bg-aqua/12 text-aqua sm:size-9">
-            <Icon size={17} strokeWidth={2} aria-hidden="true" />
+        <li class="flex items-center gap-3 sm:flex-col sm:text-center lg:flex-row lg:text-left lg:not-first:border-l lg:not-first:border-white/15 lg:not-first:pl-6">
+          <span class="grid size-10 shrink-0 place-items-center rounded-full bg-aqua/10 text-aqua">
+            <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
           </span>
           <span class="min-w-0">
-            <span class="block text-sm font-bold text-white">{title}</span>
-            <span class="block text-xs text-[#b9cfe4]">{detail}</span>
+            <span class="block font-display text-sm leading-snug text-white">{title}</span>
+            <span class="mt-1 block text-[13px] text-[#c8dcec]">{detail}</span>
           </span>
         </li>
       ))}
@@ -97,14 +96,10 @@ const highlights = [
   .hero-rings {
     mask-image: radial-gradient(ellipse at 50% 58%, #000 32%, #0009 66%, transparent 96%);
   }
-  .showcase {
-    background-image:
-      radial-gradient(circle at 50% 62%, rgb(50 231 228 / 0.12) 0%, transparent 62%),
-      linear-gradient(180deg, rgb(255 255 255 / 0.04) 0%, rgb(6 25 53 / 0.32) 100%);
-  }
+  .hero-copy { container-type: inline-size; }
   h1 {
-    font-size: clamp(2.35rem, 8.8vw, 4.75rem);
-    line-height: 1.03;
+    font-size: min(10.8cqi, 4.5rem);
+    line-height: 1.12;
     letter-spacing: -.04em;
   }
   .art {
@@ -137,7 +132,7 @@ const highlights = [
     position: absolute;
     left: 6%;
     width: 88%;
-    top: -18%;
+    top: -22%;
     bottom: 2%;
     border-radius: 0 0 9999px 9999px;
     overflow: hidden;
@@ -159,15 +154,14 @@ const highlights = [
     .art { width: min(74%, 21rem); }
   }
   @media (width >= 64rem) {
-    h1 { font-size: min(5.4vw, 4.75rem); }
-    .art { width: 22rem; }
+    .hero { background-image: radial-gradient(ellipse at 76% 44%, #09496a, transparent 58%); }
+    .hero-rings { mask-image: linear-gradient(to right, #0003 25%, #000 75%); }
+    .art { width: min(100%, 30rem, 55svh); }
   }
-  @media (width < 27rem) {
-    .actions { gap: 1rem; }
-    .actions .cta { padding-inline: 1.2rem; }
-  }
-  @media (width < 22rem) {
-    .actions { column-gap: .75rem; }
-    .actions .cta { padding-inline: 1rem; }
+  @media (width < 30rem) {
+    .actions { gap: .75rem; }
+    .actions .cta { min-height: 3rem; padding: .75rem 1rem; font-size: .875rem; }
+    .actions :global(#ver-video) { gap: .375rem; font-size: .875rem; }
+    .actions :global([data-play-circle]) { width: 2rem; height: 2rem; }
   }
 </style>

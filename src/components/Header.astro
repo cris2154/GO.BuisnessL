@@ -8,7 +8,7 @@ const links = [
 ]
 ---
 <header data-site-header class="pointer-events-none fixed inset-x-0 top-0 z-40 text-white">
-  <div class="nav-shell wrap pointer-events-auto relative isolate flex min-h-18 items-center gap-3 md:min-h-22 md:gap-8 lg:gap-10">
+  <div class="nav-shell wrap pointer-events-auto relative isolate flex min-h-12 items-center gap-2 text-[13px] md:min-h-13 md:gap-6">
     <div class="nav-backdrop" aria-hidden="true">
       <div class="absolute inset-x-8 bottom-0 h-0.5 overflow-hidden rounded-full">
         <div data-scroll-progress class="h-full origin-left bg-linear-to-r from-[#149be8] to-aqua"></div>
@@ -21,7 +21,7 @@ const links = [
       aria-label="GO.BUSINESS — Inicio"
       class="me-auto inline-flex min-h-11 items-center rounded-md"
     >
-      <BrandLogo variant="horizontal" class="h-auto w-[clamp(5.5rem,28vw,7rem)] md:w-32" decorative />
+      <BrandLogo variant="horizontal" class="h-auto w-20 md:w-[92px]" decorative />
     </a>
 
     <button
@@ -30,12 +30,12 @@ const links = [
       aria-label="Menú de navegación"
       aria-expanded="false"
       aria-controls="secciones"
-      class="group order-last hidden size-11 shrink-0 place-items-center rounded-full border border-white/25 bg-white/5 transition-colors hover:border-aqua hover:text-aqua aria-expanded:border-aqua aria-expanded:text-aqua md:order-none md:hidden"
+      class="group order-last hidden size-11 shrink-0 place-items-center rounded-full transition-colors hover:text-aqua aria-expanded:text-aqua md:order-none md:hidden"
     >
       <Menu size={21} aria-hidden="true" class="group-aria-expanded:hidden" />
       <X size={21} aria-hidden="true" class="hidden group-aria-expanded:block" />
     </button>
-    <nav id="secciones" aria-label="Principal" class="hidden items-center gap-7 font-medium md:flex lg:gap-9">
+    <nav id="secciones" aria-label="Principal" class="hidden items-center gap-5 md:flex">
       {links.map(({ href, label }) => (
         <a href={href} data-nav-link class="nav-link flex min-h-11 items-center justify-between gap-2">
           <span>{label}</span>
@@ -48,10 +48,10 @@ const links = [
       href="#postular"
       data-nav-cta
       data-nav-link
-      class="nav-cta inline-flex min-h-11 items-center justify-center gap-1.5 justify-self-end rounded-full bg-aqua px-4 py-2 text-sm font-bold text-ink hover:bg-[#80f8ef] focus-visible:bg-[#80f8ef] sm:gap-3 sm:px-6 sm:text-base"
+      class="nav-cta relative inline-flex min-h-8 items-center justify-center gap-1 rounded-full bg-aqua px-3 text-xs font-bold text-ink before:absolute before:-inset-y-1.5 before:inset-x-0 hover:bg-[#80f8ef] focus-visible:bg-[#80f8ef]"
     >
       Postular
-      <ArrowDownRight size={18} strokeWidth={2.5} aria-hidden="true" />
+      <ArrowDownRight size={14} strokeWidth={2.5} aria-hidden="true" />
     </a>
   </div>
 </header>
@@ -59,7 +59,7 @@ const links = [
   :global(landing-page:not(:defined)) header { position: absolute; }
   .nav-backdrop {
     position: absolute;
-    inset: .375rem -.5rem;
+    inset: .125rem -.5rem;
     z-index: -1;
     overflow: hidden;
     border: 1px solid rgb(181 237 255 / .2);
@@ -117,15 +117,14 @@ const links = [
     }
   }
   @media (width >= 48rem) {
-    .nav-backdrop { inset: .625rem -1rem; }
+    .nav-backdrop { inset: .25rem -.875rem; }
     @media (prefers-reduced-motion: no-preference) {
       .nav-shell { transition: transform 250ms ease-out; }
       header.is-scrolled .nav-shell { transform: translateY(.25rem); }
     }
   }
   @media (width < 48rem) {
-    .nav-cta { padding-inline: clamp(.75rem, 4vw, 1.25rem); }
-    .nav-shell { padding-inline: .25rem; }
+    .nav-shell { gap: .25rem; }
     nav.open {
       position: absolute;
       display: grid;

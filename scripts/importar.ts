@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync, unlinkSync } from 'node:fs'
 import { join } from 'node:path'
 import { unzipSync } from 'fflate'
 
@@ -20,23 +20,33 @@ function hasFfmpeg(): boolean {
 function optimizeVideo(inputVideoPath: string) {
   if (!hasFfmpeg()) {
     console.warn('ffmpeg no está instalado: se conservará solo el MP4 sin generar WebM/póster automáticamente.')
+    copyFileSync(inputVideoPath, 'public/campana.mp4')
+    if (existsSync('public/campana.webm')) unlinkSync('public/campana.webm')
     return
   }
 
-  console.log('Generando public/campana.webm (VP9 + Opus 720x1280)...')
+  const input = [
+    '-y', '-v', 'warning', '-i', inputVideoPath,
+    '-map', '0:v:0', '-map', '0:a:0?', '-map_metadata', '-1',
+    '-vf', 'scale=1080:1920:flags=lanczos', '-pix_fmt', 'yuv420p', '-g', '60'
+  ]
+  console.log('Generando WebM y MP4 verticales de 1080 × 1920...')
   execFileSync(
     'ffmpeg',
     [
-      '-y', '-v', 'warning', '-i', inputVideoPath,
-      '-vf', 'scale=720:1280:flags=lanczos',
-      '-c:v', 'libvpx-vp9', '-crf', '34', '-b:v', '0',
-      '-deadline', 'good', '-cpu-used', '2', '-row-mt', '1', '-tile-columns', '2',
-      '-pix_fmt', 'yuv420p', '-g', '120',
-      '-c:a', 'libopus', '-b:a', '96k', '-ac', '2',
-      'public/campana.webm'
+      ...input, '-c:v', 'libvpx-vp9', '-crf', '28', '-b:v', '0',
+      '-deadline', 'good', '-cpu-used', '3', '-threads', '8', '-row-mt', '1', '-tile-columns', '1',
+      '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
+      '-c:a', 'libopus', '-b:a', '112k', '-cluster_time_limit', '1000', 'public/campana.webm'
     ],
     { stdio: 'inherit' }
   )
+
+  execFileSync('ffmpeg', [
+    ...input, '-c:v', 'libx264', '-crf', '22', '-preset', 'medium', '-threads', '6',
+    '-maxrate', '2600k', '-bufsize', '3200k', '-c:a', 'aac', '-b:a', '128k',
+    '-movflags', '+faststart', 'public/campana.mp4'
+  ], { stdio: 'inherit' })
 
   if (!existsSync('public/presentacion.webp')) {
     console.log('Generando póster WebP inicial...')
@@ -74,11 +84,7 @@ if (stats.isDirectory()) {
     copyFileSync(join(sourcePath, ogFile), 'src/assets/campana-og.jpg')
   }
 
-  const masterVideo = join(sourcePath, videoFile)
-  optimizeVideo(masterVideo)
-  if (!existsSync('public/campana.mp4')) {
-    copyFileSync(masterVideo, 'public/campana.mp4')
-  }
+  optimizeVideo(join(sourcePath, videoFile))
   console.log('Recursos importados y optimizados desde carpeta. Ejecuta npm run build para regenerar el sitio SSG.')
 } else {
   const files = unzipSync(readFileSync(sourcePath), {
@@ -97,7 +103,13 @@ if (stats.isDirectory()) {
 
   writeFileSync('src/assets/Maya.png', photo)
   if (og) writeFileSync('src/assets/campana-og.jpg', og)
-  writeFileSync('public/campana.mp4', video)
-  optimizeVideo('public/campana.mp4')
+  mkdirSync('.astro', { recursive: true })
+  const masterVideo = `.astro/landing-${process.pid}.mp4`
+  writeFileSync(masterVideo, video, { flag: 'wx' })
+  try {
+    optimizeVideo(masterVideo)
+  } finally {
+    unlinkSync(masterVideo)
+  }
   console.log('Recursos importados y optimizados desde ZIP. Ejecuta npm run build para regenerar el sitio SSG.')
 }

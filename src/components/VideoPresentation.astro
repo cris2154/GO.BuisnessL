@@ -1,14 +1,17 @@
 ---
 import { getImage } from 'astro:assets'
-import { Play, X } from 'lucide-astro'
-import { existsSync } from 'node:fs'
+import { Play, Volume2, X } from 'lucide-astro'
+import { existsSync, statSync } from 'node:fs'
 import posterSource from '../assets/presentacion-poster.webp'
 
 const captions = existsSync('public/campana.vtt')
-const hasWebm = existsSync('public/campana.webm')
+const webm = existsSync('public/campana.webm')
+  ? `/campana.webm?v=${statSync('public/campana.webm').size}`
+  : null
+const mp4 = `/campana.mp4?v=${statSync('public/campana.mp4').size}`
 const posterWebp = await getImage({ src: posterSource, width: 450, height: 800, format: 'webp', quality: 80 })
 ---
-<a href="/campana.mp4" id="ver-video" data-video-link aria-haspopup="dialog"
+<a href={mp4} id="ver-video" data-video-link aria-haspopup="dialog"
    class="group inline-flex min-h-12 items-center gap-2 rounded-full text-base font-bold text-white transition-colors hover:text-aqua">
   <span data-play-circle class="grid size-10 place-items-center rounded-full border border-white/60 transition-colors group-hover:border-aqua group-hover:bg-aqua group-hover:text-ink">
     <Play size={16} fill="currentColor" class="ml-0.5" aria-hidden="true" />
@@ -37,29 +40,77 @@ const posterWebp = await getImage({ src: posterSource, width: 450, height: 800, 
     playsinline
     controls
     preload="none"
-    width="720"
-    height="1280"
+    width="1080"
+    height="1920"
     poster={posterWebp.src}
     aria-label="Presentación de la oportunidad comercial"
     class="block aspect-[9/16] w-[min(90vw,48svh)] rounded-3xl bg-black object-cover"
   >
-    <source src="/campana-432.mp4" type="video/mp4" />
-    {hasWebm && <source src="/campana.webm" type="video/webm" />}
+    {webm && <source src={webm} type='video/webm; codecs="vp9, opus"' />}
+    <source src={mp4} type="video/mp4" />
     {captions && <track kind="captions" src="/campana.vtt" srclang="es" label="Español" default />}
   </video>
+  <button
+    type="button"
+    data-play-sound
+    hidden
+    class="absolute bottom-[19%] left-1/2 z-10 flex min-h-12 -translate-x-1/2 items-center gap-2 rounded-full bg-aqua px-5 py-3 text-sm font-bold whitespace-nowrap text-ink shadow-lg hover:bg-[#80f8ef]"
+  >
+    <Volume2 size={20} aria-hidden="true" />
+    Reproducir con sonido
+  </button>
 </dialog>
 <script is:inline>
   // Iniciar la presentación en cuanto se procesa el diálogo, sin esperar a GSAP.
   {
     const dialog = document.getElementById('presentacion')
     const video = dialog.querySelector('video')
-    dialog.addEventListener('close', () => video.pause())
+    const soundButton = dialog.querySelector('[data-play-sound]')
+    // Mantener el diálogo en la capa superior hasta terminar la salida.
+    const closeVideo = async event => {
+      event.preventDefault()
+      if (!dialog.open || dialog.hasAttribute('data-closing')) return
+      dialog.setAttribute('data-closing', '')
+      video.pause()
+      try {
+        const transitions = dialog.getAnimations?.() ?? []
+        await Promise.allSettled(transitions.map(animation => animation.finished))
+      } finally {
+        dialog.close()
+        dialog.removeAttribute('data-closing')
+      }
+    }
+    dialog.addEventListener('submit', closeVideo)
+    dialog.addEventListener('cancel', closeVideo)
+    video.addEventListener('ended', closeVideo)
+    if (!('closedBy' in dialog)) {
+      dialog.addEventListener('click', event => {
+        if (event.target !== dialog) return
+        const rect = dialog.getBoundingClientRect()
+        if (event.clientX < rect.left || event.clientX > rect.right ||
+            event.clientY < rect.top || event.clientY > rect.bottom) closeVideo(event)
+      })
+    }
+    const playWithSound = () => {
+      if (dialog.hasAttribute('data-closing')) return
+      video.muted = false
+      video.play().catch(error => {
+        if (error.name !== 'NotAllowedError' || !dialog.open || !video.paused) return
+        // Esperar el gesto sin perder los primeros segundos de audio.
+        soundButton.hidden = false
+      })
+    }
+    soundButton.addEventListener('click', playWithSound)
+    video.addEventListener('play', () => { soundButton.hidden = true })
+    dialog.addEventListener('close', () => {
+      soundButton.hidden = true
+      video.pause()
+    })
     if (typeof dialog.showModal === 'function' && (!location.hash || location.hash === '#inicio')) {
-      video.muted = true
       dialog.showModal()
       // Pintar la portada antes de que el decodificador empiece a trabajar.
       requestAnimationFrame(() => requestAnimationFrame(() => {
-        if (dialog.open && video.muted) video.play().catch(() => {})
+        if (dialog.open && video.paused && !video.played.length) playWithSound()
       }))
     }
   }
@@ -76,86 +127,12 @@ const posterWebp = await getImage({ src: posterSource, width: 450, height: 800, 
     void video.play().catch(() => {})
   }
 
-  // Probe real discrete display transition support (guards Firefox 129+ bug 1882408)
-  let supportsDisplayTransition: boolean | undefined
-  function canTransitionDisplay(): boolean {
-    if (supportsDisplayTransition !== undefined) return supportsDisplayTransition
-    if (!window.CSS?.supports?.('transition-behavior', 'allow-discrete') || !document.body) {
-      return false
-    }
-    const probe = document.createElement('div')
-    probe.style.cssText = 'transition: display 1s allow-discrete !important; display: block;'
-    document.body.appendChild(probe)
-    getComputedStyle(probe).display
-    probe.style.display = 'none'
-    supportsDisplayTransition = getComputedStyle(probe).display === 'block'
-    probe.remove()
-    return supportsDisplayTransition
-  }
-
-  function supportsTopLayerExit(): boolean {
-    return Boolean(window.CSS?.supports?.('overlay', 'auto')) && canTransitionDisplay()
-  }
-
-  async function closeTopLayer(element: HTMLDialogElement) {
-    if (!element.open) return
-    if (!supportsTopLayerExit()) {
-      element.setAttribute('data-closing', '')
-      const animations = element.getAnimations({ subtree: true })
-      if (animations.length > 0) {
-        await Promise.race([
-          Promise.allSettled(animations.map((a) => a.finished)),
-          new Promise((r) => setTimeout(r, 600))
-        ])
-      }
-      if (!element.hasAttribute('data-closing')) return
-      element.removeAttribute('data-closing')
-    }
-    element.close()
-  }
-
   document.querySelectorAll<HTMLElement>('[data-video-link]').forEach(link => {
     link.addEventListener('click', event => {
       if (!dialog.showModal || event.ctrlKey || event.metaKey) return
       event.preventDefault()
       openVideo(link)
     })
-  })
-
-  // Route close button through animated top-layer helper when needed
-  const closeBtn = dialog.querySelector<HTMLButtonElement>('[data-video-close]')
-  closeBtn?.addEventListener('click', event => {
-    if (!supportsTopLayerExit()) {
-      event.preventDefault()
-      closeTopLayer(dialog)
-    }
-  })
-
-  // Route native cancel (Esc / closedby light-dismiss) through exit helper
-  dialog.addEventListener('cancel', event => {
-    if (!supportsTopLayerExit()) {
-      event.preventDefault()
-      closeTopLayer(dialog)
-    }
-  })
-
-  // Mandatory fallback for browsers without closedby support (Safari)
-  if (!('closedBy' in HTMLDialogElement.prototype)) {
-    dialog.addEventListener('click', event => {
-      if (event.target !== dialog) return
-      const rect = dialog.getBoundingClientRect()
-      const isDialogContent =
-        rect.top <= event.clientY &&
-        event.clientY <= rect.top + rect.height &&
-        rect.left <= event.clientX &&
-        event.clientX <= rect.left + rect.width
-      if (isDialogContent) return
-      closeTopLayer(dialog)
-    })
-  }
-
-  video.addEventListener('ended', () => {
-    void closeTopLayer(dialog)
   })
 
   dialog.addEventListener('close', () => {

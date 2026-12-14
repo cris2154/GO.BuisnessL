@@ -14,7 +14,7 @@
   html {
     color-scheme: only light;
     background-color: #fff;
-    --header-offset: 5.75rem;
+    --header-offset: 3.75rem;
     scroll-padding-top: var(--header-offset);
   }
   @media (prefers-reduced-motion: no-preference) {
@@ -143,13 +143,16 @@
   border-color: #0f766e;
 }
 
-/* Top-layer dialog entry & exit transitions (@starting-style + allow-discrete + fallback) */
+/* El diálogo permanece abierto mientras el video y el fondo se desvanecen. */
 dialog#presentacion {
   opacity: 0;
-  transition-property: opacity, transform, filter, display, overlay;
-  transition-duration: 200ms, 200ms, 200ms, 400ms, 400ms;
-  transition-timing-function: cubic-bezier(.33, .17, .67, .5);
-  transition-behavior: allow-discrete;
+  transition-property: opacity, transform, filter;
+  transition-duration: 360ms;
+  transition-timing-function: cubic-bezier(.4, 0, .6, 1);
+}
+
+dialog#presentacion[data-closing] {
+  pointer-events: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -162,10 +165,9 @@ dialog#presentacion {
 dialog#presentacion::backdrop {
   background-color: rgb(0 15 38 / 0);
   backdrop-filter: blur(0px);
-  transition-property: background-color, backdrop-filter, display, overlay;
-  transition-duration: 400ms;
+  transition-property: background-color, backdrop-filter;
+  transition-duration: 360ms;
   transition-timing-function: cubic-bezier(.215, .61, .355, 1);
-  transition-behavior: allow-discrete;
 }
 
 :is(dialog#presentacion[open]):where(:not([data-closing])) {
@@ -178,7 +180,7 @@ dialog#presentacion::backdrop {
   @media (prefers-reduced-motion: no-preference) {
     transform: perspective(500px) rotateX(0deg) scale(1);
     filter: blur(0);
-    transition-duration: 400ms, 620ms, 400ms, 400ms, 400ms;
+    transition-duration: 400ms, 620ms, 400ms;
     transition-timing-function: cubic-bezier(.215, .61, .355, 1), cubic-bezier(.18, .77, .25, 1), ease-out;
 
     @starting-style {
