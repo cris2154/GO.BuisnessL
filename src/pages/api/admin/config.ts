@@ -9,18 +9,49 @@ import {
 
 export const prerender = false
 
-function json(payload: Record<string, unknown>, status = 200) {
+const SAVE_WINDOW_MS = 5 * 60 * 1000 // 5 minutos
+const SAVE_MAX_REQUESTS = 20
+const MAX_TRACKED_KEYS = 100
+const saveBuckets = new Map<string, number[]>()
+
+function checkSaveRateLimit(key: string, now: number): { allowed: boolean; retryAfterSeconds: number } {
+  for (const [bucketKey, timestamps] of saveBuckets) {
+    const fresh = timestamps.filter((ts) => now - ts < SAVE_WINDOW_MS)
+    if (fresh.length === 0) saveBuckets.delete(bucketKey)
+    else if (fresh.length !== timestamps.length) saveBuckets.set(bucketKey, fresh)
+  }
+
+  while (saveBuckets.size >= MAX_TRACKED_KEYS && !saveBuckets.has(key)) {
+    const oldest = saveBuckets.keys().next().value
+    if (!oldest) break
+    saveBuckets.delete(oldest)
+  }
+
+  const timestamps = saveBuckets.get(key) ?? []
+  if (timestamps.length >= SAVE_MAX_REQUESTS) {
+    const oldest = timestamps[0] ?? now
+    const retryAfterSeconds = Math.max(1, Math.ceil((SAVE_WINDOW_MS - (now - oldest)) / 1000))
+    return { allowed: false, retryAfterSeconds }
+  }
+
+  timestamps.push(now)
+  saveBuckets.set(key, timestamps)
+  return { allowed: true, retryAfterSeconds: 0 }
+}
+
+function json(payload: Record<string, unknown>, status = 200, extraHeaders: Record<string, string> = {}) {
   return new Response(JSON.stringify(payload), {
     status,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store'
+      'Cache-Control': 'no-store',
+      ...extraHeaders
     }
   })
 }
 
 export const GET: APIRoute = async ({ request, url }) => {
-  const session = verifyAdminSession(request, url)
+  const session = await verifyAdminSession(request, url)
   if (!session) {
     return json({ ok: false, message: 'Sesión expirada. Inicia sesión nuevamente.' }, 401)
   }
@@ -31,10 +62,19 @@ export const GET: APIRoute = async ({ request, url }) => {
   return json({ ok: true, config, diagnostics })
 }
 
-export const PUT: APIRoute = async ({ request, url }) => {
-  const session = verifyAdminSession(request, url)
+export const PUT: APIRoute = async ({ request, url, clientAddress }) => {
+  const session = await verifyAdminSession(request, url)
   if (!session) {
     return json({ ok: false, message: 'Sesión expirada. Inicia sesión nuevamente.' }, 401)
+  }
+
+  const rate = checkSaveRateLimit(`${session.user}:${clientAddress || 'unknown'}`, Date.now())
+  if (!rate.allowed) {
+    return json(
+      { ok: false, message: 'Demasiados guardados seguidos. Espera unos segundos antes de volver a guardar.' },
+      429,
+      { 'Retry-After': String(rate.retryAfterSeconds) }
+    )
   }
 
   let body: unknown
@@ -51,16 +91,26 @@ export const PUT: APIRoute = async ({ request, url }) => {
     config: outcome.config,
     storage: outcome.storage,
     syncedToSheets: outcome.syncedToSheets,
+    unchanged: Boolean(outcome.unchanged),
     outdatedScript: outcome.outdatedScript ?? false,
     warning: outcome.warning,
     diagnostics
   })
 }
 
-export const POST: APIRoute = async ({ request, url }) => {
-  const session = verifyAdminSession(request, url)
+export const POST: APIRoute = async ({ request, url, clientAddress }) => {
+  const session = await verifyAdminSession(request, url)
   if (!session) {
     return json({ ok: false, message: 'Sesión expirada. Inicia sesión nuevamente.' }, 401)
+  }
+
+  const rate = checkSaveRateLimit(`${session.user}:${clientAddress || 'unknown'}`, Date.now())
+  if (!rate.allowed) {
+    return json(
+      { ok: false, message: 'Demasiados guardados seguidos. Espera unos segundos antes de volver a intentar.' },
+      429,
+      { 'Retry-After': String(rate.retryAfterSeconds) }
+    )
   }
 
   let body: Record<string, unknown> = {}
@@ -78,6 +128,7 @@ export const POST: APIRoute = async ({ request, url }) => {
       config: outcome.config,
       storage: outcome.storage,
       syncedToSheets: outcome.syncedToSheets,
+      unchanged: Boolean(outcome.unchanged),
       outdatedScript: outcome.outdatedScript ?? false,
       warning: outcome.warning,
       diagnostics

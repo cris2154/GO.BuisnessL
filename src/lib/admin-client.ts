@@ -2,8 +2,10 @@ import {
   BENEFIT_ICONS,
   FIELD_ICONS,
   FIELD_TYPES,
+  MAX_HERO_UPLOAD_DATA_URL_CHARS,
   parseEmbedVideoUrl,
   resolveVideoPlayback,
+  sanitizeExternalHttpsUrl,
   type BenefitItem,
   type FieldIconKey,
   type FieldType,
@@ -11,9 +13,26 @@ import {
   type SiteConfig
 } from './site-config'
 
+interface AdminAuthStatusPayload {
+  configured: boolean
+  usingDevFallback: boolean
+  expectedUser: string
+  source:
+    | 'sheets-webhook'
+    | 'sheets-api'
+    | 'local-file'
+    | 'env-hash'
+    | 'env-plain'
+    | 'dev-default'
+    | 'unconfigured'
+  updatedAt: string | null
+  syncedToSheets: boolean
+}
+
 interface AdminBootPayload {
   config: SiteConfig
   localVideo: { mp4: string; webm: string | null; vtt: string | null; poster: string }
+  localHeroImage: { src: string; width: number; height: number }
   diagnostics: {
     version: number
     updatedAt: string
@@ -23,6 +42,7 @@ interface AdminBootPayload {
     outdatedScript: boolean
     lastSheetsError: string | null
   }
+  authStatus: AdminAuthStatusPayload
 }
 
 const FIELD_TYPE_LABELS: Record<FieldType, string> = {
@@ -264,6 +284,9 @@ export function initAdminApp(): void {
       if (path.startsWith('video.')) {
         syncVideoModeUI()
         renderVideoPreview()
+      } else if (path.startsWith('sections.hero.image.')) {
+        syncHeroImageModeUI()
+        renderHeroImagePreview()
       } else if (path.startsWith('form.')) {
         renderFormPreview()
       }
@@ -352,6 +375,266 @@ export function initAdminApp(): void {
 
     videoPreviewSlot.appendChild(wrapper)
   }
+
+  // --- Hero Image Tab UI, Client-Side WebP Compressor & Live Preview ---
+  const heroExternalBox = document.getElementById('hero-img-external-fields')!
+  const heroUploadBox = document.getElementById('hero-img-upload-fields')!
+  const heroLocalBox = document.getElementById('hero-img-local-info')!
+  const heroExternalStatus = document.getElementById('hero-img-external-status')!
+  const heroUploadStatus = document.getElementById('hero-img-upload-status')!
+  const heroFileInput = document.getElementById('hero-img-file-input') as HTMLInputElement
+  const heroClearUploadBtn = document.getElementById('hero-img-clear-upload') as HTMLButtonElement
+  const heroPreviewSlot = document.getElementById('hero-img-preview-slot')!
+  const heroPreviewCaption = document.getElementById('hero-img-preview-caption')!
+
+  const TARGET_HERO_DATA_URL_CHARS = Math.min(36_000, MAX_HERO_UPLOAD_DATA_URL_CHARS - 2_000)
+
+  function estimateDataUrlBytes(dataUrl: string): number {
+    const comma = dataUrl.indexOf(',')
+    if (comma < 0) return 0
+    return Math.floor(((dataUrl.length - comma - 1) * 3) / 4)
+  }
+
+  function formatKb(bytes: number): string {
+    if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
+    return `${(bytes / 1024).toFixed(1)} KB`
+  }
+
+  async function loadImageSource(file: File): Promise<{
+    draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void
+    width: number
+    height: number
+    cleanup: () => void
+  }> {
+    if (typeof createImageBitmap === 'function') {
+      const bitmap = await createImageBitmap(file)
+      return {
+        draw: (ctx, w, h) => ctx.drawImage(bitmap, 0, 0, w, h),
+        width: bitmap.width,
+        height: bitmap.height,
+        cleanup: () => bitmap.close()
+      }
+    }
+
+    const objectUrl = URL.createObjectURL(file)
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const elImg = new Image()
+        elImg.onload = () => resolve(elImg)
+        elImg.onerror = () => reject(new Error('No se pudo decodificar la imagen seleccionada.'))
+        elImg.src = objectUrl
+      })
+      return {
+        draw: (ctx, w, h) => ctx.drawImage(img, 0, 0, w, h),
+        width: img.naturalWidth,
+        height: img.naturalHeight,
+        cleanup: () => URL.revokeObjectURL(objectUrl)
+      }
+    } catch (err) {
+      URL.revokeObjectURL(objectUrl)
+      throw err
+    }
+  }
+
+  async function compressHeroImageFile(file: File): Promise<{
+    dataUrl: string
+    width: number
+    height: number
+    mime: string
+    originalBytes: number
+    finalBytes: number
+  }> {
+    if (!file.type.startsWith('image/')) {
+      throw new Error('Selecciona un archivo de imagen válido (PNG, WebP o JPG).')
+    }
+    if (file.size > 15 * 1024 * 1024) {
+      throw new Error('La imagen supera los 15 MB. Usa una versión más pequeña o enlázala por URL externa.')
+    }
+
+    const source = await loadImageSource(file)
+    try {
+      const canvas = document.createElement('canvas')
+      const ctx = canvas.getContext('2d')
+      if (!ctx) throw new Error('Tu navegador no soporta compresión Canvas.')
+
+      const tryFormat = (mime: 'image/webp' | 'image/jpeg', maxWidths: number[], qualities: number[], opaqueBg: boolean) => {
+        for (const maxW of maxWidths) {
+          const scale = Math.min(1, maxW / Math.max(source.width, source.height))
+          const w = Math.max(1, Math.round(source.width * scale))
+          const h = Math.max(1, Math.round(source.height * scale))
+          canvas.width = w
+          canvas.height = h
+          ctx.clearRect(0, 0, w, h)
+          if (opaqueBg) {
+            ctx.fillStyle = '#0b2855'
+            ctx.fillRect(0, 0, w, h)
+          }
+          ctx.imageSmoothingEnabled = true
+          ctx.imageSmoothingQuality = 'high'
+          source.draw(ctx, w, h)
+
+          for (const q of qualities) {
+            const candidate = canvas.toDataURL(mime, q)
+            if (!candidate.startsWith(`data:${mime};base64,`)) {
+              return null // Navegador no soporta este formato en canvas.toDataURL
+            }
+            if (candidate.length <= TARGET_HERO_DATA_URL_CHARS) {
+              return {
+                dataUrl: candidate,
+                width: w,
+                height: h,
+                mime,
+                originalBytes: file.size,
+                finalBytes: estimateDataUrlBytes(candidate)
+              }
+            }
+          }
+        }
+        return null
+      }
+
+      const webpResult = tryFormat('image/webp', [720, 600, 480, 400, 340, 280], [0.8, 0.7, 0.58, 0.46, 0.36], false)
+      if (webpResult) return webpResult
+
+      const jpegResult = tryFormat('image/jpeg', [640, 520, 420, 340, 260], [0.78, 0.66, 0.54, 0.42, 0.32], true)
+      if (jpegResult) return jpegResult
+
+      throw new Error(
+        'No se pudo comprimir por debajo de 26 KB manteniendo nitidez. Usa la opción "URL externa" (Cloudflare R2 o Cloudinary).'
+      )
+    } finally {
+      source.cleanup()
+    }
+  }
+
+  function syncHeroImageModeUI() {
+    const imgCfg = state.sections.hero.image
+    heroExternalBox.classList.toggle('hidden', imgCfg.mode !== 'external')
+    heroUploadBox.classList.toggle('hidden', imgCfg.mode !== 'upload')
+    heroLocalBox.classList.toggle('hidden', imgCfg.mode !== 'local')
+
+    const hasUpload = Boolean(imgCfg.uploadDataUrl)
+    heroClearUploadBtn.classList.toggle('hidden', !hasUpload)
+    heroClearUploadBtn.classList.toggle('inline-flex', hasUpload)
+
+    if (imgCfg.mode === 'external') {
+      const raw = imgCfg.externalUrl.trim()
+      if (!raw) {
+        heroExternalStatus.textContent = 'Pega un enlace HTTPS directo a una imagen (.webp, .png o .jpg).'
+        heroExternalStatus.className = 'text-xs text-copy'
+      } else if (sanitizeExternalHttpsUrl(raw)) {
+        heroExternalStatus.textContent = 'URL HTTPS válida · Comprobando vista previa...'
+        heroExternalStatus.className = 'text-xs font-medium text-emerald-700'
+      } else {
+        heroExternalStatus.textContent = 'Debe ser una URL válida que empiece con https://'
+        heroExternalStatus.className = 'text-xs font-medium text-red-700'
+      }
+    }
+
+    if (imgCfg.mode === 'upload') {
+      if (hasUpload) {
+        const bytes = estimateDataUrlBytes(imgCfg.uploadDataUrl)
+        const mimeMatch = /^data:image\/([a-z]+);base64,/.exec(imgCfg.uploadDataUrl)
+        const fmt = (mimeMatch?.[1] || 'webp').toUpperCase()
+        heroUploadStatus.textContent = `Imagen lista (${formatKb(bytes)} ${fmt} · ${imgCfg.uploadDataUrl.length.toLocaleString('es-PE')} caracteres en ConfigSitio). Pulsa "Guardar cambios" para publicarla.`
+        heroUploadStatus.className = 'text-xs font-medium text-emerald-700'
+      } else {
+        heroUploadStatus.textContent = 'Aún no subes una imagen. Mientras esté vacía se mostrará la imagen local (Maya).'
+        heroUploadStatus.className = 'text-xs text-copy'
+      }
+    }
+  }
+
+  function renderHeroImagePreview() {
+    const imgCfg = state.sections.hero.image
+    heroPreviewSlot.replaceChildren()
+
+    const validExternal = imgCfg.mode === 'external' ? sanitizeExternalHttpsUrl(imgCfg.externalUrl) : ''
+    const hasUpload = imgCfg.mode === 'upload' && Boolean(imgCfg.uploadDataUrl)
+    const activeSrc = validExternal || (hasUpload ? imgCfg.uploadDataUrl : boot.localHeroImage.src)
+    const isCustom = Boolean(validExternal || hasUpload)
+    const isCover = isCustom && imgCfg.fit === 'cover'
+
+    const art = el('div', 'hero-preview-art')
+    const img = document.createElement('img')
+    img.src = activeSrc
+    img.alt = imgCfg.alt || 'Vista previa Hero'
+    if (validExternal) {
+      img.referrerPolicy = 'no-referrer'
+      img.addEventListener('load', () => {
+        if (state.sections.hero.image.externalUrl.trim() === imgCfg.externalUrl.trim()) {
+          heroExternalStatus.textContent = `Imagen cargada correctamente (${img.naturalWidth}×${img.naturalHeight} px).`
+          heroExternalStatus.className = 'text-xs font-medium text-emerald-700'
+        }
+      })
+      img.addEventListener('error', () => {
+        if (state.sections.hero.image.externalUrl.trim() === imgCfg.externalUrl.trim()) {
+          heroExternalStatus.textContent =
+            'No se pudo cargar esta URL. Verifica que el enlace sea público y apunte directo al archivo de imagen.'
+          heroExternalStatus.className = 'text-xs font-medium text-red-700'
+        }
+      })
+    }
+
+    if (isCover) {
+      const circle = el('div', 'hero-preview-circle')
+      img.className = imgCfg.flipHorizontal ? 'hero-preview-cover hero-preview-flipped' : 'hero-preview-cover'
+      circle.appendChild(img)
+      art.appendChild(circle)
+    } else {
+      const clip = el('div', 'hero-preview-clip')
+      const frame = el('span', 'hero-preview-frame')
+      img.className = imgCfg.flipHorizontal ? 'hero-preview-cutout hero-preview-flipped' : 'hero-preview-cutout'
+      frame.appendChild(img)
+      clip.appendChild(frame)
+      art.appendChild(clip)
+    }
+
+    heroPreviewSlot.appendChild(art)
+
+    const sourceLabel = validExternal
+      ? 'URL externa HTTPS (0 tráfico en Railway)'
+      : hasUpload
+        ? `Subida comprimida (${formatKb(estimateDataUrlBytes(imgCfg.uploadDataUrl))} · caché inmutable)`
+        : 'Imagen local original (Maya AVIF/WebP)'
+    const fitLabel = isCover ? 'Foto en círculo' : 'Recorte sobre círculo'
+    heroPreviewCaption.textContent = `${sourceLabel} · ${fitLabel}${imgCfg.flipHorizontal ? ' · Volteada' : ''}`
+  }
+
+  heroFileInput.addEventListener('change', async () => {
+    const file = heroFileInput.files?.[0]
+    heroFileInput.value = ''
+    if (!file) return
+
+    heroUploadStatus.textContent = 'Comprimiendo imagen a WebP liviano...'
+    heroUploadStatus.className = 'text-xs font-medium text-deep'
+
+    try {
+      const compressed = await compressHeroImageFile(file)
+      const wasLocal = state.sections.hero.image.mode === 'local' && !state.sections.hero.image.uploadDataUrl
+      state.sections.hero.image.mode = 'upload'
+      state.sections.hero.image.uploadDataUrl = compressed.dataUrl
+      if (wasLocal) {
+        state.sections.hero.image.flipHorizontal = false
+      }
+      hydrateBoundInputs()
+      syncHeroImageModeUI()
+      renderHeroImagePreview()
+      markDirty(true)
+      heroUploadStatus.textContent = `Comprimida: ${formatKb(compressed.originalBytes)} → ${formatKb(compressed.finalBytes)} ${compressed.mime.replace('image/', '').toUpperCase()} (${compressed.width}×${compressed.height} px). Pulsa "Guardar cambios".`
+      heroUploadStatus.className = 'text-xs font-medium text-emerald-700'
+    } catch (err) {
+      heroUploadStatus.textContent = err instanceof Error ? err.message : 'No se pudo procesar la imagen.'
+      heroUploadStatus.className = 'text-xs font-medium text-red-700'
+    }
+  })
+
+  heroClearUploadBtn.addEventListener('click', () => {
+    state.sections.hero.image.uploadDataUrl = ''
+    syncHeroImageModeUI()
+    renderHeroImagePreview()
+    markDirty(true)
+  })
 
   // --- Benefits Dynamic Editor ---
   const benefitsListEl = document.getElementById('admin-benefits-list')!
@@ -887,6 +1170,7 @@ export function initAdminApp(): void {
         ok?: boolean
         config?: SiteConfig
         syncedToSheets?: boolean
+        unchanged?: boolean
         warning?: string
         message?: string
         diagnostics?: AdminBootPayload['diagnostics']
@@ -905,13 +1189,21 @@ export function initAdminApp(): void {
       hydrateBoundInputs()
       syncVideoModeUI()
       renderVideoPreview()
+      syncHeroImageModeUI()
+      renderHeroImagePreview()
       renderBenefitsEditor()
       renderFieldsBuilder()
       renderFormPreview()
       markDirty(false)
       if (data.diagnostics) updateSyncStatus(data.diagnostics)
 
-      if (data.syncedToSheets) {
+      if (data.unchanged) {
+        showToast(
+          'ok',
+          'Sin cambios nuevos',
+          'La configuración ya estaba al día (no fue necesario reescribir en Google Sheets).'
+        )
+      } else if (data.syncedToSheets) {
         showToast(
           'ok',
           'Cambios guardados en la web y en Google Sheets',
@@ -960,6 +1252,8 @@ export function initAdminApp(): void {
             hydrateBoundInputs()
             syncVideoModeUI()
             renderVideoPreview()
+            syncHeroImageModeUI()
+            renderHeroImagePreview()
             renderBenefitsEditor()
             renderFieldsBuilder()
             renderFormPreview()
@@ -980,6 +1274,159 @@ export function initAdminApp(): void {
     )
   })
 
+  // --- Security / Password Change Tab ---
+  const pwdForm = document.getElementById('admin-password-form') as HTMLFormElement | null
+  const currentPwdInput = document.getElementById('sec-current-password') as HTMLInputElement | null
+  const newPwdInput = document.getElementById('sec-new-password') as HTMLInputElement | null
+  const pwdSubmitBtn = document.getElementById('sec-pwd-submit') as HTMLButtonElement | null
+  const pwdFeedback = document.getElementById('sec-pwd-feedback')
+  const secStatusUser = document.getElementById('sec-status-user')
+  const secStatusSource = document.getElementById('sec-status-source')
+  const secStatusUpdated = document.getElementById('sec-status-updated')
+
+  const AUTH_SOURCE_LABELS: Record<AdminAuthStatusPayload['source'], string> = {
+    'sheets-webhook': 'Google Sheets · ConfigSitio (scrypt)',
+    'sheets-api': 'Google Sheets API · ConfigSitio (scrypt)',
+    'local-file': 'Archivo local (.data/admin-auth.json)',
+    'env-hash': 'Variable de entorno (ADMIN_PASSWORD_HASH)',
+    'env-plain': 'Variable de entorno (ADMIN_PASSWORD)',
+    'dev-default': 'Clave local de prueba (admin1234)',
+    unconfigured: 'No configurado'
+  }
+
+  function renderAuthStatus(status: AdminAuthStatusPayload) {
+    if (secStatusUser) secStatusUser.textContent = status.expectedUser
+    if (secStatusSource) secStatusSource.textContent = AUTH_SOURCE_LABELS[status.source] || status.source
+    if (secStatusUpdated) {
+      if (!status.updatedAt) {
+        secStatusUpdated.textContent = 'Sin cambios desde el panel'
+      } else {
+        const dt = new Date(status.updatedAt)
+        secStatusUpdated.textContent = Number.isNaN(dt.getTime())
+          ? status.updatedAt
+          : dt.toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' })
+      }
+    }
+  }
+
+  function showPwdFeedback(kind: 'ok' | 'warn' | 'err', message: string) {
+    if (!pwdFeedback) return
+    pwdFeedback.classList.remove(
+      'hidden',
+      'border-emerald-300',
+      'bg-emerald-50',
+      'text-emerald-950',
+      'border-amber-300',
+      'bg-amber-50',
+      'text-amber-950',
+      'border-red-300',
+      'bg-red-50',
+      'text-red-950'
+    )
+    if (kind === 'ok') pwdFeedback.classList.add('border-emerald-300', 'bg-emerald-50', 'text-emerald-950')
+    else if (kind === 'warn') pwdFeedback.classList.add('border-amber-300', 'bg-amber-50', 'text-amber-950')
+    else pwdFeedback.classList.add('border-red-300', 'bg-red-50', 'text-red-950')
+    pwdFeedback.textContent = message
+  }
+
+  // Sync aria-invalid & aria-describedby with :user-invalid (validate-input-after-interaction)
+  function syncPwdAria(input: HTMLInputElement) {
+    const invalid = input.matches(':user-invalid')
+    input.setAttribute('aria-invalid', invalid ? 'true' : 'false')
+    const errorId = input.dataset.error
+    if (!errorId) return
+    const ids = (input.getAttribute('aria-describedby') || '')
+      .split(/\s+/)
+      .filter((id) => id && id !== errorId)
+    if (invalid) ids.push(errorId)
+    if (ids.length) input.setAttribute('aria-describedby', ids.join(' '))
+    else input.removeAttribute('aria-describedby')
+  }
+
+  if (pwdForm) {
+    const pwdInputs = Array.from(pwdForm.querySelectorAll<HTMLInputElement>('.pwd-input'))
+    for (const input of pwdInputs) {
+      input.addEventListener('blur', () => syncPwdAria(input))
+      input.addEventListener('input', () => syncPwdAria(input))
+      input.addEventListener('invalid', () => syncPwdAria(input))
+    }
+
+    pwdForm.querySelectorAll<HTMLButtonElement>('[data-toggle-pwd]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.dataset.togglePwd
+        const target = targetId ? (document.getElementById(targetId) as HTMLInputElement | null) : null
+        if (!target) return
+        const show = target.type === 'password'
+        target.type = show ? 'text' : 'password'
+        btn.setAttribute('aria-pressed', String(show))
+        btn.setAttribute('aria-label', show ? 'Ocultar contraseña' : 'Mostrar contraseña')
+        btn.querySelector('[data-eye-show]')?.classList.toggle('hidden', show)
+        btn.querySelector('[data-eye-hide]')?.classList.toggle('hidden', !show)
+      })
+    })
+
+    pwdForm.addEventListener('submit', async (event) => {
+      event.preventDefault()
+      if (!currentPwdInput || !newPwdInput || !pwdSubmitBtn) return
+      if (!pwdForm.reportValidity()) {
+        for (const input of pwdInputs) syncPwdAria(input)
+        return
+      }
+
+      pwdSubmitBtn.disabled = true
+      const origLabel = pwdSubmitBtn.textContent
+      pwdSubmitBtn.textContent = 'Actualizando...'
+
+      try {
+        const res = await fetch('/api/admin/password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({
+            currentPassword: currentPwdInput.value,
+            newPassword: newPwdInput.value
+          })
+        })
+        const data = (await res.json().catch(() => ({}))) as {
+          ok?: boolean
+          message?: string
+          syncedToSheets?: boolean
+          warning?: string
+          authStatus?: AdminAuthStatusPayload
+        }
+
+        if (res.status === 401) {
+          window.location.assign('/admin/login')
+          return
+        }
+        if (!res.ok || !data.ok) {
+          showPwdFeedback('err', data.message || 'No se pudo actualizar la contraseña.')
+          return
+        }
+
+        pwdForm.reset()
+        setTimeout(() => {
+          for (const input of pwdInputs) syncPwdAria(input)
+        }, 0)
+
+        if (data.authStatus) renderAuthStatus(data.authStatus)
+
+        if (data.syncedToSheets) {
+          showPwdFeedback(
+            'ok',
+            'Contraseña actualizada y guardada encriptada (scrypt) en Google Sheets (ConfigSitio). Las demás sesiones activas quedaron cerradas.'
+          )
+        } else {
+          showPwdFeedback('warn', data.warning || data.message || 'Contraseña actualizada localmente.')
+        }
+      } catch {
+        showPwdFeedback('err', 'No pudimos conectar con el servidor.')
+      } finally {
+        pwdSubmitBtn.disabled = false
+        pwdSubmitBtn.textContent = origLabel
+      }
+    })
+  }
+
   // Initial paint
   const logoutForm = document.getElementById('admin-logout-form') as HTMLFormElement | null
   logoutForm?.addEventListener('submit', async (event) => {
@@ -996,9 +1443,12 @@ export function initAdminApp(): void {
   })
 
   updateSyncStatus(boot.diagnostics)
+  renderAuthStatus(boot.authStatus)
   hydrateBoundInputs()
   syncVideoModeUI()
   renderVideoPreview()
+  syncHeroImageModeUI()
+  renderHeroImagePreview()
   renderBenefitsEditor()
   renderFieldsBuilder()
   renderFormPreview()

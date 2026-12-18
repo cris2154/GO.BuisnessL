@@ -1,5 +1,9 @@
 export type VideoMode = 'local' | 'external-file' | 'embed'
 export type VideoAspectRatio = '9/16' | '16/9'
+export type HeroImageMode = 'local' | 'external' | 'upload'
+export type HeroImageFit = 'cutout' | 'cover'
+
+export const MAX_HERO_UPLOAD_DATA_URL_CHARS = 38_000
 
 export type FieldType = 'text' | 'number' | 'tel' | 'email' | 'select' | 'textarea' | 'checkbox'
 
@@ -49,6 +53,15 @@ export interface VideoConfig {
   aspectRatio: VideoAspectRatio
 }
 
+export interface HeroImageConfig {
+  mode: HeroImageMode
+  externalUrl: string
+  uploadDataUrl: string
+  alt: string
+  fit: HeroImageFit
+  flipHorizontal: boolean
+}
+
 export interface HeroHighlight {
   title: string
   short: string
@@ -90,6 +103,7 @@ export interface SiteConfig {
       ctaLabel: string
       assurances: [string, string]
       highlights: [HeroHighlight, HeroHighlight, HeroHighlight]
+      image: HeroImageConfig
     }
     opportunity: {
       kicker: string
@@ -260,7 +274,15 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
           short: 'Trato con clientes',
           detail: 'Trato real con clientes'
         }
-      ]
+      ],
+      image: {
+        mode: 'local',
+        externalUrl: '',
+        uploadDataUrl: '',
+        alt: '',
+        fit: 'cutout',
+        flipHorizontal: true
+      }
     },
     opportunity: {
       kicker: 'La oportunidad',
@@ -548,6 +570,13 @@ export function sanitizeExternalHttpsUrl(raw: unknown): string {
   }
 }
 
+export function sanitizeUploadedImageDataUrl(raw: unknown): string {
+  const value = String(raw ?? '').trim()
+  if (!value || value.length > MAX_HERO_UPLOAD_DATA_URL_CHARS) return ''
+  if (!/^data:image\/(?:webp|jpeg|png);base64,[A-Za-z0-9+/]+=*$/.test(value)) return ''
+  return value
+}
+
 export function resolveVideoPlayback(
   video: VideoConfig,
   localFallback: { mp4: string; webm: string | null; vtt: string | null }
@@ -791,6 +820,20 @@ export function sanitizeSiteConfig(raw: unknown): SiteConfig {
       }
     }) as [HeroHighlight, HeroHighlight, HeroHighlight]
   }
+  const heroImg = asRecord(hero.image)
+  const rawImgMode = heroImg.mode
+  base.sections.hero.image.mode =
+    rawImgMode === 'local' || rawImgMode === 'external' || rawImgMode === 'upload' ? rawImgMode : 'local'
+  base.sections.hero.image.externalUrl = sanitizeExternalHttpsUrl(heroImg.externalUrl)
+  // Solo persistimos el base64 comprimido cuando el modo activo es 'upload' para mantener ConfigSitio liviano.
+  base.sections.hero.image.uploadDataUrl =
+    base.sections.hero.image.mode === 'upload' ? sanitizeUploadedImageDataUrl(heroImg.uploadDataUrl) : ''
+  base.sections.hero.image.alt = cleanText(heroImg.alt, '', 140, true)
+  base.sections.hero.image.fit = heroImg.fit === 'cover' ? 'cover' : 'cutout'
+  base.sections.hero.image.flipHorizontal =
+    heroImg.flipHorizontal === undefined
+      ? base.sections.hero.image.mode === 'local'
+      : Boolean(heroImg.flipHorizontal)
 
   base.sections.opportunity.kicker = cleanText(opportunity.kicker, base.sections.opportunity.kicker, 40)
   base.sections.opportunity.titlePrefix = cleanText(

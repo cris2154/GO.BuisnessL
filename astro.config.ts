@@ -21,7 +21,7 @@ export default defineConfig({
   adapter: node({
     mode: 'standalone',
     staticHeaders: true,
-    bodySizeLimit: 64 * 1024
+    bodySizeLimit: 96 * 1024
   }),
   integrations: [
     sitemap({
@@ -110,7 +110,7 @@ export default defineConfig({
       algorithm: 'SHA-256',
       directives: [
         "default-src 'self'",
-        "img-src 'self' data:",
+        "img-src 'self' data: https:",
         "media-src 'self' https:",
         "frame-src https://www.youtube-nocookie.com https://player.vimeo.com",
         "font-src 'self'",

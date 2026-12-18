@@ -32,7 +32,7 @@ export const POST: APIRoute = async ({ request, url, clientAddress }) => {
   const asJson = wantsJson(request)
   const ip = clientAddress || 'unknown'
 
-  const status = getAdminAuthStatus()
+  const status = await getAdminAuthStatus()
   if (!status.configured) {
     const msg = 'Panel admin deshabilitado: configura ADMIN_PASSWORD_HASH y ADMIN_SESSION_SECRET en el servidor.'
     return asJson
@@ -68,7 +68,7 @@ export const POST: APIRoute = async ({ request, url, clientAddress }) => {
     return json({ ok: false, message: 'Solicitud inválida.' }, 400)
   }
 
-  if (!verifyAdminCredentials(username, password)) {
+  if (!(await verifyAdminCredentials(username, password))) {
     recordFailedLogin(ip)
     const msg = 'Usuario o contraseña incorrectos.'
     return asJson
@@ -78,7 +78,7 @@ export const POST: APIRoute = async ({ request, url, clientAddress }) => {
 
   clearFailedLogins(ip)
   const isHttps = isHttpsRequest(request, url)
-  const setCookie = createSessionCookieHeader(username.trim(), isHttps)
+  const setCookie = await createSessionCookieHeader(username.trim(), isHttps)
   if (!setCookie) {
     return json({ ok: false, message: 'Falta ADMIN_SESSION_SECRET en el servidor.' }, 503)
   }

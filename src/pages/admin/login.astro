@@ -11,12 +11,12 @@ import BaseHead from '../../components/BaseHead.astro'
 import BrandLogo from '../../components/BrandLogo.astro'
 import { getAdminAuthStatus, verifyAdminSession } from '../../lib/admin-auth'
 
-const existing = verifyAdminSession(Astro.request, Astro.url)
+const existing = await verifyAdminSession(Astro.request, Astro.url)
 if (existing) {
   return Astro.redirect('/admin', 302)
 }
 
-const authStatus = getAdminAuthStatus()
+const authStatus = await getAdminAuthStatus()
 const errorCode = Astro.url.searchParams.get('error')
 const initialError =
   errorCode === 'invalid'
