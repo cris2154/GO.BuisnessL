@@ -1,38 +1,51 @@
 ---
-import { Picture } from 'astro:assets'
 import CalendarClock from 'lucide-astro/CalendarClock'
 import Play from 'lucide-astro/Play'
 import UsersRound from 'lucide-astro/UsersRound'
-import posterSource from '../assets/presentacion-poster.webp'
+import staticImages from '../lib/static-images.generated.json'
 import { campaignMedia } from '../lib/media'
+import { DEFAULT_SITE_CONFIG, type SiteConfig } from '../lib/site-config'
+
+interface Props {
+  content?: SiteConfig['sections']['opportunity']
+  videoHref?: string
+  durationLabel?: string
+}
+
+const content = Astro.props.content ?? DEFAULT_SITE_CONFIG.sections.opportunity
+const videoHref = Astro.props.videoHref ?? campaignMedia.mp4
+const durationLabel = Astro.props.durationLabel ?? DEFAULT_SITE_CONFIG.video.durationLabel
 ---
 <section id="oportunidad" data-opportunity aria-labelledby="titulo-oportunidad" class="section bg-white text-ink">
   <div class="wrap grid items-center gap-8 md:grid-cols-[.95fr_1.05fr] lg:gap-16">
     <div data-opp-left>
-      <p class="kicker text-deep">La oportunidad</p>
-      <h2 id="titulo-oportunidad" class="mt-4 max-w-[18ch]">Tus primeros pasos en el <span class="text-deep">área comercial</span></h2>
-      <p class="mt-5 max-w-[40ch] text-lg text-copy lg:text-xl">Si estudias en una universidad o instituto, puedes empezar a ganar experiencia en ventas mientras sigues con tus clases.</p>
+      <p class="kicker text-deep">{content.kicker}</p>
+      <h2 id="titulo-oportunidad" class="mt-4 max-w-[18ch]">
+        {content.titlePrefix} <span class="text-deep">{content.titleAccent}</span>
+      </h2>
+      <p class="mt-5 max-w-[40ch] text-lg text-copy lg:text-xl">{content.description}</p>
 
       <a
-        href={campaignMedia.mp4}
+        href={videoHref}
         data-video-link
         aria-haspopup="dialog"
         class="group mt-6 flex max-w-md items-center gap-3 rounded-2xl border border-[#c9dce8] bg-mist/80 p-3.5 shadow-[0_8px_24px_rgba(6,25,53,0.05)] transition-colors hover:border-deep/45 hover:bg-mist sm:mt-8 sm:gap-4 sm:pr-5"
       >
         <span class="relative block h-22 w-15 shrink-0 overflow-hidden rounded-xl bg-ink shadow-sm">
-          <Picture
-            src={posterSource}
-            alt=""
-            formats={['avif']}
-            fallbackFormat="webp"
-            widths={[60, 120, 180]}
-            sizes="60px"
-            quality={78}
-            loading="lazy"
-            decoding="async"
-            class="h-full w-full object-cover object-top"
-            data-video-thumb
-          />
+          <picture>
+            <source type="image/avif" srcset={staticImages.posterThumb.avifSrcSet} sizes="60px" />
+            <source type="image/webp" srcset={staticImages.posterThumb.webpSrcSet} sizes="60px" />
+            <img
+              src={staticImages.posterThumb.src}
+              alt=""
+              width={staticImages.posterThumb.width}
+              height={staticImages.posterThumb.height}
+              loading="lazy"
+              decoding="async"
+              class="h-full w-full object-cover object-top"
+              data-video-thumb
+            />
+          </picture>
           <span aria-hidden="true" class="absolute inset-0 grid place-items-center bg-ink/35 text-white transition-colors group-hover:bg-ink/15">
             <span data-play-circle class="grid size-8 place-items-center rounded-full bg-aqua text-ink shadow-md">
               <Play size={14} fill="currentColor" class="ml-0.5" />
@@ -40,8 +53,12 @@ import { campaignMedia } from '../lib/media'
           </span>
         </span>
         <span class="min-w-0">
-          <span class="block text-xs font-bold tracking-[0.12em] text-deep uppercase">Video · 0:27</span>
-          <span class="mt-1 block font-bold leading-snug text-ink transition-colors group-hover:text-deep">Conoce cómo funciona la oportunidad</span>
+          <span class="block text-xs font-bold tracking-[0.12em] text-deep uppercase">
+            {content.videoBadgePrefix} · {durationLabel}
+          </span>
+          <span class="mt-1 block font-bold leading-snug text-ink transition-colors group-hover:text-deep">
+            {content.videoCardTitle}
+          </span>
         </span>
       </a>
     </div>
@@ -51,8 +68,8 @@ import { campaignMedia } from '../lib/media'
           <UsersRound aria-hidden="true" size={26} />
         </span>
         <div>
-          <h3 class="text-xl font-bold leading-tight tracking-tight lg:text-2xl">Trato con clientes</h3>
-          <p class="mt-2.5 text-[#dce8f6] lg:text-lg">Aprende a identificar qué necesita cada persona, presentar una propuesta y resolver sus dudas.</p>
+          <h3 class="text-xl font-bold leading-tight tracking-tight lg:text-2xl">{content.cards[0].title}</h3>
+          <p class="mt-2.5 text-[#dce8f6] lg:text-lg">{content.cards[0].description}</p>
         </div>
       </div>
       <div data-opp-row class="flex flex-col items-start gap-3 py-6 min-[25rem]:flex-row lg:gap-5 lg:py-9">
@@ -60,8 +77,8 @@ import { campaignMedia } from '../lib/media'
           <CalendarClock aria-hidden="true" size={26} />
         </span>
         <div>
-          <h3 class="text-xl font-bold leading-tight tracking-tight lg:text-2xl">Horarios flexibles</h3>
-          <p class="mt-2.5 text-[#dce8f6] lg:text-lg">Organiza la actividad comercial en función de tus clases y tu tiempo de estudio.</p>
+          <h3 class="text-xl font-bold leading-tight tracking-tight lg:text-2xl">{content.cards[1].title}</h3>
+          <p class="mt-2.5 text-[#dce8f6] lg:text-lg">{content.cards[1].description}</p>
         </div>
       </div>
     </div>

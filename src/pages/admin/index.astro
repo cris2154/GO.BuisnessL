@@ -1,0 +1,630 @@
+---
+export const prerender = false
+
+import ExternalLink from 'lucide-astro/ExternalLink'
+import Film from 'lucide-astro/Film'
+import FileText from 'lucide-astro/FileText'
+import ListChecks from 'lucide-astro/ListChecks'
+import LogOut from 'lucide-astro/LogOut'
+import Plus from 'lucide-astro/Plus'
+import RotateCcw from 'lucide-astro/RotateCcw'
+import Save from 'lucide-astro/Save'
+import '../../styles.css'
+import BaseHead from '../../components/BaseHead.astro'
+import BrandLogo from '../../components/BrandLogo.astro'
+import staticImages from '../../lib/static-images.generated.json'
+import { campaignMedia } from '../../lib/media'
+import { verifyAdminSession } from '../../lib/admin-auth'
+import { getSiteConfig, getStoreDiagnostics } from '../../lib/site-store'
+
+const session = verifyAdminSession(Astro.request, Astro.url)
+if (!session) {
+  return Astro.redirect('/admin/login', 302)
+}
+
+const config = await getSiteConfig()
+const diagnostics = await getStoreDiagnostics()
+
+const bootPayload = JSON.stringify({
+  config,
+  localVideo: {
+    mp4: campaignMedia.mp4,
+    webm: campaignMedia.webm,
+    vtt: campaignMedia.vtt,
+    poster: staticImages.poster.src
+  },
+  diagnostics
+}).replace(/</g, '\\u003c')
+---
+<!doctype html>
+<html lang="es-PE">
+  <head>
+    <BaseHead
+      canonicalPath="/admin"
+      title="Panel Admin | GO.BUSINESS"
+      description="Administración de video, textos y formulario dinámico de GO.BUSINESS."
+      noindex
+    />
+  </head>
+  <body class="min-h-dvh bg-mist text-ink">
+    <header class="sticky top-0 z-30 border-b border-white/10 bg-ink text-white shadow-md">
+      <div class="mx-auto flex w-[94%] max-w-6xl flex-wrap items-center justify-between gap-3 py-3">
+        <div class="flex items-center gap-3">
+          <BrandLogo variant="horizontal" class="h-auto w-22" decorative />
+          <span class="rounded-full border border-aqua/40 bg-aqua/10 px-2.5 py-0.5 text-xs font-bold text-aqua">
+            Admin
+          </span>
+          <span id="admin-sync-pill" class="hidden rounded-full border px-2.5 py-0.5 text-xs font-medium md:inline-flex">
+            Cargando estado...
+          </span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <span
+            id="admin-dirty-badge"
+            class="hidden items-center rounded-full bg-amber-400/20 px-2.5 py-1 text-xs font-bold text-amber-200"
+          >
+            Sin guardar
+          </span>
+          <a
+            href="/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-white/20 px-3.5 text-xs font-bold text-white transition-colors hover:border-aqua hover:text-aqua"
+          >
+            Ver landing
+            <ExternalLink size={14} aria-hidden="true" />
+          </a>
+          <button
+            id="admin-save-btn"
+            type="button"
+            class="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-aqua px-4 text-xs font-extrabold text-ink transition-colors hover:bg-[#80f8ef] disabled:opacity-60"
+          >
+            <Save size={15} aria-hidden="true" />
+            Guardar cambios
+          </button>
+          <form id="admin-logout-form" method="POST" action="/api/admin/logout">
+            <button
+              type="submit"
+              aria-label="Cerrar sesión"
+              class="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 text-xs font-semibold text-mist hover:bg-white/15"
+            >
+              <LogOut size={14} aria-hidden="true" />
+              <span class="hidden sm:inline">Salir</span>
+            </button>
+          </form>
+        </div>
+      </div>
+    </header>
+
+    <main class="mx-auto w-[94%] max-w-6xl py-6 pb-16">
+      <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+            Editor de Landing y Formulario
+          </h1>
+          <p id="admin-version-meta" class="mt-0.5 text-xs text-copy">Cargando versión...</p>
+        </div>
+        <button
+          id="admin-reset-btn"
+          type="button"
+          class="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3.5 text-xs font-bold text-copy hover:border-ink hover:text-ink"
+        >
+          <RotateCcw size={14} aria-hidden="true" />
+          Restaurar originales
+        </button>
+      </div>
+
+      <div id="admin-toast" role="status" aria-live="polite" class="mb-5 hidden rounded-2xl border p-4 text-sm shadow-xs">
+        <p id="admin-toast-title" class="font-bold"></p>
+        <p id="admin-toast-body" class="mt-0.5 text-xs opacity-90"></p>
+      </div>
+
+      <!-- Accessible Single-Row Scrollable Tablist -->
+      <div class="admin-tabs">
+        <div
+          role="tablist"
+          {...({ focusgroup: 'tablist nomemory' } as Record<string, string>)}
+          aria-label="Secciones editables de la landing"
+          class="admin-tablist flex gap-1 overflow-x-auto border-b border-slate-300"
+        >
+          <button
+            type="button"
+            role="tab"
+            id="tab-video"
+            aria-selected="true"
+            {...({ focusgroupstart: '' } as Record<string, string>)}
+            class="admin-tab inline-flex shrink-0 items-center gap-2 px-4 py-3 text-sm font-semibold text-copy"
+          >
+            <Film size={17} aria-hidden="true" />
+            Video
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-textos"
+            aria-selected="false"
+            tabindex="-1"
+            class="admin-tab inline-flex shrink-0 items-center gap-2 px-4 py-3 text-sm font-semibold text-copy"
+          >
+            <FileText size={17} aria-hidden="true" />
+            Textos de secciones
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-formulario"
+            aria-selected="false"
+            tabindex="-1"
+            class="admin-tab inline-flex shrink-0 items-center gap-2 px-4 py-3 text-sm font-semibold text-copy"
+          >
+            <ListChecks size={17} aria-hidden="true" />
+            Formulario dinámico
+          </button>
+        </div>
+
+        <!-- Panel 1: VIDEO -->
+        <section role="tabpanel" aria-labelledby="tab-video" class="admin-panel">
+          <div class="mt-5 grid gap-6 lg:grid-cols-[1.15fr_.85fr]">
+            <div class="space-y-5 rounded-3xl border border-[#c9dce8] bg-white p-5 shadow-xs sm:p-7">
+              <div>
+                <h2 class="font-display text-xl font-bold text-ink">Plantilla de Video</h2>
+                <p class="mt-1 text-sm text-copy">
+                  Cambia el video incrustado (YouTube/Shorts/Vimeo) o enlázalo a un archivo externo HTTPS sin tocar las imágenes del sitio.
+                </p>
+              </div>
+
+              <fieldset class="space-y-2.5">
+                <legend class="text-xs font-bold tracking-wider text-deep uppercase">Fuente del video</legend>
+                <div class="grid gap-2.5 sm:grid-cols-3">
+                  <label class="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-slate-300 p-3 has-[:checked]:border-deep has-[:checked]:bg-mist">
+                    <input type="radio" name="video-mode" value="embed" data-bind="video.mode" class="mt-0.5 accent-deep" />
+                    <span class="text-xs">
+                      <strong class="block text-sm text-ink">Incrustado</strong>
+                      YouTube, Shorts o Vimeo
+                    </span>
+                  </label>
+                  <label class="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-slate-300 p-3 has-[:checked]:border-deep has-[:checked]:bg-mist">
+                    <input type="radio" name="video-mode" value="external-file" data-bind="video.mode" class="mt-0.5 accent-deep" />
+                    <span class="text-xs">
+                      <strong class="block text-sm text-ink">Enlace directo</strong>
+                      MP4/WebM (R2, Cloudinary)
+                    </span>
+                  </label>
+                  <label class="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-slate-300 p-3 has-[:checked]:border-deep has-[:checked]:bg-mist">
+                    <input type="radio" name="video-mode" value="local" data-bind="video.mode" class="mt-0.5 accent-deep" />
+                    <span class="text-xs">
+                      <strong class="block text-sm text-ink">Video local</strong>
+                      Archivo actual del proyecto
+                    </span>
+                  </label>
+                </div>
+              </fieldset>
+
+              <!-- Mode: Embed -->
+              <div id="video-embed-fields" class="hidden space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                <div>
+                  <label for="video-embed-url" class="block text-xs font-semibold text-ink">
+                    Enlace de YouTube, YouTube Shorts o Vimeo
+                  </label>
+                  <input
+                    id="video-embed-url"
+                    type="url"
+                    data-bind="video.embedUrl"
+                    placeholder="Ej. https://www.youtube.com/shorts/dQw4w9WgXcQ o https://vimeo.com/123456789"
+                    class="mt-1.5 block min-h-11 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+                  />
+                  <p id="video-embed-status" class="mt-1.5 text-xs text-copy"></p>
+                </div>
+              </div>
+
+              <!-- Mode: External File -->
+              <div id="video-external-fields" class="hidden space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                <div>
+                  <label for="video-mp4-url" class="block text-xs font-semibold text-ink">
+                    URL directa MP4 (HTTPS) *
+                  </label>
+                  <input
+                    id="video-mp4-url"
+                    type="url"
+                    data-bind="video.externalMp4Url"
+                    placeholder="https://cdn.tudominio.pe/campana.mp4"
+                    class="mt-1.5 block min-h-11 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+                  />
+                </div>
+                <div class="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label for="video-webm-url" class="block text-xs font-semibold text-copy">
+                      URL WebM opcional (HTTPS)
+                    </label>
+                    <input
+                      id="video-webm-url"
+                      type="url"
+                      data-bind="video.externalWebmUrl"
+                      placeholder="https://cdn.tudominio.pe/campana.webm"
+                      class="mt-1 block min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label for="video-vtt-url" class="block text-xs font-semibold text-copy">
+                      Subtítulos .vtt opcional (HTTPS)
+                    </label>
+                    <input
+                      id="video-vtt-url"
+                      type="url"
+                      data-bind="video.externalVttUrl"
+                      placeholder="https://cdn.tudominio.pe/campana.vtt"
+                      class="mt-1 block min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Mode: Local -->
+              <div id="video-local-info" class="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs text-copy">
+                Usando los archivos optimizados del servidor (<code class="font-mono">/campana.webm</code> y <code class="font-mono">/campana.mp4</code>). Cambia a <strong>Incrustado</strong> o <strong>Enlace directo</strong> para enlazar otro video sin usar tráfico de Railway.
+              </div>
+
+              <div class="grid gap-4 sm:grid-cols-3">
+                <div>
+                  <label for="video-aspect" class="block text-xs font-semibold text-ink">Formato del modal</label>
+                  <select id="video-aspect" data-bind="video.aspectRatio" class="mt-1.5 block min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                    <option value="9/16">Vertical (9:16 · Shorts/Reels)</option>
+                    <option value="16/9">Horizontal (16:9 · YouTube/Vimeo)</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="video-duration" class="block text-xs font-semibold text-ink">Duración mostrada</label>
+                  <input id="video-duration" type="text" data-bind="video.durationLabel" placeholder="0:27" class="mt-1.5 block min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                </div>
+                <div>
+                  <label for="video-hero-label" class="block text-xs font-semibold text-ink">Botón en el Hero</label>
+                  <input id="video-hero-label" type="text" data-bind="video.heroButtonLabel" placeholder="Ver video" class="mt-1.5 block min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                </div>
+              </div>
+
+              <label class="inline-flex cursor-pointer items-center gap-2.5 text-sm font-medium text-ink">
+                <input type="checkbox" data-bind="video.autoOpen" class="size-5 accent-deep" />
+                Abrir el modal de video automáticamente al entrar a la landing
+              </label>
+            </div>
+
+            <div class="flex flex-col rounded-3xl border border-white/15 bg-ink p-5 text-white shadow-sm sm:p-6">
+              <div class="mb-4 flex items-center justify-between">
+                <h3 class="font-display text-base font-bold text-aqua">Vista previa en vivo</h3>
+                <span class="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] text-mist">Modal</span>
+              </div>
+              <div id="video-preview-slot" class="my-auto py-2"></div>
+              <p id="video-preview-caption" class="mt-4 text-center text-xs text-mist/85"></p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Panel 2: TEXTOS DE SECCIONES -->
+        <section role="tabpanel" aria-labelledby="tab-textos" hidden="until-found" class="admin-panel">
+          <div class="mt-5 space-y-4">
+            <!-- SEO & Header -->
+            <details open class="rounded-3xl border border-[#c9dce8] bg-white p-5 shadow-xs">
+              <summary class="cursor-pointer font-display text-lg font-bold text-ink">
+                1. SEO y Barra de navegación
+              </summary>
+              <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                <div class="sm:col-span-2">
+                  <label for="seo-title" class="block text-xs font-semibold text-copy">Título SEO (pestaña del navegador y WhatsApp)</label>
+                  <input id="seo-title" type="text" data-bind="seo.title" class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label for="seo-desc" class="block text-xs font-semibold text-copy">Descripción SEO (Google y vista previa)</label>
+                  <textarea id="seo-desc" rows="2" data-bind="seo.description" class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"></textarea>
+                </div>
+                <div>
+                  <label for="hdr-opp" class="block text-xs font-semibold text-copy">Enlace menú 1</label>
+                  <input id="hdr-opp" type="text" data-bind="header.opportunityLabel" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                </div>
+                <div>
+                  <label for="hdr-ben" class="block text-xs font-semibold text-copy">Enlace menú 2</label>
+                  <input id="hdr-ben" type="text" data-bind="header.benefitsLabel" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                </div>
+                <div>
+                  <label for="hdr-cta" class="block text-xs font-semibold text-copy">Botón CTA del menú</label>
+                  <input id="hdr-cta" type="text" data-bind="header.ctaLabel" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                </div>
+              </div>
+            </details>
+
+            <!-- Hero -->
+            <details class="rounded-3xl border border-[#c9dce8] bg-white p-5 shadow-xs">
+              <summary class="cursor-pointer font-display text-lg font-bold text-ink">
+                2. Hero (Portada principal)
+              </summary>
+              <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label for="hero-t1" class="block text-xs font-semibold text-copy">Título línea 1 (blanco)</label>
+                  <input id="hero-t1" type="text" data-bind="sections.hero.titleLine1" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                </div>
+                <div>
+                  <label for="hero-t2" class="block text-xs font-semibold text-copy">Título línea 2 (resaltado aqua)</label>
+                  <input id="hero-t2" type="text" data-bind="sections.hero.titleLine2" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label for="hero-sub" class="block text-xs font-semibold text-copy">Subtítulo</label>
+                  <input id="hero-sub" type="text" data-bind="sections.hero.subtitle" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                </div>
+                <div>
+                  <label for="hero-cta" class="block text-xs font-semibold text-copy">Botón principal</label>
+                  <input id="hero-cta" type="text" data-bind="sections.hero.ctaLabel" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label for="hero-a0" class="block text-xs font-semibold text-copy">Garantía 1</label>
+                    <input id="hero-a0" type="text" data-bind="sections.hero.assurances.0" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                  </div>
+                  <div>
+                    <label for="hero-a1" class="block text-xs font-semibold text-copy">Garantía 2</label>
+                    <input id="hero-a1" type="text" data-bind="sections.hero.assurances.1" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                  </div>
+                </div>
+                {[0, 1, 2].map((i) => (
+                  <div class="sm:col-span-2 grid gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-3">
+                    <div>
+                      <label for={`hl-t-${i}`} class="block text-xs font-semibold text-copy">Destacado {i + 1} · Título</label>
+                      <input id={`hl-t-${i}`} type="text" data-bind={`sections.hero.highlights.${i}.title`} class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm" />
+                    </div>
+                    <div>
+                      <label for={`hl-s-${i}`} class="block text-xs font-semibold text-copy">Texto corto móvil</label>
+                      <input id={`hl-s-${i}`} type="text" data-bind={`sections.hero.highlights.${i}.short`} class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm" />
+                    </div>
+                    <div>
+                      <label for={`hl-d-${i}`} class="block text-xs font-semibold text-copy">Detalle</label>
+                      <input id={`hl-d-${i}`} type="text" data-bind={`sections.hero.highlights.${i}.detail`} class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </details>
+
+            <!-- Opportunity -->
+            <details class="rounded-3xl border border-[#c9dce8] bg-white p-5 shadow-xs">
+              <summary class="cursor-pointer font-display text-lg font-bold text-ink">
+                3. La oportunidad
+              </summary>
+              <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label for="opp-k" class="block text-xs font-semibold text-copy">Etiqueta superior (kicker)</label>
+                  <input id="opp-k" type="text" data-bind="sections.opportunity.kicker" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                </div>
+                <div>
+                  <label for="opp-vid" class="block text-xs font-semibold text-copy">Texto tarjeta de video</label>
+                  <input id="opp-vid" type="text" data-bind="sections.opportunity.videoCardTitle" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                </div>
+                <div>
+                  <label for="opp-tp" class="block text-xs font-semibold text-copy">Título (parte 1)</label>
+                  <input id="opp-tp" type="text" data-bind="sections.opportunity.titlePrefix" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                </div>
+                <div>
+                  <label for="opp-ta" class="block text-xs font-semibold text-copy">Título (parte resaltada)</label>
+                  <input id="opp-ta" type="text" data-bind="sections.opportunity.titleAccent" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label for="opp-desc" class="block text-xs font-semibold text-copy">Párrafo principal</label>
+                  <textarea id="opp-desc" rows="2" data-bind="sections.opportunity.description" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></textarea>
+                </div>
+                {[0, 1].map((i) => (
+                  <div class="rounded-2xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+                    <label for={`opp-c-t-${i}`} class="block text-xs font-semibold text-copy">Bloque oscuro {i + 1} · Título</label>
+                    <input id={`opp-c-t-${i}`} type="text" data-bind={`sections.opportunity.cards.${i}.title`} class="block w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm" />
+                    <label for={`opp-c-d-${i}`} class="block text-xs font-semibold text-copy">Descripción</label>
+                    <textarea id={`opp-c-d-${i}`} rows="2" data-bind={`sections.opportunity.cards.${i}.description`} class="block w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm"></textarea>
+                  </div>
+                ))}
+              </div>
+            </details>
+
+            <!-- Benefits -->
+            <details class="rounded-3xl border border-[#c9dce8] bg-white p-5 shadow-xs">
+              <summary class="cursor-pointer font-display text-lg font-bold text-ink">
+                4. Beneficios y modales de detalle
+              </summary>
+              <div class="mt-4 space-y-4">
+                <div class="grid gap-4 sm:grid-cols-3">
+                  <div>
+                    <label for="ben-k" class="block text-xs font-semibold text-copy">Kicker</label>
+                    <input id="ben-k" type="text" data-bind="sections.benefits.kicker" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label for="ben-t" class="block text-xs font-semibold text-copy">Título</label>
+                    <input id="ben-t" type="text" data-bind="sections.benefits.title" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                  </div>
+                  <div class="sm:col-span-3">
+                    <label for="ben-s" class="block text-xs font-semibold text-copy">Subtítulo</label>
+                    <input id="ben-s" type="text" data-bind="sections.benefits.subtitle" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                  </div>
+                </div>
+                <div id="admin-benefits-list" class="space-y-3"></div>
+              </div>
+            </details>
+
+            <!-- Closing & Footer -->
+            <details class="rounded-3xl border border-[#c9dce8] bg-white p-5 shadow-xs">
+              <summary class="cursor-pointer font-display text-lg font-bold text-ink">
+                5. Cierre (CTA final) y Pie de página
+              </summary>
+              <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label for="cls-k" class="block text-xs font-semibold text-copy">Cierre · Kicker</label>
+                  <input id="cls-k" type="text" data-bind="sections.closing.kicker" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                </div>
+                <div>
+                  <label for="cls-cta" class="block text-xs font-semibold text-copy">Cierre · Botón principal</label>
+                  <input id="cls-cta" type="text" data-bind="sections.closing.ctaLabel" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                </div>
+                <div>
+                  <label for="cls-tp" class="block text-xs font-semibold text-copy">Cierre · Título (parte 1)</label>
+                  <input id="cls-tp" type="text" data-bind="sections.closing.titlePrefix" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                </div>
+                <div>
+                  <label for="cls-ta" class="block text-xs font-semibold text-copy">Cierre · Título (resaltado)</label>
+                  <input id="cls-ta" type="text" data-bind="sections.closing.titleAccent" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label for="cls-d" class="block text-xs font-semibold text-copy">Cierre · Descripción</label>
+                  <textarea id="cls-d" rows="2" data-bind="sections.closing.description" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></textarea>
+                </div>
+                <div class="sm:col-span-2 border-t border-slate-200 pt-3">
+                  <label for="ftr-d" class="block text-xs font-semibold text-copy">Footer · Descripción bajo logo</label>
+                  <input id="ftr-d" type="text" data-bind="sections.footer.description" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                </div>
+                <div>
+                  <label for="ftr-ct" class="block text-xs font-semibold text-copy">Footer · Texto de contacto</label>
+                  <input id="ftr-ct" type="text" data-bind="sections.footer.contactText" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                </div>
+                <div>
+                  <label for="ftr-cr" class="block text-xs font-semibold text-copy">Footer · Línea legal inferior</label>
+                  <input id="ftr-cr" type="text" data-bind="sections.footer.copyright" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                </div>
+              </div>
+            </details>
+          </div>
+        </section>
+
+        <!-- Panel 3: FORMULARIO DINÁMICO -->
+        <section role="tabpanel" aria-labelledby="tab-formulario" hidden="until-found" class="admin-panel">
+          <div class="mt-5 grid gap-6 lg:grid-cols-[1.25fr_.75fr]">
+            <div class="space-y-5">
+              <!-- Textos del formulario -->
+              <details class="rounded-3xl border border-[#c9dce8] bg-white p-5 shadow-xs">
+                <summary class="cursor-pointer font-display text-base font-bold text-ink">
+                  Textos del formulario y mensaje de confirmación
+                </summary>
+                <div class="mt-4 grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label for="frm-td" class="block text-xs font-semibold text-copy">Título sección (escritorio)</label>
+                    <input id="frm-td" type="text" data-bind="form.titleDesktop" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                  </div>
+                  <div>
+                    <label for="frm-tm" class="block text-xs font-semibold text-copy">Título sección (móvil)</label>
+                    <input id="frm-tm" type="text" data-bind="form.titleMobile" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label for="frm-intro" class="block text-xs font-semibold text-copy">Párrafo de introducción</label>
+                    <textarea id="frm-intro" rows="2" data-bind="form.intro" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></textarea>
+                  </div>
+                  <div>
+                    <label for="frm-ct" class="block text-xs font-semibold text-copy">Título de la tarjeta</label>
+                    <input id="frm-ct" type="text" data-bind="form.cardTitle" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                  </div>
+                  <div>
+                    <label for="frm-cs" class="block text-xs font-semibold text-copy">Subtítulo de la tarjeta</label>
+                    <input id="frm-cs" type="text" data-bind="form.cardSubtitle" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                  </div>
+                  <div>
+                    <label for="frm-btn" class="block text-xs font-semibold text-copy">Texto del botón Enviar</label>
+                    <input id="frm-btn" type="text" data-bind="form.submitLabel" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                  </div>
+                  <div>
+                    <label for="frm-okt" class="block text-xs font-semibold text-copy">Modal éxito · Título</label>
+                    <input id="frm-okt" type="text" data-bind="form.successTitle" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label for="frm-okm" class="block text-xs font-semibold text-copy">Modal éxito · Mensaje</label>
+                    <input id="frm-okm" type="text" data-bind="form.successMessage" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                  </div>
+                </div>
+              </details>
+
+              <!-- Constructor de campos -->
+              <div class="rounded-3xl border border-[#c9dce8] bg-white p-5 shadow-xs space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 class="font-display text-lg font-bold text-ink">Campos del formulario</h2>
+                    <p class="text-xs text-copy">Agrega, ordena, oculta o personaliza validaciones. Al enviar, los nuevos campos crean columnas automáticamente en Google Sheets.</p>
+                  </div>
+                  <button
+                    id="admin-add-field-btn"
+                    type="button"
+                    class="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-ink px-4 text-xs font-bold text-white hover:bg-deep"
+                  >
+                    <Plus size={15} aria-hidden="true" />
+                    Agregar campo
+                  </button>
+                </div>
+
+                <div id="admin-fields-list" class="space-y-3"></div>
+              </div>
+            </div>
+
+            <!-- Columna derecha: Columnas en Google Sheets + Vista previa del formulario -->
+            <div class="space-y-4 lg:sticky lg:top-20 lg:self-start">
+              <div class="rounded-3xl border border-[#c9dce8] bg-white p-5 shadow-xs">
+                <h3 class="font-display text-sm font-bold text-ink">Columnas en Google Sheets (Postulaciones)</h3>
+                <p class="mt-1 text-xs text-copy">Columnas fijas (gris) + campos activos del formulario (turquesa):</p>
+                <div id="admin-sheets-columns" class="mt-3 flex flex-wrap gap-1.5"></div>
+              </div>
+
+              <div class="rounded-3xl border border-[#c9dce8] bg-slate-50 p-4">
+                <p class="mb-2.5 text-xs font-bold tracking-wider text-deep uppercase">Vista previa del formulario</p>
+                <div id="admin-form-preview"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Native Confirmation Dialog -->
+    <dialog
+      id="admin-confirm-dialog"
+      class="fixed inset-0 m-auto w-[90%] max-w-sm rounded-3xl border border-slate-200 bg-white p-6 text-ink shadow-2xl"
+    >
+      <h2 id="admin-confirm-title" class="font-display text-xl font-bold text-ink">Confirmar acción</h2>
+      <p id="admin-confirm-message" class="mt-2 text-sm text-copy"></p>
+      <div class="mt-6 flex justify-end gap-2">
+        <form method="dialog">
+          <button type="submit" class="inline-flex min-h-10 items-center rounded-full border border-slate-300 px-4 text-xs font-bold text-copy hover:bg-slate-100">
+            Cancelar
+          </button>
+        </form>
+        <button id="admin-confirm-ok" type="button" class="inline-flex min-h-10 items-center rounded-full bg-ink px-4 text-xs font-bold text-white hover:bg-deep">
+          Confirmar
+        </button>
+      </div>
+    </dialog>
+
+    <script type="application/json" id="admin-boot-data" set:html={bootPayload} />
+    <script>
+      import { initAdminApp } from '../../lib/admin-client'
+      initAdminApp()
+    </script>
+
+    <style>
+      .admin-tablist {
+        scrollbar-width: none;
+        scroll-snap-type: inline proximity;
+      }
+      .admin-tablist::-webkit-scrollbar {
+        display: none;
+      }
+      .admin-tab {
+        position: relative;
+        scroll-snap-align: start;
+        transition: color 150ms ease-out;
+      }
+      .admin-tab:hover {
+        color: var(--color-ink);
+      }
+      .admin-tab[aria-selected='true'] {
+        color: var(--color-ink);
+      }
+      .admin-tab[aria-selected='true']::after {
+        content: '';
+        position: absolute;
+        inset: auto 0 0;
+        border-block-end: 3px solid var(--color-deep);
+      }
+      dialog::backdrop {
+        background: rgb(6 25 53 / 0.65);
+        backdrop-filter: blur(3px);
+      }
+    </style>
+  </body>
+</html>

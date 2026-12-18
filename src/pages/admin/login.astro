@@ -1,0 +1,213 @@
+---
+export const prerender = false
+
+import Eye from 'lucide-astro/Eye'
+import EyeOff from 'lucide-astro/EyeOff'
+import Lock from 'lucide-astro/Lock'
+import AlertCircle from 'lucide-astro/AlertCircle'
+import ArrowLeft from 'lucide-astro/ArrowLeft'
+import '../../styles.css'
+import BaseHead from '../../components/BaseHead.astro'
+import BrandLogo from '../../components/BrandLogo.astro'
+import { getAdminAuthStatus, verifyAdminSession } from '../../lib/admin-auth'
+
+const existing = verifyAdminSession(Astro.request, Astro.url)
+if (existing) {
+  return Astro.redirect('/admin', 302)
+}
+
+const authStatus = getAdminAuthStatus()
+const errorCode = Astro.url.searchParams.get('error')
+const initialError =
+  errorCode === 'invalid'
+    ? 'Usuario o contraseña incorrectos.'
+    : errorCode === 'rate'
+      ? 'Demasiados intentos fallidos. Espera unos minutos.'
+      : errorCode === 'unconfigured'
+        ? 'Configura ADMIN_PASSWORD_HASH y ADMIN_SESSION_SECRET en el servidor.'
+        : ''
+---
+<!doctype html>
+<html lang="es-PE">
+  <head>
+    <BaseHead
+      canonicalPath="/admin/login"
+      title="Acceso Administrador | GO.BUSINESS"
+      description="Acceso restringido al panel de administración de GO.BUSINESS."
+      noindex
+    />
+  </head>
+  <body class="min-h-dvh bg-ink text-white">
+    <main class="mx-auto flex min-h-dvh w-[90%] max-w-md flex-col justify-center py-10">
+      <div class="mb-6 flex items-center justify-between">
+        <a href="/" aria-label="Volver a GO.BUSINESS" class="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-aqua hover:underline">
+          <ArrowLeft size={16} aria-hidden="true" />
+          Ver landing
+        </a>
+        <BrandLogo variant="horizontal" class="h-auto w-24" decorative />
+      </div>
+
+      <section aria-labelledby="admin-login-title" class="rounded-3xl border border-white/15 bg-white p-6 text-ink shadow-2xl sm:p-8">
+        <div class="mb-5 flex items-center gap-3">
+          <span class="grid size-11 shrink-0 place-items-center rounded-2xl bg-ink text-aqua">
+            <Lock size={20} aria-hidden="true" />
+          </span>
+          <div>
+            <h1 id="admin-login-title" class="font-display text-2xl leading-tight font-bold">Panel Admin</h1>
+            <p class="text-sm text-copy">Edita video, textos y formulario</p>
+          </div>
+        </div>
+
+        {authStatus.usingDevFallback && (
+          <div class="mb-5 rounded-2xl border border-teal-200 bg-mist p-3.5 text-xs leading-relaxed text-ink">
+            <p class="font-bold text-deep">Modo local de prueba activo</p>
+            <p class="mt-1">
+              Usuario: <code class="rounded bg-white px-1.5 py-0.5 font-mono font-bold">admin</code> ·
+              Contraseña: <code class="rounded bg-white px-1.5 py-0.5 font-mono font-bold">admin1234</code>
+            </p>
+            <p class="mt-1 text-copy">En producción (Railway) define <code class="font-mono">ADMIN_PASSWORD_HASH</code> en las variables de entorno.</p>
+          </div>
+        )}
+
+        {!authStatus.configured && (
+          <div role="alert" class="mb-5 flex items-start gap-2.5 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
+            <AlertCircle size={18} class="mt-0.5 shrink-0" aria-hidden="true" />
+            <span>Panel deshabilitado en producción hasta configurar <code class="font-mono">ADMIN_PASSWORD_HASH</code> y <code class="font-mono">ADMIN_SESSION_SECRET</code>.</span>
+          </div>
+        )}
+
+        <form id="admin-login-form" method="POST" action="/api/admin/login" class="space-y-4">
+          <div>
+            <label for="username" class="block text-sm font-semibold text-ink">Usuario</label>
+            <input
+              id="username"
+              name="username"
+              type="text"
+              autocomplete="username"
+              spellcheck="false"
+              autocapitalize="none"
+              autocorrect="off"
+              enterkeyhint="next"
+              required
+              disabled={!authStatus.configured}
+              class="mt-1.5 block min-h-12 w-full rounded-xl border border-slate-400 px-3.5 py-2.5 transition-colors hover:border-deep focus:border-deep"
+            />
+          </div>
+
+          <div>
+            <label for="password" class="block text-sm font-semibold text-ink">Contraseña</label>
+            <div class="relative mt-1.5">
+              <input
+                id="password"
+                name="password"
+                type="password"
+                autocomplete="current-password"
+                enterkeyhint="done"
+                required
+                disabled={!authStatus.configured}
+                class="block min-h-12 w-full rounded-xl border border-slate-400 py-2.5 pr-12 pl-3.5 transition-colors hover:border-deep focus:border-deep"
+              />
+              <button
+                type="button"
+                id="toggle-password"
+                aria-label="Mostrar contraseña"
+                aria-pressed="false"
+                class="absolute top-1/2 right-1.5 grid size-10 -translate-y-1/2 place-items-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-ink"
+              >
+                <Eye size={18} data-eye-show aria-hidden="true" />
+                <EyeOff size={18} data-eye-hide class="hidden" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          <div
+            id="login-error"
+            role="alert"
+            class:list={[
+              'items-start gap-2 rounded-xl bg-red-50 p-3.5 text-sm font-medium text-red-800',
+              initialError ? 'flex' : 'hidden'
+            ]}
+          >
+            <AlertCircle size={18} class="mt-0.5 shrink-0" aria-hidden="true" />
+            <span>{initialError}</span>
+          </div>
+
+          <button
+            id="login-submit"
+            type="submit"
+            disabled={!authStatus.configured}
+            class="cta mt-2 w-full bg-ink text-white hover:bg-deep focus-visible:bg-deep"
+          >
+            Iniciar sesión
+          </button>
+        </form>
+      </section>
+    </main>
+
+    <script>
+      const form = document.getElementById('admin-login-form') as HTMLFormElement | null
+      const passInput = document.getElementById('password') as HTMLInputElement | null
+      const toggleBtn = document.getElementById('toggle-password') as HTMLButtonElement | null
+      const errorBox = document.getElementById('login-error')
+      const errorText = errorBox?.querySelector('span')
+      const submitBtn = document.getElementById('login-submit') as HTMLButtonElement | null
+
+      if (toggleBtn && passInput) {
+        const showIcon = toggleBtn.querySelector('[data-eye-show]')
+        const hideIcon = toggleBtn.querySelector('[data-eye-hide]')
+        toggleBtn.addEventListener('click', () => {
+          const showing = passInput.type === 'text'
+          passInput.type = showing ? 'password' : 'text'
+          toggleBtn.setAttribute('aria-pressed', String(!showing))
+          toggleBtn.setAttribute('aria-label', showing ? 'Mostrar contraseña' : 'Ocultar contraseña')
+          showIcon?.classList.toggle('hidden', !showing)
+          hideIcon?.classList.toggle('hidden', showing)
+        })
+      }
+
+      form?.addEventListener('submit', async (event) => {
+        event.preventDefault()
+        if (!submitBtn || submitBtn.disabled) return
+        const username = (document.getElementById('username') as HTMLInputElement).value
+        const password = passInput?.value ?? ''
+
+        if (errorBox && errorText) {
+          errorBox.classList.add('hidden')
+          errorBox.classList.remove('flex')
+          errorText.textContent = ''
+        }
+
+        const original = submitBtn.textContent || 'Iniciar sesión'
+        submitBtn.disabled = true
+        submitBtn.textContent = 'Verificando...'
+
+        try {
+          const res = await fetch(form.action, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ username, password })
+          })
+          const data = (await res.json().catch(() => ({}))) as { ok?: boolean; message?: string; redirect?: string }
+          if (!res.ok || !data.ok) {
+            if (errorBox && errorText) {
+              errorText.textContent = data.message || 'No se pudo iniciar sesión.'
+              errorBox.classList.remove('hidden')
+              errorBox.classList.add('flex')
+            }
+            return
+          }
+          window.location.assign(data.redirect || '/admin')
+        } catch {
+          if (errorBox && errorText) {
+            errorText.textContent = 'Error de red. Verifica el servidor local.'
+            errorBox.classList.remove('hidden')
+            errorBox.classList.add('flex')
+          }
+        } finally {
+          submitBtn.disabled = false
+          submitBtn.textContent = original
+        }
+      })
+    </script>
+  </body>
+</html>

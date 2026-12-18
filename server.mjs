@@ -148,7 +148,9 @@ function cacheControlFor(rawUrl = '/') {
   const pathname = qIndex >= 0 ? rawUrl.slice(0, qIndex) : rawUrl
   const query = qIndex >= 0 ? rawUrl.slice(qIndex + 1) : ''
 
-  if (pathname.startsWith('/api/')) return 'no-store'
+  if (pathname.startsWith('/api/') || pathname === '/admin' || pathname.startsWith('/admin/')) {
+    return 'no-store'
+  }
   if (pathname.startsWith('/_astro/')) return 'public, max-age=31536000, immutable'
   if (CACHEABLE_STATIC_RE.test(pathname)) {
     if (/(?:^|&)v=[^&]+/.test(query)) return 'public, max-age=31536000, immutable'

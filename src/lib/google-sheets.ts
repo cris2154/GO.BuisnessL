@@ -1,11 +1,27 @@
 import { createSign } from 'node:crypto'
 import { getSecret } from 'astro:env/server'
 import type { Postulacion } from '../postulacion'
+import type { DynamicSubmission } from './form-engine'
+import { sanitizeSiteConfig, type FormFieldConfig, type SiteConfig } from './site-config'
 
 export interface SheetWriteResult {
   mode: 'sheets-api' | 'webhook' | 'demo'
   submissionId: string
   duplicate?: boolean
+}
+
+export interface SheetConfigReadResult {
+  mode: 'sheets-api' | 'webhook' | 'demo'
+  config: SiteConfig | null
+  error?: string
+  outdatedScript?: boolean
+}
+
+export interface SheetConfigWriteResult {
+  ok: boolean
+  mode: 'sheets-api' | 'webhook' | 'demo'
+  error?: string
+  outdatedScript?: boolean
 }
 
 interface TokenCache {
@@ -16,6 +32,7 @@ interface TokenCache {
 interface TabCache {
   key: string
   tabId: number
+  headers: string[]
   verifiedAt: number
 }
 
@@ -31,23 +48,20 @@ const TAB_CACHE_TTL_MS = 10 * 60 * 1000
 const WARMUP_COOLDOWN_MS = 4 * 60 * 1000
 const WEBHOOK_TIMEOUT_MS = 9_000
 const WEBHOOK_RETRY_DELAY_MS = 250
+const CONFIG_SHEET_NAME = 'ConfigSitio'
 
 let cachedToken: TokenCache | null = null
 let cachedTab: TabCache | null = null
 let lastWarmupAt = 0
 let warmupInFlight: Promise<void> | null = null
 
-const EXPECTED_HEADERS = [
-  'ID Envío',
-  'Fecha',
-  'Hora',
-  'Nombre completo',
-  'Celular',
-  'Distrito',
-  'Institución educativa',
-  'Privacidad',
-  'Edad'
-]
+const LEGACY_FIELD_TO_HEADER: Record<string, string> = {
+  nombreCompleto: 'Nombre completo',
+  celular: 'Celular',
+  distrito: 'Distrito',
+  institucionEducativa: 'Institución educativa',
+  edad: 'Edad'
+}
 
 function pruneProcessed(now: number) {
   for (const [id, ts] of processedSubmissions) {
@@ -127,17 +141,23 @@ async function ensureVerifiedSheetTab(
   sheetId: string,
   tab: string,
   token: string,
-  now: number
-): Promise<{ tabId: number; freshCheck: boolean }> {
+  now: number,
+  forceRefresh = false
+): Promise<{ tabId: number; headers: string[]; freshCheck: boolean }> {
   const cacheKey = `${sheetId}:${tab}`
-  if (cachedTab && cachedTab.key === cacheKey && now - cachedTab.verifiedAt < TAB_CACHE_TTL_MS) {
-    return { tabId: cachedTab.tabId, freshCheck: false }
+  if (
+    !forceRefresh &&
+    cachedTab &&
+    cachedTab.key === cacheKey &&
+    now - cachedTab.verifiedAt < TAB_CACHE_TTL_MS
+  ) {
+    return { tabId: cachedTab.tabId, headers: [...cachedTab.headers], freshCheck: false }
   }
 
   const endpoint = 'https://sheets.googleapis.com/v4/spreadsheets/' + encodeURIComponent(sheetId)
   const query = new URLSearchParams()
-  query.append('ranges', tab + '!A1:I1')
-  query.append('ranges', tab + '!A2:A201')
+  query.append('ranges', tab + '!1:1')
+  query.append('ranges', tab + '!A2:B201')
   query.set('fields', 'sheets(properties(sheetId),data(rowData(values(formattedValue))))')
 
   const meta = await fetch(endpoint + '?' + query, {
@@ -153,8 +173,9 @@ async function ensureVerifiedSheetTab(
       }
     | undefined
 
-  const titles = sheet?.data?.[0]?.rowData?.[0]?.values
-  if (!EXPECTED_HEADERS.every((name, i) => titles?.[i]?.formattedValue === name)) {
+  const rawTitles = sheet?.data?.[0]?.rowData?.[0]?.values ?? []
+  const headers = rawTitles.map((cell) => (cell.formattedValue ?? '').trim())
+  if (headers.length === 0) {
     throw new Error('Actualiza los encabezados de la hoja antes de registrar postulaciones.')
   }
 
@@ -163,17 +184,22 @@ async function ensureVerifiedSheetTab(
     throw new Error('No se pudo determinar el identificador de la pestaña de postulaciones.')
   }
 
+  const idColIndex = headers.findIndex(
+    (h) => h.toLowerCase() === 'código de formulario' || h.toLowerCase() === 'id envío'
+  )
   const existingRows = sheet?.data?.[1]?.rowData ?? []
-  for (const row of existingRows) {
-    const existingId = row.values?.[0]?.formattedValue?.trim()
-    if (existingId && !processedSubmissions.has(existingId)) {
-      processedSubmissions.set(existingId, now)
+  if (idColIndex >= 0 && idColIndex <= 1) {
+    for (const row of existingRows) {
+      const existingId = row.values?.[idColIndex]?.formattedValue?.trim()
+      if (existingId && !processedSubmissions.has(existingId)) {
+        processedSubmissions.set(existingId, now)
+      }
     }
+    pruneProcessed(now)
   }
-  pruneProcessed(now)
 
-  cachedTab = { key: cacheKey, tabId, verifiedAt: now }
-  return { tabId, freshCheck: true }
+  cachedTab = { key: cacheKey, tabId, headers, verifiedAt: now }
+  return { tabId, headers: [...headers], freshCheck: true }
 }
 
 class RetryableWebhookError extends Error {
@@ -182,11 +208,11 @@ class RetryableWebhookError extends Error {
   }
 }
 
-async function postWebhookOnce(
+async function postWebhookJson<T extends { ok?: boolean; error?: string }>(
   webhookUrl: string,
   webhookSecret: string,
   payloadJson: string
-): Promise<{ duplicate: boolean }> {
+): Promise<T> {
   let res: Response
   try {
     res = await fetch(webhookUrl, {
@@ -213,13 +239,26 @@ async function postWebhookOnce(
     throw new Error(`El webhook de Google Sheets respondió con estado ${res.status}.`)
   }
 
-  const body = (await res.json().catch(() => null)) as
-    | { ok?: boolean; error?: string; duplicate?: boolean }
-    | null
-  if (body?.ok !== true) {
-    throw new Error(`El webhook rechazó la escritura: ${body?.error || 'error desconocido'}.`)
+  const body = (await res.json().catch(() => null)) as T | null
+  if (!body) {
+    throw new Error('El webhook devolvió una respuesta no válida.')
   }
+  return body
+}
 
+async function postWebhookOnce(
+  webhookUrl: string,
+  webhookSecret: string,
+  payloadJson: string
+): Promise<{ duplicate: boolean }> {
+  const body = await postWebhookJson<{ ok?: boolean; error?: string; duplicate?: boolean }>(
+    webhookUrl,
+    webhookSecret,
+    payloadJson
+  )
+  if (body.ok !== true) {
+    throw new Error(`El webhook rechazó la escritura: ${body.error || 'error desconocido'}.`)
+  }
   return { duplicate: Boolean(body.duplicate) }
 }
 
@@ -256,7 +295,6 @@ export function prewarmGoogleSheets(): void {
       try {
         const pingUrl = new URL(webhookUrl)
         pingUrl.searchParams.set('ping', '1')
-        // redirect: 'manual' despierta el entorno V8 de Apps Script y calienta TLS sin el salto extra a googleusercontent.
         await fetch(pingUrl, {
           method: 'GET',
           redirect: 'manual',
@@ -271,8 +309,196 @@ export function prewarmGoogleSheets(): void {
   }
 }
 
-export async function appendPostulacionToSheet(
-  datos: Postulacion,
+export async function readSiteConfigFromSheets(): Promise<SheetConfigReadResult> {
+  const sheetId = readSecret('GOOGLE_SHEETS_ID')
+  const clientEmail = readSecret('GOOGLE_SERVICE_ACCOUNT_EMAIL')
+  const privateKey = readSecret('GOOGLE_PRIVATE_KEY')
+  const webhookUrl = readSecret('GOOGLE_SHEETS_WEBHOOK_URL')
+  const webhookSecret = readSecret('GOOGLE_SHEETS_WEBHOOK_SECRET')
+
+  if (sheetId && clientEmail && privateKey) {
+    try {
+      const token = await getGoogleAccessToken(clientEmail, privateKey)
+      const url =
+        'https://sheets.googleapis.com/v4/spreadsheets/' +
+        encodeURIComponent(sheetId) +
+        '/values/' +
+        encodeURIComponent(`${CONFIG_SHEET_NAME}!A2:B20`)
+      const res = await fetch(url, {
+        headers: { Authorization: 'Bearer ' + token },
+        signal: AbortSignal.timeout(8_000)
+      })
+      if (res.status === 400 || res.status === 404) {
+        return { mode: 'sheets-api', config: null }
+      }
+      if (!res.ok) {
+        return { mode: 'sheets-api', config: null, error: `Error Sheets API (${res.status})` }
+      }
+      const data = (await res.json()) as { values?: string[][] }
+      const rows = data.values ?? []
+      if (rows.length === 0) return { mode: 'sheets-api', config: null }
+
+      const assembled: Record<string, unknown> = {}
+      let found = false
+      for (const [keyRaw, jsonRaw] of rows) {
+        const key = (keyRaw ?? '').trim()
+        if (!key || !jsonRaw) continue
+        try {
+          const parsed = JSON.parse(jsonRaw)
+          if (key === 'meta' && parsed && typeof parsed === 'object') {
+            assembled.version = (parsed as Record<string, unknown>).version
+            assembled.updatedAt = (parsed as Record<string, unknown>).updatedAt
+          } else {
+            assembled[key] = parsed
+          }
+          found = true
+        } catch {
+          // Ignore malformed row
+        }
+      }
+      return {
+        mode: 'sheets-api',
+        config: found ? sanitizeSiteConfig(assembled) : null
+      }
+    } catch (err) {
+      return {
+        mode: 'sheets-api',
+        config: null,
+        error: err instanceof Error ? err.message : 'No se pudo leer ConfigSitio.'
+      }
+    }
+  }
+
+  if (webhookUrl && webhookSecret) {
+    try {
+      const payloadJson = JSON.stringify({ secret: webhookSecret, action: 'getConfig' })
+      const body = await postWebhookJson<{ ok?: boolean; config?: unknown; error?: string }>(
+        webhookUrl,
+        webhookSecret,
+        payloadJson
+      )
+      if (body.ok !== true) {
+        const errMsg = body.error || 'error desconocido'
+        const outdatedScript = /edad inválida/i.test(errMsg)
+        return { mode: 'webhook', config: null, error: errMsg, outdatedScript }
+      }
+      return {
+        mode: 'webhook',
+        config: body.config ? sanitizeSiteConfig(body.config) : null
+      }
+    } catch (err) {
+      return {
+        mode: 'webhook',
+        config: null,
+        error: err instanceof Error ? err.message : 'No se pudo consultar el webhook de Sheets.'
+      }
+    }
+  }
+
+  return { mode: 'demo', config: null }
+}
+
+export async function saveSiteConfigToSheets(config: SiteConfig): Promise<SheetConfigWriteResult> {
+  const sheetId = readSecret('GOOGLE_SHEETS_ID')
+  const clientEmail = readSecret('GOOGLE_SERVICE_ACCOUNT_EMAIL')
+  const privateKey = readSecret('GOOGLE_PRIVATE_KEY')
+  const webhookUrl = readSecret('GOOGLE_SHEETS_WEBHOOK_URL')
+  const webhookSecret = readSecret('GOOGLE_SHEETS_WEBHOOK_SECRET')
+
+  if (sheetId && clientEmail && privateKey) {
+    try {
+      const token = await getGoogleAccessToken(clientEmail, privateKey)
+      const base = 'https://sheets.googleapis.com/v4/spreadsheets/' + encodeURIComponent(sheetId)
+      const headers = { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }
+
+      // Ensure ConfigSitio tab exists
+      const metaRes = await fetch(`${base}?fields=sheets(properties(title))`, {
+        headers: { Authorization: 'Bearer ' + token },
+        signal: AbortSignal.timeout(8_000)
+      })
+      if (!metaRes.ok) {
+        return { ok: false, mode: 'sheets-api', error: `Error leyendo hoja (${metaRes.status})` }
+      }
+      const meta = (await metaRes.json()) as { sheets?: Array<{ properties?: { title?: string } }> }
+      const hasConfigTab = (meta.sheets ?? []).some((s) => s.properties?.title === CONFIG_SHEET_NAME)
+      if (!hasConfigTab) {
+        const createRes = await fetch(`${base}:batchUpdate`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            requests: [{ addSheet: { properties: { title: CONFIG_SHEET_NAME } } }]
+          }),
+          signal: AbortSignal.timeout(8_000)
+        })
+        if (!createRes.ok) {
+          return { ok: false, mode: 'sheets-api', error: 'No se pudo crear la pestaña ConfigSitio.' }
+        }
+      }
+
+      const nowIso = config.updatedAt
+      const values = [
+        ['Sección', 'Datos JSON', 'Actualizado'],
+        ['meta', JSON.stringify({ version: config.version, updatedAt: nowIso }), nowIso],
+        ['seo', JSON.stringify(config.seo), nowIso],
+        ['header', JSON.stringify(config.header), nowIso],
+        ['video', JSON.stringify(config.video), nowIso],
+        ['sections', JSON.stringify(config.sections), nowIso],
+        ['form', JSON.stringify(config.form), nowIso]
+      ]
+
+      const putUrl = `${base}/values/${encodeURIComponent(`${CONFIG_SHEET_NAME}!A1:C7`)}?valueInputOption=RAW`
+      const putRes = await fetch(putUrl, {
+        method: 'PUT',
+        headers,
+        body: JSON.stringify({ values }),
+        signal: AbortSignal.timeout(9_000)
+      })
+      if (!putRes.ok) {
+        return { ok: false, mode: 'sheets-api', error: `Error escribiendo ConfigSitio (${putRes.status})` }
+      }
+      return { ok: true, mode: 'sheets-api' }
+    } catch (err) {
+      return {
+        ok: false,
+        mode: 'sheets-api',
+        error: err instanceof Error ? err.message : 'Error guardando en Google Sheets.'
+      }
+    }
+  }
+
+  if (webhookUrl && webhookSecret) {
+    try {
+      const payloadJson = JSON.stringify({
+        secret: webhookSecret,
+        action: 'saveConfig',
+        config
+      })
+      const body = await postWebhookJson<{ ok?: boolean; error?: string }>(
+        webhookUrl,
+        webhookSecret,
+        payloadJson
+      )
+      if (body.ok !== true) {
+        const errMsg = body.error || 'error desconocido'
+        const outdatedScript = /edad inválida/i.test(errMsg)
+        return { ok: false, mode: 'webhook', error: errMsg, outdatedScript }
+      }
+      return { ok: true, mode: 'webhook' }
+    } catch (err) {
+      return {
+        ok: false,
+        mode: 'webhook',
+        error: err instanceof Error ? err.message : 'Error de red guardando en el webhook.'
+      }
+    }
+  }
+
+  return { ok: false, mode: 'demo', error: 'Sin credenciales de Google Sheets configuradas.' }
+}
+
+export async function appendDynamicSubmissionToSheet(
+  submission: DynamicSubmission,
+  fields: FormFieldConfig[],
   submissionId: string
 ): Promise<SheetWriteResult> {
   const now = Date.now()
@@ -282,11 +508,10 @@ export async function appendPostulacionToSheet(
     return { mode: getConfiguredMode(), submissionId, duplicate: true }
   }
 
-  // Un reintento mientras Google sigue respondiendo comparte la misma escritura.
   const pending = pendingSubmissions.get(submissionId)
   if (pending) return { ...(await pending), duplicate: true }
 
-  const write = writeSubmission(datos, submissionId, now)
+  const write = writeDynamicSubmission(submission, fields, submissionId, now)
   pendingSubmissions.set(submissionId, write)
   try {
     return await write
@@ -295,8 +520,36 @@ export async function appendPostulacionToSheet(
   }
 }
 
-async function writeSubmission(
+export async function appendPostulacionToSheet(
   datos: Postulacion,
+  submissionId: string
+): Promise<SheetWriteResult> {
+  const legacyFields: FormFieldConfig[] = [
+    { id: 'nombreCompleto', label: 'Nombre completo', type: 'text', icon: 'user', required: true, enabled: true, placeholder: '', hint: '', autocomplete: 'name' },
+    { id: 'edad', label: 'Edad', type: 'number', icon: 'cake', required: true, enabled: true, placeholder: '', hint: '', autocomplete: 'off' },
+    { id: 'celular', label: 'Celular', type: 'tel', icon: 'phone', required: true, enabled: true, placeholder: '', hint: '', autocomplete: 'tel' },
+    { id: 'distrito', label: 'Distrito', type: 'text', icon: 'pin', required: true, enabled: true, placeholder: '', hint: '', autocomplete: 'off' },
+    { id: 'institucionEducativa', label: 'Institución educativa', type: 'text', icon: 'school', required: false, enabled: true, placeholder: '', hint: '', autocomplete: 'organization' }
+  ]
+  return appendDynamicSubmissionToSheet(
+    {
+      values: {
+        nombreCompleto: datos.nombreCompleto,
+        edad: datos.edad,
+        celular: datos.celular,
+        distrito: datos.distrito,
+        institucionEducativa: datos.institucionEducativa || ''
+      },
+      aceptaPrivacidad: datos.aceptaPrivacidad
+    },
+    legacyFields,
+    submissionId
+  )
+}
+
+async function writeDynamicSubmission(
+  submission: DynamicSubmission,
+  fields: FormFieldConfig[],
   submissionId: string,
   now: number
 ): Promise<SheetWriteResult> {
@@ -308,11 +561,13 @@ async function writeSubmission(
   const webhookUrl = readSecret('GOOGLE_SHEETS_WEBHOOK_URL')
   const webhookSecret = readSecret('GOOGLE_SHEETS_WEBHOOK_SECRET')
 
-  // 1. API directa: usa caché de token + tabId e inserta directo en fila 2 (O(1), sin reordenar toda la hoja).
+  const activeFields = fields.filter((f) => f.enabled)
+
+  // 1. Google Sheets API v4 (Cuenta de Servicio)
   if (sheetId && clientEmail && privateKey) {
     const token = await getGoogleAccessToken(clientEmail, privateKey)
     const tab = range.split('!')[0]
-    const { tabId } = await ensureVerifiedSheetTab(sheetId, tab, token, now)
+    const { tabId, headers: sheetHeaders } = await ensureVerifiedSheetTab(sheetId, tab, token, now)
 
     if (processedSubmissions.has(submissionId)) {
       return { mode: 'sheets-api', submissionId, duplicate: true }
@@ -320,6 +575,24 @@ async function writeSubmission(
 
     const endpoint = 'https://sheets.googleapis.com/v4/spreadsheets/' + encodeURIComponent(sheetId)
     const headers = { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }
+
+    const headerIndex = new Map<string, number>()
+    sheetHeaders.forEach((h, i) => {
+      if (h) headerIndex.set(h.toLowerCase(), i)
+    })
+
+    const addedHeaders: Array<{ colIndex: number; label: string }> = []
+    for (const f of activeFields) {
+      const legacyName = LEGACY_FIELD_TO_HEADER[f.id]
+      const targetName =
+        legacyName && headerIndex.has(legacyName.toLowerCase()) ? legacyName : f.label
+      if (!headerIndex.has(targetName.toLowerCase())) {
+        const colIndex = sheetHeaders.length
+        sheetHeaders.push(targetName)
+        headerIndex.set(targetName.toLowerCase(), colIndex)
+        addedHeaders.push({ colIndex, label: targetName })
+      }
+    }
 
     const local = new Intl.DateTimeFormat('sv-SE', {
       timeZone: 'America/Lima',
@@ -329,25 +602,56 @@ async function writeSubmission(
     }).format(now)
     const ms = Date.parse(local.replace(' ', 'T') + 'Z') + (now % 1000)
     const textCell = (stringValue: string) => ({ userEnteredValue: { stringValue } })
-    const values = [
-      textCell(submissionId),
-      {
-        userEnteredValue: { numberValue: Math.floor(ms / 86_400_000) + 25569 },
-        userEnteredFormat: { numberFormat: { type: 'DATE', pattern: 'dd/MM/yyyy' } }
-      },
-      {
-        userEnteredValue: { numberValue: (ms % 86_400_000) / 86_400_000 },
-        userEnteredFormat: { numberFormat: { type: 'TIME', pattern: 'HH:mm:ss' } }
-      },
-      textCell(datos.nombreCompleto),
-      textCell(datos.celular),
-      textCell(datos.distrito),
-      textCell(datos.institucionEducativa || ''),
-      textCell(datos.aceptaPrivacidad ? 'Sí' : 'No'),
-      { userEnteredValue: { numberValue: Number(datos.edad) } }
-    ]
 
-    const requests = [
+    const rowValues: Array<Record<string, unknown>> = sheetHeaders.map(() => textCell(''))
+    const setCell = (name: string, cell: Record<string, unknown>) => {
+      const idx = headerIndex.get(name.toLowerCase())
+      if (idx !== undefined) rowValues[idx] = cell
+    }
+
+    setCell('ID Envío', textCell(submissionId))
+    setCell('Código de formulario', textCell(submissionId))
+    setCell('Fecha', {
+      userEnteredValue: { numberValue: Math.floor(ms / 86_400_000) + 25569 },
+      userEnteredFormat: { numberFormat: { type: 'DATE', pattern: 'dd/MM/yyyy' } }
+    })
+    setCell('Hora', {
+      userEnteredValue: { numberValue: (ms % 86_400_000) / 86_400_000 },
+      userEnteredFormat: { numberFormat: { type: 'TIME', pattern: 'HH:mm:ss' } }
+    })
+    setCell('Privacidad', textCell(submission.aceptaPrivacidad ? 'Sí' : 'No'))
+
+    for (const f of activeFields) {
+      const legacyName = LEGACY_FIELD_TO_HEADER[f.id]
+      const targetName =
+        legacyName && headerIndex.has(legacyName.toLowerCase()) ? legacyName : f.label
+      const rawVal = submission.values[f.id]
+
+      if (f.type === 'number' && typeof rawVal === 'string' && rawVal !== '') {
+        const parsed = Number(rawVal)
+        if (Number.isFinite(parsed)) {
+          setCell(targetName, { userEnteredValue: { numberValue: parsed } })
+          continue
+        }
+      }
+      if (f.type === 'checkbox') {
+        setCell(targetName, textCell(rawVal === true ? 'Sí' : 'No'))
+        continue
+      }
+      setCell(targetName, textCell(typeof rawVal === 'string' ? rawVal : ''))
+    }
+
+    const requests: Array<Record<string, unknown>> = []
+    for (const added of addedHeaders) {
+      requests.push({
+        updateCells: {
+          start: { sheetId: tabId, rowIndex: 0, columnIndex: added.colIndex },
+          rows: [{ values: [textCell(added.label)] }],
+          fields: 'userEnteredValue'
+        }
+      })
+    }
+    requests.push(
       {
         insertDimension: {
           range: { sheetId: tabId, dimension: 'ROWS', startIndex: 1, endIndex: 2 },
@@ -357,11 +661,11 @@ async function writeSubmission(
       {
         updateCells: {
           start: { sheetId: tabId, rowIndex: 1, columnIndex: 0 },
-          rows: [{ values }],
+          rows: [{ values: rowValues }],
           fields: 'userEnteredValue,userEnteredFormat.numberFormat'
         }
       }
-    ]
+    )
 
     const res = await fetch(endpoint + ':batchUpdate', {
       method: 'POST',
@@ -376,23 +680,40 @@ async function writeSubmission(
       throw new Error(`Error al escribir en Google Sheets (${res.status}): ${detail.slice(0, 180)}`)
     }
 
+    if (addedHeaders.length > 0 && cachedTab) {
+      cachedTab.headers = sheetHeaders
+    }
+
     lastWarmupAt = Date.now()
     processedSubmissions.set(submissionId, now)
     return { mode: 'sheets-api', submissionId }
   }
 
-  // 2. Google Apps Script Web App webhook (con 1 reintento automático idempotente ante 5xx/timeout)
+  // 2. Google Apps Script Web App webhook
   if (webhookUrl && webhookSecret) {
+    const edadRaw = submission.values.edad
+    const edadNum =
+      typeof edadRaw === 'string' && /^[0-9]+$/.test(edadRaw) ? Number(edadRaw) : undefined
+
     const payloadJson = JSON.stringify({
+      action: 'submit',
       secret: webhookSecret,
       fechaIso,
       submissionId,
-      nombreCompleto: datos.nombreCompleto,
-      edad: Number(datos.edad),
-      celular: datos.celular,
-      distrito: datos.distrito,
-      institucionEducativa: datos.institucionEducativa || '',
-      aceptaPrivacidad: datos.aceptaPrivacidad
+      // Campos legacy por retrocompatibilidad si el script aún es v3
+      nombreCompleto: String(submission.values.nombreCompleto ?? ''),
+      ...(edadNum !== undefined ? { edad: edadNum } : {}),
+      celular: String(submission.values.celular ?? ''),
+      distrito: String(submission.values.distrito ?? ''),
+      institucionEducativa: String(submission.values.institucionEducativa ?? ''),
+      aceptaPrivacidad: submission.aceptaPrivacidad,
+      // Arreglo dinámico para columnas nuevas en Apps Script v4
+      fields: activeFields.map((f) => ({
+        id: f.id,
+        label: f.label,
+        type: f.type,
+        value: submission.values[f.id] ?? ''
+      }))
     })
 
     let result: { duplicate: boolean }
@@ -409,7 +730,7 @@ async function writeSubmission(
     return { mode: 'webhook', submissionId, duplicate: result.duplicate }
   }
 
-  // 3. Modo vista previa seguro cuando faltan credenciales completas
+  // 3. Modo vista previa seguro
   processedSubmissions.set(submissionId, now)
   return { mode: 'demo', submissionId }
 }

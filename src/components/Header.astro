@@ -4,10 +4,17 @@ import ArrowRight from 'lucide-astro/ArrowRight'
 import Menu from 'lucide-astro/Menu'
 import X from 'lucide-astro/X'
 import BrandLogo from './BrandLogo.astro'
+import { DEFAULT_SITE_CONFIG, type SiteConfig } from '../lib/site-config'
+
+interface Props {
+  config?: SiteConfig['header']
+}
+
+const headerConfig = Astro.props.config ?? DEFAULT_SITE_CONFIG.header
 
 const links = [
-  { href: '#oportunidad', label: 'La oportunidad' },
-  { href: '#beneficios', label: 'Beneficios' }
+  { href: '#oportunidad', label: headerConfig.opportunityLabel },
+  { href: '#beneficios', label: headerConfig.benefitsLabel }
 ]
 ---
 <header data-site-header class="pointer-events-none fixed inset-x-0 top-[var(--nav-top)] z-40 text-white">
@@ -53,7 +60,7 @@ const links = [
       data-nav-link
       class="nav-cta relative inline-flex min-h-8 items-center justify-center gap-1 rounded-full bg-aqua px-3 text-xs font-bold text-ink before:absolute before:-inset-y-1.5 before:inset-x-0 hover:bg-[#80f8ef] focus-visible:bg-[#80f8ef]"
     >
-      Postular
+      {headerConfig.ctaLabel}
       <ArrowDownRight size={14} strokeWidth={2.5} aria-hidden="true" />
     </a>
   </div>

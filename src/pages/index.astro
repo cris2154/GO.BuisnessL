@@ -1,11 +1,11 @@
 ---
-export const prerender = true
+export const prerender = false
 
-import { getImage } from 'astro:assets'
 import '../styles.css'
-import campanaOg from '../assets/campana-og.jpg'
-import posterSource from '../assets/presentacion-poster.webp'
+import staticImages from '../lib/static-images.generated.json'
 import { campaignMedia, hashInlineScript } from '../lib/media'
+import { resolveVideoPlayback } from '../lib/site-config'
+import { getSiteConfig } from '../lib/site-store'
 import BaseHead from '../components/BaseHead.astro'
 import Header from '../components/Header.astro'
 import Hero from '../components/Hero.astro'
@@ -15,58 +15,66 @@ import ApplicationForm from '../components/ApplicationForm.astro'
 import FinalCTA from '../components/FinalCTA.astro'
 import Footer from '../components/Footer.astro'
 
-const ogImage = await getImage({
-  src: campanaOg,
-  width: 1200,
-  height: 630,
-  format: 'jpeg',
-  quality: 82
-})
-
-const posterImage = await getImage({
-  src: posterSource,
-  width: 450,
-  height: 800,
-  format: 'webp',
-  quality: 80
-})
+const siteConfig = await getSiteConfig()
+const resolvedVideo = resolveVideoPlayback(siteConfig.video, campaignMedia)
+const videoLinkHref = resolvedVideo.kind === 'file' ? resolvedVideo.mp4 : resolvedVideo.watchUrl
 
 const heroPendingScript = `if((!location.hash||location.hash==='#inicio')&&window.HTMLDialogElement?.prototype.showModal){document.documentElement.setAttribute('data-hero-pending','')}`
 
 const anchorNavScript = `(()=>{const sectionFor=hash=>document.getElementById(hash.slice(1))?.closest('main > section[id]');const clampTop=top=>Math.max(0,Math.min(top,document.documentElement.scrollHeight-window.innerHeight));const headerClearance=()=>{const header=document.querySelector('[data-site-header]');return header?Math.ceil(header.getBoundingClientRect().bottom)+12:76};const computeTargetTop=section=>{if(section.id==='inicio')return 0;const clearance=headerClearance();if(section.id==='postular'){const isDesktop=matchMedia('(min-width: 48rem)').matches;const formCard=section.querySelector('#postulacion-form');const wrap=section.querySelector('.wrap');const target=isDesktop?(wrap||section):(formCard||section);const rect=target.getBoundingClientRect();const available=Math.max(0,window.innerHeight-clearance);if(rect.height<=available){return clampTop(rect.top+window.scrollY-clearance-(available-rect.height)/2)}if(isDesktop&&formCard){const fRect=formCard.getBoundingClientRect();if(fRect.height<=available){return clampTop(fRect.top+window.scrollY-clearance-(available-fRect.height)/2)}return clampTop(fRect.top+window.scrollY-clearance)}return clampTop(rect.top+window.scrollY-clearance)}return clampTop(section.getBoundingClientRect().top+window.scrollY)};const scrollToTop=(top,behavior)=>{const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;const mode=behavior==='instant'||reduce?'instant':'smooth';const evt=new CustomEvent('landing:scroll-to',{cancelable:true,detail:{top,behavior:mode}});const handled=!window.dispatchEvent(evt);if(!handled)window.scrollTo({top,behavior:mode})};const navigate=(section,behavior)=>{if(!section.hasAttribute('tabindex'))section.tabIndex=-1;section.focus({preventScroll:true});scrollToTop(computeTargetTop(section),behavior)};document.addEventListener('click',event=>{if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;const link=event.target.closest('a[href^="#"]');if(!link||link.target||link.hasAttribute('download'))return;const section=sectionFor(link.hash);if(!section)return;event.preventDefault();navigate(section,'smooth')});const normalizeUrl=()=>{if(!location.hash&&location.pathname==='/')return;const section=sectionFor(location.hash);history.replaceState(history.state,'','/'+location.search);if(section&&section.id!=='inicio')requestAnimationFrame(()=>navigate(section,'instant'))};normalizeUrl();window.addEventListener('hashchange',normalizeUrl)})()`
 
-Astro.csp?.insertScriptHash(hashInlineScript(heroPendingScript))
+if (resolvedVideo.autoOpen) {
+  Astro.csp?.insertScriptHash(hashInlineScript(heroPendingScript))
+}
 Astro.csp?.insertScriptHash(hashInlineScript(anchorNavScript))
 ---
 <!doctype html>
 <html lang="es-PE">
   <head>
-    <script is:inline set:html={heroPendingScript} />
+    {resolvedVideo.autoOpen && <script is:inline set:html={heroPendingScript} />}
     <BaseHead
       canonicalPath="/"
-      title="Ventas para estudiantes con horarios flexibles | GO.BUSINESS"
-      description="¿Estudias en una universidad o instituto? Postula al área comercial de GO.BUSINESS y gana experiencia en ventas con horarios flexibles y comisiones por resultados."
-      image={ogImage.src}
+      title={siteConfig.seo.title}
+      description={siteConfig.seo.description}
+      image={staticImages.og.src}
       imageAlt="Estudia y genera ingresos en el área comercial de GO.BUSINESS"
-      imageWidth={1200}
-      imageHeight={630}
-      videoUrl={campaignMedia.mp4}
-      videoPoster={posterImage.src}
+      imageWidth={staticImages.og.width}
+      imageHeight={staticImages.og.height}
+      videoUrl={videoLinkHref}
+      videoPoster={staticImages.poster.src}
     />
-    <link rel="preload" href={posterImage.src} as="image" />
+    <link rel="preload" href={staticImages.poster.src} as="image" />
   </head>
   <body>
     <a class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-4" href="#postular">Ir al formulario</a>
     <landing-page class="block">
-      <Header />
+      <Header config={siteConfig.header} />
       <main>
-        <Hero posterSrc={posterImage.src} />
-        <Opportunity />
-        <Benefits />
-        <ApplicationForm />
-        <FinalCTA />
+        <Hero
+          posterSrc={staticImages.poster.src}
+          content={siteConfig.sections.hero}
+          videoConfig={siteConfig.video}
+          resolvedVideo={resolvedVideo}
+        />
+        <Opportunity
+          content={siteConfig.sections.opportunity}
+          videoHref={videoLinkHref}
+          durationLabel={resolvedVideo.durationLabel}
+        />
+        <Benefits content={siteConfig.sections.benefits} />
+        <ApplicationForm config={siteConfig.form} />
+        <FinalCTA
+          content={siteConfig.sections.closing}
+          videoHref={videoLinkHref}
+          durationLabel={resolvedVideo.durationLabel}
+        />
       </main>
-      <Footer />
+      <Footer
+        content={siteConfig.sections.footer}
+        header={siteConfig.header}
+        videoHref={videoLinkHref}
+        durationLabel={resolvedVideo.durationLabel}
+      />
     </landing-page>
     <script is:inline set:html={anchorNavScript} />
     <script>

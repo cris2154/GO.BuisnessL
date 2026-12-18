@@ -7,104 +7,56 @@ import MapPin from 'lucide-astro/MapPin'
 import Smartphone from 'lucide-astro/Smartphone'
 import School from 'lucide-astro/School'
 import Cake from 'lucide-astro/Cake'
+import Mail from 'lucide-astro/Mail'
+import Type from 'lucide-astro/Type'
+import List from 'lucide-astro/List'
+import CheckSquare from 'lucide-astro/CheckSquare'
+import BriefcaseBusiness from 'lucide-astro/BriefcaseBusiness'
+import Hash from 'lucide-astro/Hash'
 import { brandLogoSvg } from '../lib/media'
-import { reglasNumericas, type Postulacion } from '../postulacion'
+import {
+  DEFAULT_SITE_CONFIG,
+  type FieldIconKey,
+  type SiteConfig
+} from '../lib/site-config'
 
-type TextFieldKey = Exclude<keyof Postulacion, 'aceptaPrivacidad'>
+interface Props {
+  config?: SiteConfig['form']
+}
 
-const campos: {
-  id: TextFieldKey
-  label: string
-  icon: typeof UserRound
-  type: 'text' | 'tel'
-  autocomplete: string
-  inputmode?: 'text' | 'tel' | 'numeric'
-  enterkeyhint: 'next' | 'done'
-  placeholder: string
-  maxlength: number
-  required: boolean
-  pattern?: string
-  defaultError: string
-  hint: string
-}[] = [
-  {
-    id: 'nombreCompleto',
-    label: 'Nombre completo',
-    icon: UserRound,
-    type: 'text',
-    autocomplete: 'name',
-    enterkeyhint: 'next',
-    placeholder: 'Ej. Lucía Paredes',
-    maxlength: 120,
-    required: true,
-    hint: 'Escribe tus nombres y apellidos completos.',
-    defaultError: 'Escribe tu nombre completo (mínimo 2 caracteres).'
-  },
-  {
-    id: 'edad',
-    label: 'Edad (18 años a más)',
-    icon: Cake,
-    type: 'text',
-    autocomplete: 'off',
-    inputmode: 'numeric',
-    enterkeyhint: 'next',
-    placeholder: 'Ej. 21',
-    required: true,
-    hint: 'Solo números enteros, de 18 a 120 años.',
-    ...reglasNumericas.edad
-  },
-  {
-    id: 'celular',
-    label: 'Celular o WhatsApp',
-    icon: Smartphone,
-    type: 'tel',
-    autocomplete: 'tel',
-    inputmode: 'tel',
-    enterkeyhint: 'next',
-    placeholder: 'Ej. 987654321 o +51987654321',
-    required: true,
-    hint: 'Solo números y opcional + al inicio para el código (ej. +51987654321).',
-    ...reglasNumericas.celular
-  },
-  {
-    id: 'distrito',
-    label: 'Distrito de residencia',
-    icon: MapPin,
-    type: 'text',
-    autocomplete: 'address-level2',
-    enterkeyhint: 'next',
-    placeholder: 'Ej. Surco',
-    maxlength: 80,
-    required: true,
-    hint: 'Indica el distrito donde vives actualmente.',
-    defaultError: 'Escribe tu distrito de residencia.'
-  },
-  {
-    id: 'institucionEducativa',
-    label: 'Institución educativa',
-    icon: School,
-    type: 'text',
-    autocomplete: 'organization',
-    enterkeyhint: 'done',
-    placeholder: 'Ej. Instituto Central',
-    maxlength: 120,
-    required: false,
-    hint: 'Opcional: universidad, instituto o centro de estudios.',
-    defaultError: ''
-  }
-]
+const formConfig = Astro.props.config ?? DEFAULT_SITE_CONFIG.form
+const activeFields = formConfig.fields.filter((f) => f.enabled)
+
+const iconMap: Record<FieldIconKey, typeof UserRound> = {
+  user: UserRound,
+  cake: Cake,
+  phone: Smartphone,
+  pin: MapPin,
+  school: School,
+  mail: Mail,
+  text: Type,
+  list: List,
+  check: CheckSquare,
+  briefcase: BriefcaseBusiness,
+  hash: Hash
+}
+
+const safeFieldsJson = JSON.stringify(activeFields).replace(/</g, '\\u003c')
 ---
 <section id="postular" data-form-section tabindex="-1" class="section bg-white text-ink" aria-labelledby="titulo-formulario">
   <div class="wrap grid items-center gap-6 md:grid-cols-[.9fr_minmax(0,1.1fr)] md:gap-8 lg:gap-16 xl:gap-24">
     <div data-form-intro>
-      <p class="kicker hidden text-deep md:inline-flex">Postulación</p>
-      <h2 id="titulo-formulario" class="md:mt-4"><span class="md:hidden">Postulación</span><span class="hidden md:inline">Da el siguiente paso</span></h2>
-      <p class="mt-3 max-w-md text-copy md:mt-5 md:text-lg">Déjanos tus datos y el equipo de selección de GO.BUSINESS te contactará por teléfono o WhatsApp.</p>
+      <p class="kicker hidden text-deep md:inline-flex">{formConfig.kicker}</p>
+      <h2 id="titulo-formulario" class="md:mt-4">
+        <span class="md:hidden">{formConfig.titleMobile}</span>
+        <span class="hidden md:inline">{formConfig.titleDesktop}</span>
+      </h2>
+      <p class="mt-3 max-w-md text-copy md:mt-5 md:text-lg">{formConfig.intro}</p>
       <div class="mt-4 flex max-w-md gap-3 md:mt-7 md:border-t md:border-slate-300 md:pt-6">
         <ShieldCheck class="shrink-0 text-deep" size={25} aria-hidden="true" />
         <div>
-          <p class="font-bold">Registro directo y seguro</p>
-          <p class="mt-1 text-copy">Tus datos se validan en el servidor y se utilizan únicamente para contactarte sobre esta convocatoria.</p>
+          <p class="font-bold">{formConfig.securityTitle}</p>
+          <p class="mt-1 text-copy">{formConfig.securityText}</p>
         </div>
       </div>
     </div>
@@ -118,8 +70,8 @@ const campos: {
       class="mx-auto w-full max-w-xl min-w-0 rounded-3xl border border-[#c9dce8] bg-white p-4 shadow-[0_14px_48px_#0a28580b] min-[24rem]:p-5 md:max-w-none lg:p-9"
     >
       <fieldset class="grid min-w-0 grid-cols-1 gap-4">
-        <legend class="mb-2 text-2xl font-bold tracking-tight">Completa tus datos</legend>
-        <p class="-mt-2 mb-2 text-sm text-copy">Te tomará menos de un minuto.</p>
+        <legend class="mb-2 text-2xl font-bold tracking-tight">{formConfig.cardTitle}</legend>
+        <p class="-mt-2 mb-2 text-sm text-copy">{formConfig.cardSubtitle}</p>
 
         <input type="hidden" name="submissionId" id="submissionId" value="" />
 
@@ -128,38 +80,152 @@ const campos: {
           <input id="website" name="website" type="text" tabindex="-1" autocomplete="off" />
         </div>
 
-        {campos.map(({ id, label, icon: Icon, type, autocomplete, inputmode, enterkeyhint, placeholder, maxlength, required, pattern, defaultError, hint }) => (
-          <div class="field-group">
-            <label for={id} class="block font-semibold">
-              {label}
-              {required
-                ? <span class="text-deep" aria-hidden="true"> *</span>
-                : <span class="text-sm font-normal text-copy"> (opcional)</span>}
-            </label>
-            <div class="relative mt-1.5">
-              <Icon aria-hidden="true" size={20} class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-slate-400" />
-              <input
-                id={id}
-                name={id}
-                type={type}
-                required={required}
-                minlength={id === 'celular' ? 9 : required ? 2 : undefined}
-                maxlength={maxlength}
-                pattern={pattern}
-                autocomplete={autocomplete}
-                inputmode={inputmode}
-                enterkeyhint={enterkeyhint}
-                placeholder={placeholder}
-                aria-invalid="false"
-                aria-describedby={`${id}-hint`}
-                data-error={defaultError ? `${id}-error` : undefined}
-                class="field-input block min-h-12 w-full min-w-0 rounded-xl border border-slate-400 py-3 pr-3 pl-12 transition-colors placeholder:font-normal placeholder:text-slate-400 hover:border-deep focus:border-deep"
-              />
+        {activeFields.map((field, index) => {
+          const Icon = iconMap[field.icon] ?? Type
+          const isLast = index === activeFields.length - 1
+          const enterkeyhint = isLast ? 'done' : 'next'
+          const hintId = field.hint ? `${field.id}-hint` : undefined
+          const errorId = `${field.id}-error`
+
+          if (field.type === 'checkbox') {
+            return (
+              <div class="field-group pt-1">
+                <div class="flex items-start gap-3">
+                  <input
+                    id={field.id}
+                    name={field.id}
+                    type="checkbox"
+                    value="true"
+                    required={field.required}
+                    aria-invalid="false"
+                    aria-describedby={hintId}
+                    data-error={errorId}
+                    data-dynamic-field={field.id}
+                    class="mt-1 size-5 shrink-0 cursor-pointer rounded border-slate-500 accent-deep"
+                  />
+                  <label for={field.id} class="cursor-pointer text-sm leading-snug font-medium text-ink">
+                    {field.label}
+                    {field.required
+                      ? <span class="text-deep" aria-hidden="true"> *</span>
+                      : <span class="text-xs font-normal text-copy"> (opcional)</span>}
+                  </label>
+                </div>
+                {field.hint && <p id={hintId} class="mt-1.5 text-xs leading-snug text-slate-500">{field.hint}</p>}
+                <p id={errorId} class="mt-2 text-xs leading-snug text-red-700 empty:hidden"></p>
+              </div>
+            )
+          }
+
+          if (field.type === 'select') {
+            return (
+              <div class="field-group">
+                <label for={field.id} class="block font-semibold">
+                  {field.label}
+                  {field.required
+                    ? <span class="text-deep" aria-hidden="true"> *</span>
+                    : <span class="text-sm font-normal text-copy"> (opcional)</span>}
+                </label>
+                <div class="relative mt-1.5">
+                  <Icon aria-hidden="true" size={20} class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-slate-400" />
+                  <select
+                    id={field.id}
+                    name={field.id}
+                    required={field.required}
+                    aria-invalid="false"
+                    aria-describedby={hintId}
+                    data-error={errorId}
+                    data-dynamic-field={field.id}
+                    class="field-input block min-h-12 w-full min-w-0 rounded-xl border border-slate-400 py-3 pr-9 pl-12 transition-colors hover:border-deep focus:border-deep"
+                  >
+                    <option value="">{field.placeholder || 'Selecciona una opción...'}</option>
+                    {(field.options ?? []).map((opt) => (
+                      <option value={opt}>{opt}</option>
+                    ))}
+                  </select>
+                </div>
+                {field.hint && <p id={hintId} class="field-hint mt-2.5 hidden text-xs leading-snug text-slate-500">{field.hint}</p>}
+                <p id={errorId} class="mt-2.5 text-xs leading-snug text-red-700 empty:hidden"></p>
+              </div>
+            )
+          }
+
+          if (field.type === 'textarea') {
+            return (
+              <div class="field-group">
+                <label for={field.id} class="block font-semibold">
+                  {field.label}
+                  {field.required
+                    ? <span class="text-deep" aria-hidden="true"> *</span>
+                    : <span class="text-sm font-normal text-copy"> (opcional)</span>}
+                </label>
+                <div class="relative mt-1.5">
+                  <Icon aria-hidden="true" size={20} class="pointer-events-none absolute top-3.5 left-4 text-slate-400" />
+                  <textarea
+                    id={field.id}
+                    name={field.id}
+                    rows={3}
+                    required={field.required}
+                    minlength={field.minLength}
+                    maxlength={field.maxLength ?? 500}
+                    placeholder={field.placeholder}
+                    aria-invalid="false"
+                    aria-describedby={hintId}
+                    data-error={errorId}
+                    data-dynamic-field={field.id}
+                    class="field-input block min-h-24 w-full min-w-0 rounded-xl border border-slate-400 py-3 pr-3 pl-12 transition-colors placeholder:font-normal placeholder:text-slate-400 hover:border-deep focus:border-deep"
+                  />
+                </div>
+                {field.hint && <p id={hintId} class="field-hint mt-2.5 hidden text-xs leading-snug text-slate-500">{field.hint}</p>}
+                <p id={errorId} class="mt-2.5 text-xs leading-snug text-red-700 empty:hidden"></p>
+              </div>
+            )
+          }
+
+          const htmlType =
+            field.type === 'tel' ? 'tel' : field.type === 'email' ? 'email' : 'text'
+          const inputmode =
+            field.type === 'number'
+              ? 'numeric'
+              : field.type === 'tel'
+                ? 'tel'
+                : field.type === 'email'
+                  ? 'email'
+                  : undefined
+
+          return (
+            <div class="field-group">
+              <label for={field.id} class="block font-semibold">
+                {field.label}
+                {field.required
+                  ? <span class="text-deep" aria-hidden="true"> *</span>
+                  : <span class="text-sm font-normal text-copy"> (opcional)</span>}
+              </label>
+              <div class="relative mt-1.5">
+                <Icon aria-hidden="true" size={20} class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  id={field.id}
+                  name={field.id}
+                  type={htmlType}
+                  required={field.required}
+                  minlength={field.minLength}
+                  maxlength={field.maxLength ?? (field.type === 'number' ? 6 : 160)}
+                  pattern={field.pattern}
+                  autocomplete={field.autocomplete || 'off'}
+                  inputmode={inputmode}
+                  enterkeyhint={enterkeyhint}
+                  placeholder={field.placeholder}
+                  aria-invalid="false"
+                  aria-describedby={hintId}
+                  data-error={errorId}
+                  data-dynamic-field={field.id}
+                  class="field-input block min-h-12 w-full min-w-0 rounded-xl border border-slate-400 py-3 pr-3 pl-12 transition-colors placeholder:font-normal placeholder:text-slate-400 hover:border-deep focus:border-deep"
+                />
+              </div>
+              {field.hint && <p id={hintId} class="field-hint mt-2.5 hidden text-xs leading-snug text-slate-500">{field.hint}</p>}
+              <p id={errorId} class="mt-2.5 text-xs leading-snug text-red-700 empty:hidden"></p>
             </div>
-            <p id={`${id}-hint`} class="field-hint mt-2.5 hidden text-xs leading-snug text-slate-500">{hint}</p>
-            <p id={`${id}-error`} class="mt-2.5 text-xs leading-snug text-red-700 empty:hidden"></p>
-          </div>
-        ))}
+          )
+        })}
 
         <div class="pt-1">
           <div class="flex items-start gap-3">
@@ -174,7 +240,11 @@ const campos: {
               class="mt-1 size-5 shrink-0 cursor-pointer rounded border-slate-500 accent-deep"
             />
             <label for="aceptaPrivacidad" class="cursor-pointer text-sm leading-snug text-copy">
-              Acepto la <a href="/privacidad" class="font-semibold text-deep underline underline-offset-2 hover:text-ink">Política de privacidad</a> y autorizo que <strong class="font-semibold text-ink">GO.BUSINESS</strong> me contacte por teléfono o WhatsApp para esta convocatoria.
+              {formConfig.privacyPrefix}{' '}
+              <a href="/privacidad" class="font-semibold text-deep underline underline-offset-2 hover:text-ink">
+                {formConfig.privacyLinkText}
+              </a>{' '}
+              {formConfig.privacySuffix}
             </label>
           </div>
           <p id="aceptaPrivacidad-error" class="mt-2.5 text-xs leading-snug text-red-700 empty:hidden"></p>
@@ -212,7 +282,7 @@ const campos: {
               />
             </svg>
           </span>
-          <span class="relative z-10" data-submit-label>Enviar mis datos</span>
+          <span class="relative z-10" data-submit-label>{formConfig.submitLabel}</span>
         </button>
       </fieldset>
 
@@ -226,6 +296,7 @@ const campos: {
       </div>
     </form>
   </div>
+  <script type="application/json" id="form-fields-schema" set:html={safeFieldsJson} />
 </section>
 <dialog
   id="confirmacion"
@@ -246,15 +317,24 @@ const campos: {
     <div class="mt-7 rounded-full bg-aqua/10 p-3 text-aqua">
       <CircleCheck size={44} strokeWidth={1.8} aria-hidden="true" />
     </div>
-    <h2 id="confirmacion-titulo" class="mt-5 font-display text-2xl leading-tight text-balance">¡Postulación recibida!</h2>
+    <h2 id="confirmacion-titulo" class="mt-5 font-display text-2xl leading-tight text-balance">
+      {formConfig.successTitle}
+    </h2>
     <p id="confirmacion-mensaje" class="mt-3 text-base leading-relaxed text-pretty text-mist">
-      Gracias por postular. Pronto te contactaremos por teléfono o WhatsApp.
+      {formConfig.successMessage}
     </p>
-    <button type="submit" class="cta mt-7 w-full">Entendido</button>
+    <button type="submit" class="cta mt-7 w-full">{formConfig.successButtonLabel}</button>
   </form>
 </dialog>
 <script>
-  import { validar, type Postulacion } from '../postulacion'
+  import {
+    normalizeDynamicSubmission,
+    validateDynamicSubmission,
+    type DynamicSubmission
+  } from '../lib/form-engine'
+  import type { FormFieldConfig } from '../lib/site-config'
+
+  type FormControl = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
 
   const form = document.querySelector<HTMLFormElement>('#postulacion-form')!
   form.noValidate = true
@@ -266,9 +346,19 @@ const campos: {
   const successTitle = title.textContent
   const successMessage = message.textContent
 
+  const schemaEl = document.getElementById('form-fields-schema')
+  let fields: FormFieldConfig[] = []
+  try {
+    fields = JSON.parse(schemaEl?.textContent || '[]') as FormFieldConfig[]
+  } catch {
+    fields = []
+  }
+
   function showConfirmation(demo: boolean) {
     title.textContent = demo ? 'Vista previa' : successTitle
-    message.textContent = demo ? 'Los datos son válidos. Esta prueba no guardó tu postulación.' : successMessage
+    message.textContent = demo
+      ? 'Los datos son válidos. Esta prueba no guardó tu postulación.'
+      : successMessage
     confirmation.showModal()
   }
 
@@ -285,6 +375,7 @@ const campos: {
 
   confirmation.addEventListener('submit', closeConfirmation)
   confirmation.addEventListener('cancel', closeConfirmation)
+
   const statusErr = form.querySelector<HTMLElement>('#form-status-err')!
   const statusErrText = statusErr.querySelector('span')!
 
@@ -295,7 +386,6 @@ const campos: {
 
   submissionInput.value = makeId()
 
-  // Single polite live region for blur/change error announcements
   const announcer = document.createElement('div')
   announcer.setAttribute('aria-live', 'polite')
   announcer.className = 'visually-hidden'
@@ -303,7 +393,15 @@ const campos: {
   let announceTimer: number | undefined
   let announcedField: Element | null = null
 
-  function linkError(el: HTMLInputElement, shown: boolean) {
+  function isFormControl(el: EventTarget | null): el is FormControl {
+    return (
+      el instanceof HTMLInputElement ||
+      el instanceof HTMLSelectElement ||
+      el instanceof HTMLTextAreaElement
+    )
+  }
+
+  function linkError(el: FormControl, shown: boolean) {
     const errorId = el.dataset.error
     if (!errorId) return
     const ids = (el.getAttribute('aria-describedby') || '')
@@ -314,12 +412,13 @@ const campos: {
     else el.removeAttribute('aria-describedby')
   }
 
-  function showFieldError(el: HTMLInputElement, mensaje: string, announce = false) {
+  function showFieldError(el: FormControl, mensaje: string, announce = false) {
     const errorEl = document.getElementById(`${el.id}-error`)
     if (errorEl) errorEl.textContent = mensaje ? `Error: ${mensaje}` : ''
     el.setAttribute('aria-invalid', mensaje ? 'true' : 'false')
     el.classList.toggle('user-invalid-fallback', Boolean(mensaje))
-    el.classList.toggle('user-valid-fallback', !mensaje && Boolean(el.value || el.checked))
+    const hasVal = el instanceof HTMLInputElement && el.type === 'checkbox' ? el.checked : Boolean(el.value)
+    el.classList.toggle('user-valid-fallback', !mensaje && hasVal)
     linkError(el, Boolean(mensaje))
 
     if (mensaje && announce) {
@@ -342,21 +441,22 @@ const campos: {
     statusErrText.textContent = ''
   }
 
-  function readFormValues(): Postulacion {
-    const get = (id: string) => document.getElementById(id) as HTMLInputElement
-    return {
-      nombreCompleto: get('nombreCompleto').value,
-      edad: get('edad').value,
-      celular: get('celular').value,
-      distrito: get('distrito').value,
-      institucionEducativa: get('institucionEducativa').value,
-      aceptaPrivacidad: get('aceptaPrivacidad').checked
+  function readFormValues(): DynamicSubmission {
+    const rawValues: Record<string, unknown> = {}
+    for (const field of fields) {
+      const el = document.getElementById(field.id)
+      if (el instanceof HTMLInputElement && el.type === 'checkbox') {
+        rawValues[field.id] = el.checked
+      } else if (isFormControl(el)) {
+        rawValues[field.id] = el.value
+      }
     }
+    const privacyEl = document.getElementById('aceptaPrivacidad') as HTMLInputElement | null
+    return normalizeDynamicSubmission(fields, rawValues, privacyEl?.checked ?? false)
   }
 
-  const dirty = new WeakSet<HTMLInputElement>()
+  const dirty = new WeakSet<FormControl>()
 
-  // Precalienta el webhook / token OAuth una sola vez cuando el usuario empieza a llenar el formulario.
   let warmupTriggered = false
   form.addEventListener(
     'focusin',
@@ -368,8 +468,6 @@ const campos: {
     { once: true }
   )
 
-  // Validar antes de que maxlength recorte un número pegado.
-  // Edad: solo dígitos; Celular: dígitos y opcional '+' únicamente al inicio.
   form.querySelectorAll<HTMLInputElement>('input[inputmode="numeric"], input[inputmode="tel"]').forEach(field => {
     const allowLeadingPlus = field.inputMode === 'tel'
     const isValidCandidate = (value: string) =>
@@ -388,28 +486,27 @@ const campos: {
       const start = field.selectionStart ?? field.value.length
       const end = field.selectionEnd ?? field.value.length
       const nextValue = field.value.slice(0, start) + text + field.value.slice(end)
-      if (!isValidCandidate(nextValue) || nextValue.length > field.maxLength) {
+      const maxLen = field.maxLength > 0 ? field.maxLength : 30
+      if (!isValidCandidate(nextValue) || nextValue.length > maxLen) {
         event.preventDefault()
         showFieldError(
           field,
           allowLeadingPlus
-            ? 'Pega solo números (con + opcional al inicio), hasta ' + field.maxLength + ' caracteres.'
-            : 'Pega solo números, hasta ' + field.maxLength + ' dígitos.',
+            ? 'Pega solo números (con + opcional al inicio), hasta ' + maxLen + ' caracteres.'
+            : 'Pega solo números, hasta ' + maxLen + ' dígitos.',
           true
         )
       }
     })
   })
 
-  // Validate only after user finishes interacting (blur / change), clear errors on input
   form.addEventListener('input', event => {
     const target = event.target
-    if (!(target instanceof HTMLInputElement)) return
+    if (!isFormControl(target)) return
     dirty.add(target)
     if (target.getAttribute('aria-invalid') === 'true') {
-      const errores = validar(readFormValues())
-      const msg = errores[target.id as keyof Postulacion] || ''
-      showFieldError(target, msg, false)
+      const errores = validateDynamicSubmission(fields, readFormValues())
+      showFieldError(target, errores[target.id] || '', false)
     }
     clearFeedback()
   })
@@ -418,26 +515,26 @@ const campos: {
     'blur',
     event => {
       const target = event.target
-      if (!(target instanceof HTMLInputElement) || target.type === 'hidden' || target.name === 'website') return
+      if (!isFormControl(target)) return
+      if (target instanceof HTMLInputElement && (target.type === 'hidden' || target.name === 'website')) return
       if (!dirty.has(target)) return
-      const errores = validar(readFormValues())
-      const msg = errores[target.id as keyof Postulacion] || ''
-      showFieldError(target, msg, true)
+      const errores = validateDynamicSubmission(fields, readFormValues())
+      showFieldError(target, errores[target.id] || '', true)
     },
     true
   )
 
   form.addEventListener('change', event => {
     const target = event.target
-    if (!(target instanceof HTMLInputElement) || target.type !== 'checkbox') return
-    dirty.add(target)
-    const errores = validar(readFormValues())
-    const msg = errores[target.id as keyof Postulacion] || ''
-    showFieldError(target, msg, true)
-    clearFeedback()
+    if (!isFormControl(target)) return
+    if (target instanceof HTMLSelectElement || (target instanceof HTMLInputElement && target.type === 'checkbox')) {
+      dirty.add(target)
+      const errores = validateDynamicSubmission(fields, readFormValues())
+      showFieldError(target, errores[target.id] || '', true)
+      clearFeedback()
+    }
   })
 
-  // Handle query fallback when JS was off on a previous POST redirect
   const params = new URLSearchParams(window.location.search)
   const postStatus = params.get('postulacion')
   if (postStatus) {
@@ -465,14 +562,17 @@ const campos: {
     clearFeedback()
 
     const datos = readFormValues()
-    const errores = validar(datos)
+    const errores = validateDynamicSubmission(fields, datos)
 
-    form.querySelectorAll<HTMLInputElement>('input[name]:not([type="hidden"]):not([name="website"])').forEach(input => {
-      const msg = errores[input.id as keyof Postulacion] || ''
-      showFieldError(input, msg, false)
-    })
+    form
+      .querySelectorAll<FormControl>(
+        'input[name]:not([type="hidden"]):not([name="website"]), select[name], textarea[name]'
+      )
+      .forEach(control => {
+        showFieldError(control, errores[control.id] || '', false)
+      })
 
-    const firstInvalid = form.querySelector<HTMLInputElement>('[aria-invalid="true"]')
+    const firstInvalid = form.querySelector<FormControl>('[aria-invalid="true"]')
     if (firstInvalid) {
       firstInvalid.focus()
       return
@@ -499,7 +599,9 @@ const campos: {
           Accept: 'application/json'
         },
         body: JSON.stringify({
-          ...datos,
+          ...datos.values,
+          fields: datos.values,
+          aceptaPrivacidad: datos.aceptaPrivacidad,
           submissionId: submissionInput.value,
           website: (document.getElementById('website') as HTMLInputElement).value
         })
@@ -509,16 +611,16 @@ const campos: {
         ok?: boolean
         mode?: string
         message?: string
-        errores?: Partial<Record<keyof Postulacion, string>>
+        errores?: Record<string, string>
       }
 
       if (!response.ok || !result.ok) {
         if (result.errores) {
           for (const [id, msg] of Object.entries(result.errores)) {
             const el = document.getElementById(id)
-            if (el instanceof HTMLInputElement && msg) showFieldError(el, msg, false)
+            if (isFormControl(el) && msg) showFieldError(el, msg, false)
           }
-          form.querySelector<HTMLInputElement>('[aria-invalid="true"]')?.focus()
+          form.querySelector<FormControl>('[aria-invalid="true"]')?.focus()
         }
         statusErr.classList.remove('hidden')
         statusErr.classList.add('flex')
@@ -527,13 +629,15 @@ const campos: {
       }
 
       form.reset()
-      form.querySelectorAll<HTMLInputElement>('input[name]:not([type="hidden"])').forEach(input => {
-        input.setAttribute('aria-invalid', 'false')
-        input.classList.remove('user-invalid-fallback', 'user-valid-fallback')
-        linkError(input, false)
-        const errorEl = document.getElementById(`${input.id}-error`)
-        if (errorEl) errorEl.textContent = ''
-      })
+      form
+        .querySelectorAll<FormControl>('input[name]:not([type="hidden"]), select[name], textarea[name]')
+        .forEach(control => {
+          control.setAttribute('aria-invalid', 'false')
+          control.classList.remove('user-invalid-fallback', 'user-valid-fallback')
+          linkError(control, false)
+          const errorEl = document.getElementById(`${control.id}-error`)
+          if (errorEl) errorEl.textContent = ''
+        })
       submissionInput.value = makeId()
 
       showConfirmation(result.mode === 'demo')

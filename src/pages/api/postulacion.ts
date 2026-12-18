@@ -1,12 +1,14 @@
 import type { APIRoute } from 'astro'
 import { randomUUID } from 'node:crypto'
 import { isIP } from 'node:net'
-import { normalizar, validar, type Postulacion } from '../../postulacion'
-import { appendPostulacionToSheet } from '../../lib/google-sheets'
+import { normalizeDynamicSubmission, validateDynamicSubmission } from '../../lib/form-engine'
+import { appendDynamicSubmissionToSheet } from '../../lib/google-sheets'
+import type { FormFieldConfig } from '../../lib/site-config'
+import { getSiteConfig } from '../../lib/site-store'
 
 export const prerender = false
 
-const MAX_BODY_BYTES = 8 * 1024 // 8 KiB
+const MAX_BODY_BYTES = 16 * 1024 // 16 KiB (soporta formularios dinámicos con textarea)
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000 // 10 minutos por IP
 const RATE_LIMIT_MAX_REQUESTS = 6
 const GLOBAL_RATE_LIMIT_WINDOW_MS = 60 * 1000 // 1 minuto global
@@ -190,26 +192,35 @@ async function readBoundedBytes(request: Request, maxBytes: number): Promise<Uin
   return out
 }
 
-async function parseBody(request: Request): Promise<{
-  datos: Postulacion
+async function parseDynamicBody(
+  request: Request,
+  fields: FormFieldConfig[]
+): Promise<{
+  rawValues: Record<string, unknown>
+  rawPrivacy: unknown
   submissionId: string
   honeypot: string
 }> {
   const contentType = (request.headers.get('content-type') || '').toLowerCase()
   const rawBytes = await readBoundedBytes(request, MAX_BODY_BYTES)
+  const rawValues: Record<string, unknown> = {}
 
   if (contentType.includes('application/json')) {
     const rawText = new TextDecoder().decode(rawBytes)
     const body = (rawText ? JSON.parse(rawText) : {}) as Record<string, unknown>
+    const nestedFields =
+      body.fields && typeof body.fields === 'object' && !Array.isArray(body.fields)
+        ? (body.fields as Record<string, unknown>)
+        : null
+
+    for (const field of fields) {
+      if (!field.enabled) continue
+      rawValues[field.id] = nestedFields && field.id in nestedFields ? nestedFields[field.id] : body[field.id]
+    }
+
     return {
-      datos: {
-        nombreCompleto: String(body.nombreCompleto ?? ''),
-        edad: typeof body.edad === 'string' || typeof body.edad === 'number' ? String(body.edad) : '',
-        celular: String(body.celular ?? ''),
-        distrito: String(body.distrito ?? ''),
-        institucionEducativa: String(body.institucionEducativa ?? ''),
-        aceptaPrivacidad: body.aceptaPrivacidad === true || body.aceptaPrivacidad === 'on' || body.aceptaPrivacidad === 'true'
-      },
+      rawValues,
+      rawPrivacy: body.aceptaPrivacidad,
       submissionId: submissionUuid(body.submissionId),
       honeypot: String(body.website ?? '').trim()
     }
@@ -217,16 +228,13 @@ async function parseBody(request: Request): Promise<{
 
   if (contentType.includes('application/x-www-form-urlencoded')) {
     const params = new URLSearchParams(new TextDecoder().decode(rawBytes))
-    const rawPrivacy = params.get('aceptaPrivacidad')
+    for (const field of fields) {
+      if (!field.enabled) continue
+      rawValues[field.id] = params.get(field.id) ?? ''
+    }
     return {
-      datos: {
-        nombreCompleto: params.get('nombreCompleto') ?? '',
-        edad: params.get('edad') ?? '',
-        celular: params.get('celular') ?? '',
-        distrito: params.get('distrito') ?? '',
-        institucionEducativa: params.get('institucionEducativa') ?? '',
-        aceptaPrivacidad: rawPrivacy === 'on' || rawPrivacy === 'true' || rawPrivacy === '1'
-      },
+      rawValues,
+      rawPrivacy: params.get('aceptaPrivacidad'),
       submissionId: submissionUuid(params.get('submissionId')),
       honeypot: (params.get('website') ?? '').trim()
     }
@@ -239,16 +247,13 @@ async function parseBody(request: Request): Promise<{
       body: new Blob([rawBytes])
     })
     const formData = await bufferedRequest.formData()
-    const rawPrivacy = formData.get('aceptaPrivacidad')
+    for (const field of fields) {
+      if (!field.enabled) continue
+      rawValues[field.id] = formData.get(field.id) ?? ''
+    }
     return {
-      datos: {
-        nombreCompleto: String(formData.get('nombreCompleto') ?? ''),
-        edad: String(formData.get('edad') ?? ''),
-        celular: String(formData.get('celular') ?? ''),
-        distrito: String(formData.get('distrito') ?? ''),
-        institucionEducativa: String(formData.get('institucionEducativa') ?? ''),
-        aceptaPrivacidad: rawPrivacy === 'on' || rawPrivacy === 'true' || rawPrivacy === '1'
-      },
+      rawValues,
+      rawPrivacy: formData.get('aceptaPrivacidad'),
       submissionId: submissionUuid(formData.get('submissionId')),
       honeypot: String(formData.get('website') ?? '').trim()
     }
@@ -278,9 +283,10 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
   }
 
   try {
-    const { datos, submissionId, honeypot } = await parseBody(request)
+    const siteConfig = await getSiteConfig()
+    const fields = siteConfig.form.fields
+    const { rawValues, rawPrivacy, submissionId, honeypot } = await parseDynamicBody(request, fields)
 
-    // Silent drop for automated bots filling the hidden honeypot field
     if (honeypot) {
       if (asJson) {
         return jsonResponse({ ok: true, mode: 'demo', message: 'Postulación recibida.' }, 200)
@@ -291,8 +297,8 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
       })
     }
 
-    const limpio = normalizar(datos)
-    const errores = validar(limpio)
+    const limpio = normalizeDynamicSubmission(fields, rawValues, rawPrivacy)
+    const errores = validateDynamicSubmission(fields, limpio)
 
     if (Object.keys(errores).length > 0) {
       if (asJson) {
@@ -304,7 +310,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
       })
     }
 
-    const result = await appendPostulacionToSheet(limpio, submissionId)
+    const result = await appendDynamicSubmissionToSheet(limpio, fields, submissionId)
 
     const message =
       result.mode === 'demo'

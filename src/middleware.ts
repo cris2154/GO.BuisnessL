@@ -1,5 +1,7 @@
+import { createHash } from 'node:crypto'
 import { isIP } from 'node:net'
 import { defineMiddleware } from 'astro:middleware'
+import { getCachedHomeHtml, setCachedHomeHtml } from './lib/site-store'
 
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 
@@ -144,6 +146,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
     url.protocol === 'https:' ||
     (trustedProxy && request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase() === 'https')
 
+  const isAdminRoute = url.pathname === '/admin' || url.pathname.startsWith('/admin/')
+
   // Bloquea mutaciones cross-origin en /api/ incluso con Content-Type: application/json sin Sec-Fetch-Site.
   if (url.pathname.startsWith('/api/') && MUTATING_METHODS.has(request.method)) {
     if (isCrossOriginMutation(request, url, isHttps, trustedProxy)) {
@@ -160,13 +164,61 @@ export const onRequest = defineMiddleware(async (context, next) => {
     }
   }
 
+  // Caché HTML en RAM para GET / (en producción): ~0 CPU por visita, se invalida al guardar en /admin.
+  const canUseHomeCache =
+    !import.meta.env.DEV &&
+    request.method === 'GET' &&
+    url.pathname === '/' &&
+    url.search === ''
+
+  if (canUseHomeCache) {
+    const cached = getCachedHomeHtml()
+    if (cached) {
+      const headers = new Headers({
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'public, max-age=0, must-revalidate',
+        ETag: cached.etag
+      })
+      if (cached.csp) headers.set('Content-Security-Policy', cached.csp)
+      applySecurityHeaders(headers, isHttps)
+
+      const ifNoneMatch = request.headers.get('if-none-match')?.trim()
+      if (ifNoneMatch && (ifNoneMatch === cached.etag || ifNoneMatch === `W/${cached.etag}`)) {
+        return new Response(null, { status: 304, headers })
+      }
+      return new Response(new Uint8Array(cached.html), { status: 200, headers })
+    }
+  }
+
   const response = await next()
 
   const headers = new Headers(response.headers)
   if (url.pathname.startsWith('/api/')) {
     appendVary(headers, ['Origin', 'Sec-Fetch-Dest', 'Sec-Fetch-Mode', 'Sec-Fetch-Site'])
   }
+  if (isAdminRoute) {
+    headers.set('Cache-Control', 'no-store')
+    headers.set('X-Robots-Tag', 'noindex, nofollow')
+  }
   applySecurityHeaders(headers, isHttps)
+
+  if (
+    canUseHomeCache &&
+    response.status === 200 &&
+    (headers.get('Content-Type') || '').toLowerCase().includes('text/html')
+  ) {
+    const htmlBuffer = Buffer.from(await response.arrayBuffer())
+    const etag = `"${createHash('sha256').update(htmlBuffer).digest('base64url').slice(0, 20)}"`
+    const csp = headers.get('Content-Security-Policy')
+    setCachedHomeHtml({ html: htmlBuffer, etag, csp, version: Date.now() })
+    headers.set('ETag', etag)
+    headers.set('Cache-Control', 'public, max-age=0, must-revalidate')
+    return new Response(new Uint8Array(htmlBuffer), {
+      status: 200,
+      statusText: response.statusText,
+      headers
+    })
+  }
 
   return new Response(response.body, {
     status: response.status,

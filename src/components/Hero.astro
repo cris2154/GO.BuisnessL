@@ -1,63 +1,89 @@
 ---
-import { Picture } from 'astro:assets'
 import ArrowRight from 'lucide-astro/ArrowRight'
 import CalendarClock from 'lucide-astro/CalendarClock'
 import Check from 'lucide-astro/Check'
 import UsersRound from 'lucide-astro/UsersRound'
 import Wallet from 'lucide-astro/Wallet'
-import photo from '../assets/Maya.png'
+import staticImages from '../lib/static-images.generated.json'
+import { campaignMedia } from '../lib/media'
+import {
+  DEFAULT_SITE_CONFIG,
+  resolveVideoPlayback,
+  type ResolvedVideo,
+  type SiteConfig,
+  type VideoConfig
+} from '../lib/site-config'
 import VideoPresentation from './VideoPresentation.astro'
 
 interface Props {
   posterSrc: string
+  content?: SiteConfig['sections']['hero']
+  videoConfig?: VideoConfig
+  resolvedVideo?: ResolvedVideo
 }
 
 const { posterSrc } = Astro.props
+const content = Astro.props.content ?? DEFAULT_SITE_CONFIG.sections.hero
+const videoConfig = Astro.props.videoConfig ?? DEFAULT_SITE_CONFIG.video
+const resolvedVideo = Astro.props.resolvedVideo ?? resolveVideoPlayback(videoConfig, campaignMedia)
 
-const highlights = [
-  { icon: Wallet, title: 'Comisiones por resultados', short: 'Gana comisiones', detail: 'Ingresos mientras estudias' },
-  { icon: CalendarClock, title: 'Horarios flexibles', short: 'Horarios flexibles', detail: 'Adaptados a tus clases' },
-  { icon: UsersRound, title: 'Experiencia comercial', short: 'Trato con clientes', detail: 'Trato real con clientes' }
-]
+const highlightIcons = [Wallet, CalendarClock, UsersRound]
+const highlights = content.highlights.map((item, idx) => ({
+  icon: highlightIcons[idx] ?? Wallet,
+  ...item
+}))
 ---
 <section id="inicio" data-hero aria-labelledby="titulo" class="hero bg-grain relative isolate flex flex-col justify-center overflow-hidden bg-ink text-white">
   <div class="wrap relative grid min-w-0 items-center justify-items-center text-center lg:text-left">
     <div class="hero-copy relative z-10 contents w-full min-w-0 flex-col lg:flex lg:items-start">
       <h1 id="titulo" class="font-display font-normal">
-        <span class="block">Estudia y</span> <span class="block text-aqua">genera ingresos</span>
+        <span class="block">{content.titleLine1}</span> <span class="block text-aqua">{content.titleLine2}</span>
       </h1>
       <p class="max-w-[44ch] text-balance leading-relaxed text-mist">
-        Gana experiencia en ventas sin dejar tus estudios.
+        {content.subtitle}
       </p>
       <div class="actions contents flex-wrap items-center justify-center lg:flex">
         <a class="cta" data-magnetic href="#postular">
           <span data-btn-shine aria-hidden="true" class="btn-shine pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/45 to-transparent"></span>
-          <span class="relative z-10">Quiero postular</span>
+          <span class="relative z-10">{content.ctaLabel}</span>
           <ArrowRight size={18} class="ml-2" aria-hidden="true" />
         </a>
-        <VideoPresentation posterSrc={posterSrc} />
+        <VideoPresentation
+          posterSrc={posterSrc}
+          buttonLabel={videoConfig.heroButtonLabel}
+          resolvedVideo={resolvedVideo}
+        />
       </div>
       <p class="assurances flex flex-wrap items-center justify-center gap-y-1 text-mist">
-        <span><Check size={15} class="text-aqua" aria-hidden="true" />Registro gratuito</span>
-        <span><Check size={15} class="text-aqua" aria-hidden="true" />Sin experiencia previa</span>
+        <span><Check size={15} class="text-aqua" aria-hidden="true" />{content.assurances[0]}</span>
+        <span><Check size={15} class="text-aqua" aria-hidden="true" />{content.assurances[1]}</span>
       </p>
     </div>
 
     <div data-hero-art class="relative w-full min-w-0" aria-hidden="true">
       <div class="art">
         <div class="student-clip">
-          <Picture
-            src={photo}
-            alt=""
-            formats={['avif']}
-            fallbackFormat="webp"
-            widths={[240, 320, 360, 432, 512, 648, 780, 864]}
-            sizes="(min-width: 80rem) 406px, (min-width: 64rem) 33vw, min(58vw, 27svh, 284px)"
-            quality={55}
-            priority
-            class="student"
-            pictureAttributes={{ class: 'student-frame' }}
-          />
+          <picture class="student-frame">
+            <source
+              type="image/avif"
+              srcset={staticImages.maya.avifSrcSet}
+              sizes="(min-width: 80rem) 406px, (min-width: 64rem) 33vw, min(58vw, 27svh, 284px)"
+            />
+            <source
+              type="image/webp"
+              srcset={staticImages.maya.webpSrcSet}
+              sizes="(min-width: 80rem) 406px, (min-width: 64rem) 33vw, min(58vw, 27svh, 284px)"
+            />
+            <img
+              src={staticImages.maya.src}
+              alt=""
+              width={staticImages.maya.width}
+              height={staticImages.maya.height}
+              fetchpriority="high"
+              decoding="sync"
+              class="student"
+            />
+          </picture>
         </div>
       </div>
     </div>

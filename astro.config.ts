@@ -1,4 +1,4 @@
-import { defineConfig, envField, fontProviders } from 'astro/config'
+import { defineConfig, envField, fontProviders, passthroughImageService } from 'astro/config'
 import node from '@astrojs/node'
 import sitemap from '@astrojs/sitemap'
 import tailwindcss from '@tailwindcss/vite'
@@ -21,13 +21,21 @@ export default defineConfig({
   adapter: node({
     mode: 'standalone',
     staticHeaders: true,
-    bodySizeLimit: 16 * 1024
+    bodySizeLimit: 64 * 1024
   }),
   integrations: [
     sitemap({
+      customPages: [new URL('/', site).href],
       filter: (page) => {
         const pathname = new URL(page).pathname
-        return !pathname.startsWith('/api/') && pathname !== '/404' && pathname !== '/404/' && pathname !== '/500' && pathname !== '/500/'
+        return (
+          !pathname.startsWith('/api/') &&
+          !pathname.startsWith('/admin') &&
+          pathname !== '/404' &&
+          pathname !== '/404/' &&
+          pathname !== '/500' &&
+          pathname !== '/500/'
+        )
       }
     })
   ],
@@ -42,7 +50,11 @@ export default defineConfig({
       GOOGLE_PRIVATE_KEY: envField.string({ context: 'server', access: 'secret', optional: true }),
       GOOGLE_SHEETS_RANGE: envField.string({ context: 'server', access: 'secret', optional: true }),
       GOOGLE_SHEETS_WEBHOOK_URL: envField.string({ context: 'server', access: 'secret', optional: true }),
-      GOOGLE_SHEETS_WEBHOOK_SECRET: envField.string({ context: 'server', access: 'secret', optional: true })
+      GOOGLE_SHEETS_WEBHOOK_SECRET: envField.string({ context: 'server', access: 'secret', optional: true }),
+      ADMIN_USER: envField.string({ context: 'server', access: 'secret', optional: true }),
+      ADMIN_PASSWORD: envField.string({ context: 'server', access: 'secret', optional: true }),
+      ADMIN_PASSWORD_HASH: envField.string({ context: 'server', access: 'secret', optional: true }),
+      ADMIN_SESSION_SECRET: envField.string({ context: 'server', access: 'secret', optional: true })
     }
   },
   fonts: [
@@ -99,7 +111,8 @@ export default defineConfig({
       directives: [
         "default-src 'self'",
         "img-src 'self' data:",
-        "media-src 'self'",
+        "media-src 'self' https:",
+        "frame-src https://www.youtube-nocookie.com https://player.vimeo.com",
         "font-src 'self'",
         "connect-src 'self'",
         "object-src 'none'",
@@ -122,6 +135,7 @@ export default defineConfig({
     inlineStylesheets: 'auto'
   },
   image: {
+    service: passthroughImageService(),
     responsiveStyles: false
   },
   vite: {

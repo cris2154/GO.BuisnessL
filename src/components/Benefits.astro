@@ -7,71 +7,35 @@ import Sprout from 'lucide-astro/Sprout'
 import Wallet from 'lucide-astro/Wallet'
 import X from 'lucide-astro/X'
 import { brandLogoSvg } from '../lib/media'
+import { DEFAULT_SITE_CONFIG, type BenefitIconKey, type SiteConfig } from '../lib/site-config'
 
-const benefits = [
-  {
-    slug: 'comunicacion',
-    icon: MessagesSquare,
-    title: 'Comunicación',
-    text: 'Practica la escucha activa y aprende a explicar tus ideas con claridad.',
-    summary:
-      'En el área comercial de GO.BUSINESS entrenarás cómo conectar con distintos perfiles de clientes desde el primer contacto.',
-    points: [
-      'Aprende a escuchar necesidades reales antes de proponer una solución.',
-      'Mejora tu claridad, seguridad y persuasión al hablar en público o uno a uno.',
-      'Recibe retroalimentación constante para pulir tu discurso comercial.'
-    ]
-  },
-  {
-    slug: 'ventas',
-    icon: BriefcaseBusiness,
-    title: 'Experiencia en ventas',
-    text: 'Gana práctica al presentar opciones y responder preguntas de clientes.',
-    summary:
-      'Adquiere experiencia real en gestión comercial sin esperar a terminar tus estudios ni necesitar experiencia previa.',
-    points: [
-      'Conoce el ciclo completo de atención, presentación de propuestas y cierre.',
-      'Aprende a manejar objeciones y resolver dudas con argumentos claros.',
-      'Suma experiencia comprobable en el área comercial para tu perfil profesional.'
-    ]
-  },
-  {
-    slug: 'crecimiento',
-    icon: Sprout,
-    title: 'Crecimiento personal',
-    text: 'Desarrolla confianza al hablar con personas nuevas y afrontar retos.',
-    summary:
-      'Formarás hábitos de disciplina, trabajo por objetivos y seguridad personal que te servirán en cualquier carrera.',
-    points: [
-      'Supera la timidez al interactuar diariamente con personas nuevas.',
-      'Trabaja con metas claras y aprende a organizar tu tiempo junto a tus clases.',
-      'Intégrate a un equipo dinámico que impulsa tu autonomía y liderazgo.'
-    ]
-  },
-  {
-    slug: 'ingresos',
-    icon: Wallet,
-    title: 'Ingresos propios',
-    text: 'Explora la posibilidad de generar ingresos mientras estudias.',
-    summary:
-      'Genera comisiones por resultados con horarios flexibles pensados para estudiantes de universidad o instituto.',
-    points: [
-      'Comisiones por resultados que recompensan tu dedicación y avance.',
-      'Horarios adaptables para que no descuides tus cursos ni exámenes.',
-      'Acompañamiento inicial gratuito para que empieces a producir desde temprano.'
-    ]
-  }
-]
+interface Props {
+  content?: SiteConfig['sections']['benefits']
+}
+
+const content = Astro.props.content ?? DEFAULT_SITE_CONFIG.sections.benefits
+
+const iconMap: Record<BenefitIconKey, typeof MessagesSquare> = {
+  messages: MessagesSquare,
+  briefcase: BriefcaseBusiness,
+  sprout: Sprout,
+  wallet: Wallet
+}
+
+const benefits = content.items.map((item) => ({
+  ...item,
+  Icon: iconMap[item.icon] ?? MessagesSquare
+}))
 ---
 <section id="beneficios" data-benefits aria-labelledby="titulo-beneficios" class="benefits bg-grain section relative isolate border-y border-white/10 bg-ink text-white">
   <div class="wrap">
     <div data-reveal class="max-w-2xl">
-      <p class="kicker text-aqua">Beneficios</p>
-      <h2 id="titulo-beneficios" class="mt-4 text-white">¿Qué puedes desarrollar?</h2>
-      <p class="mt-4 text-lg text-mist">Habilidades comerciales y personales que potencian tu perfil profesional desde tus primeros ciclos.</p>
+      <p class="kicker text-aqua">{content.kicker}</p>
+      <h2 id="titulo-beneficios" class="mt-4 text-white">{content.title}</h2>
+      <p class="mt-4 text-lg text-mist">{content.subtitle}</p>
     </div>
     <ul class="mt-7 grid gap-4 sm:mt-10 sm:grid-cols-2 sm:gap-5 lg:mt-12 lg:gap-6 xl:grid-cols-4">
-      {benefits.map(({ slug, icon: Icon, title, text, summary, points }) => (
+      {benefits.map(({ slug, Icon, title, text, summary, points }) => (
         <li
           data-benefit
           class="benefit-card group relative flex flex-col items-start gap-3 rounded-3xl border border-[#2b3e59] bg-[#132641] p-5 shadow-[0_12px_30px_rgba(3,17,39,0.28)] transition-colors duration-200 hover:border-aqua/50 hover:bg-[#173052] hover:shadow-[0_20px_42px_rgba(3,17,39,0.45)] min-[25rem]:flex-row sm:block sm:p-7"
@@ -96,7 +60,7 @@ const benefits = [
             </h3>
             <p class="mt-2.5 text-[#dce8f6]">{text}</p>
             <span aria-hidden="true" class="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-aqua/85 transition-colors group-hover:text-aqua">
-              Ver más
+              {content.moreLabel}
               <ArrowUpRight size={14} strokeWidth={2.2} />
             </span>
           </div>
@@ -143,12 +107,12 @@ const benefits = [
           class="grid size-12 shrink-0 place-items-center rounded-2xl bg-aqua/12 text-aqua"
         ></span>
         <h1 id="beneficio-dialog-titulo" data-benefit-heading class="font-display text-2xl leading-tight font-bold text-white">
-          {benefits[0].title}
+          {benefits[0]?.title}
         </h1>
       </div>
 
       <p id="beneficio-dialog-resumen" data-benefit-summary class="mt-4 text-sm leading-relaxed text-[#dce8f6] sm:text-base">
-        {benefits[0].summary}
+        {benefits[0]?.summary}
       </p>
 
       <ul data-benefit-points class="mt-5 space-y-2.5 text-sm text-mist"></ul>
@@ -166,7 +130,7 @@ const benefits = [
           data-benefit-apply
           class="cta min-h-12 w-full px-6 py-3 text-sm sm:flex-1"
         >
-          Quiero postular
+          {content.dialogApplyLabel}
         </button>
         <form method="dialog" class="w-full sm:w-auto">
           <button
@@ -174,7 +138,7 @@ const benefits = [
             autofocus
             class="inline-flex min-h-12 w-full items-center justify-center rounded-full border border-white/20 bg-white/5 px-5 text-sm font-bold text-white transition-colors hover:border-aqua hover:text-aqua"
           >
-            Entendido
+            {content.dialogCloseLabel}
           </button>
         </form>
       </div>

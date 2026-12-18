@@ -4,6 +4,7 @@ node_modules/
 # Astro build & cache
 dist/
 .astro/
+.data/
 
 # Environment variables (keep .env.example tracked)
 .env

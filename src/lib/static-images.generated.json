@@ -1,0 +1,26 @@
+{
+  "maya": {
+    "src": "/media/maya-864.webp?v=8347225ac2",
+    "avifSrcSet": "/media/maya-240.avif?v=fe4fda875f 240w, /media/maya-320.avif?v=de737561c8 320w, /media/maya-360.avif?v=c2e54cc4cc 360w, /media/maya-432.avif?v=3c6cd46017 432w, /media/maya-512.avif?v=227a284ba4 512w, /media/maya-648.avif?v=2f1d6676cc 648w, /media/maya-780.avif?v=7d9a9e0baf 780w, /media/maya-864.avif?v=e3ee9338e0 864w",
+    "webpSrcSet": "/media/maya-240.webp?v=90ae6cc5f9 240w, /media/maya-320.webp?v=a2f7ad7adb 320w, /media/maya-360.webp?v=506e639a8f 360w, /media/maya-432.webp?v=1581b427d2 432w, /media/maya-512.webp?v=8496cbe272 512w, /media/maya-648.webp?v=85912cd68f 648w, /media/maya-780.webp?v=02fa434e0c 780w, /media/maya-864.webp?v=8347225ac2 864w",
+    "width": 1086,
+    "height": 1448
+  },
+  "posterThumb": {
+    "src": "/media/poster-thumb-180.webp?v=6cbc3d424e",
+    "avifSrcSet": "/media/poster-thumb-60.avif?v=51b194afee 60w, /media/poster-thumb-120.avif?v=e39696f9cc 120w, /media/poster-thumb-180.avif?v=a25e2dbe49 180w",
+    "webpSrcSet": "/media/poster-thumb-60.webp?v=80d7119247 60w, /media/poster-thumb-120.webp?v=5ace8a438c 120w, /media/poster-thumb-180.webp?v=6cbc3d424e 180w",
+    "width": 450,
+    "height": 800
+  },
+  "poster": {
+    "src": "/media/presentacion-poster-450.webp?v=677888c7e4",
+    "width": 450,
+    "height": 800
+  },
+  "og": {
+    "src": "/media/campana-og-1200.jpg?v=5ca8963462",
+    "width": 1200,
+    "height": 630
+  }
+}

@@ -5,29 +5,48 @@ import Volume2 from 'lucide-astro/Volume2'
 import VolumeX from 'lucide-astro/VolumeX'
 import X from 'lucide-astro/X'
 import { campaignMedia, hashInlineScript } from '../lib/media'
+import { DEFAULT_SITE_CONFIG, resolveVideoPlayback, type ResolvedVideo } from '../lib/site-config'
 
 interface Props {
   posterSrc: string
+  buttonLabel?: string
+  resolvedVideo?: ResolvedVideo
 }
 
 const { posterSrc } = Astro.props
-const { mp4, webm, vtt, width, height } = campaignMedia
+const buttonLabel = Astro.props.buttonLabel ?? DEFAULT_SITE_CONFIG.video.heroButtonLabel
+const resolvedVideo =
+  Astro.props.resolvedVideo ?? resolveVideoPlayback(DEFAULT_SITE_CONFIG.video, campaignMedia)
 
-const videoInitScript = `{const dialog=document.getElementById('presentacion');const video=dialog.querySelector('video');const playButton=dialog.querySelector('[data-play-toggle]');const soundButton=dialog.querySelector('[data-play-sound]');const closeVideo=async event=>{event.preventDefault();if(!dialog.open||dialog.hasAttribute('data-closing'))return;dialog.setAttribute('data-closing','');video.pause();try{const transitions=dialog.getAnimations?.()??[];await Promise.allSettled(transitions.map(animation=>animation.finished))}finally{dialog.close();dialog.removeAttribute('data-closing')}};dialog.addEventListener('submit',closeVideo);dialog.addEventListener('cancel',closeVideo);video.addEventListener('ended',closeVideo);if(!('closedBy' in dialog)){dialog.addEventListener('click',event=>{if(event.target!==dialog)return;const rect=dialog.getBoundingClientRect();if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)closeVideo(event)})}const syncControls=()=>{const muted=video.muted||video.volume===0;playButton.toggleAttribute('data-playing',!video.paused);playButton.setAttribute('aria-label',video.paused?'Reproducir':'Pausar');soundButton.toggleAttribute('data-muted',muted);soundButton.setAttribute('aria-label',muted?'Activar sonido':'Silenciar')};for(const event of['play','pause','volumechange','ended']){video.addEventListener(event,syncControls)}const play=async(automatic=false)=>{if(!dialog.open||dialog.hasAttribute('data-closing'))return;try{await video.play()}catch(error){if(automatic&&error.name==='NotAllowedError'&&dialog.open&&!dialog.hasAttribute('data-closing')&&video.paused){video.muted=true;await play()}}finally{syncControls()}};playButton.addEventListener('click',()=>{if(video.paused){video.muted=false;void play()}else video.pause()});soundButton.addEventListener('click',()=>{const muted=video.muted||video.volume===0;if(video.volume===0)video.volume=1;video.muted=!muted;if(muted&&video.paused)void play()});dialog.addEventListener('close',()=>{video.pause();const reveal=()=>{if(!dialog.open)document.documentElement.removeAttribute('data-hero-pending')};if(matchMedia('(prefers-reduced-motion: reduce)').matches)reveal();else setTimeout(reveal,1200)});syncControls();if(typeof dialog.showModal==='function'&&(!location.hash||location.hash==='#inicio')){dialog.dataset.autoOpened='true';dialog.showModal();requestAnimationFrame(()=>requestAnimationFrame(()=>{if(video.paused&&!video.played.length)void play(true)}))}}`
+const linkHref = resolvedVideo.kind === 'file' ? resolvedVideo.mp4 : resolvedVideo.watchUrl
+const isLandscape = resolvedVideo.aspectRatio === '16/9'
+const frameSizeClass = isLandscape
+  ? 'aspect-video w-[min(92vw,52rem)]'
+  : 'aspect-[9/16] w-[min(90vw,48svh)]'
+
+const videoInitScript = `{const dialog=document.getElementById('presentacion');if(dialog){const video=dialog.querySelector('video');const iframe=dialog.querySelector('iframe[data-embed-src]');const playButton=dialog.querySelector('[data-play-toggle]');const soundButton=dialog.querySelector('[data-play-sound]');const autoOpen=dialog.dataset.autoOpen!=='false';const buildEmbedUrl=(base,autoplay,muted)=>{const sep=base.includes('?')?'&':'?';const params=[];if(autoplay)params.push('autoplay=1');if(muted)params.push(base.includes('vimeo.com')?'muted=1':'mute=1');return params.length?base+sep+params.join('&'):base};const loadEmbed=(autoplay,muted)=>{if(!iframe)return;const base=iframe.dataset.embedSrc;if(!base)return;iframe.src=buildEmbedUrl(base,autoplay,muted)};const clearEmbed=()=>{if(iframe&&iframe.getAttribute('src'))iframe.setAttribute('src','about:blank')};const closeVideo=async event=>{event.preventDefault();if(!dialog.open||dialog.hasAttribute('data-closing'))return;dialog.setAttribute('data-closing','');if(video)video.pause();clearEmbed();try{const transitions=dialog.getAnimations?.()??[];await Promise.allSettled(transitions.map(animation=>animation.finished))}finally{dialog.close();dialog.removeAttribute('data-closing')}};dialog.addEventListener('submit',closeVideo);dialog.addEventListener('cancel',closeVideo);if(video)video.addEventListener('ended',closeVideo);if(!('closedBy' in dialog)){dialog.addEventListener('click',event=>{if(event.target!==dialog)return;const rect=dialog.getBoundingClientRect();if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)closeVideo(event)})}const syncControls=()=>{if(!video||!playButton||!soundButton)return;const muted=video.muted||video.volume===0;playButton.toggleAttribute('data-playing',!video.paused);playButton.setAttribute('aria-label',video.paused?'Reproducir':'Pausar');soundButton.toggleAttribute('data-muted',muted);soundButton.setAttribute('aria-label',muted?'Activar sonido':'Silenciar')};if(video){for(const event of['play','pause','volumechange','ended']){video.addEventListener(event,syncControls)}}const play=async(automatic=false)=>{if(!video||!dialog.open||dialog.hasAttribute('data-closing'))return;try{await video.play()}catch(error){if(automatic&&error.name==='NotAllowedError'&&dialog.open&&!dialog.hasAttribute('data-closing')&&video.paused){video.muted=true;await play()}}finally{syncControls()}};playButton?.addEventListener('click',()=>{if(!video)return;if(video.paused){video.muted=false;void play()}else video.pause()});soundButton?.addEventListener('click',()=>{if(!video)return;const muted=video.muted||video.volume===0;if(video.volume===0)video.volume=1;video.muted=!muted;if(muted&&video.paused)void play()});dialog.addEventListener('close',()=>{if(video)video.pause();clearEmbed();const reveal=()=>{if(!dialog.open)document.documentElement.removeAttribute('data-hero-pending')};if(matchMedia('(prefers-reduced-motion: reduce)').matches)reveal();else setTimeout(reveal,1200)});if(autoOpen&&typeof dialog.showModal==='function'&&(!location.hash||location.hash==='#inicio')){dialog.dataset.autoOpened='true';dialog.showModal();if(iframe){loadEmbed(true,true)}else if(video){requestAnimationFrame(()=>requestAnimationFrame(()=>{if(video.paused&&!video.played.length)void play(true)}))}}}}`
 
 Astro.csp?.insertScriptHash(hashInlineScript(videoInitScript))
 ---
-<a href={mp4} id="ver-video" data-video-link aria-haspopup="dialog"
-   class="group inline-flex min-h-12 items-center gap-2 rounded-full text-base font-bold text-white transition-colors hover:text-aqua">
+<a
+  href={linkHref}
+  id="ver-video"
+  data-video-link
+  aria-haspopup="dialog"
+  class="group inline-flex min-h-12 items-center gap-2 rounded-full text-base font-bold text-white transition-colors hover:text-aqua"
+>
   <span data-play-circle class="grid size-10 place-items-center rounded-full border border-white/60 transition-colors group-hover:border-aqua group-hover:bg-aqua group-hover:text-ink">
     <Play size={16} fill="currentColor" class="ml-0.5" aria-hidden="true" />
   </span>
-  Ver video
-  <span class="border-l border-white/25 pl-2.5 text-sm leading-none font-medium tabular-nums text-mist/85">0:27</span>
+  {buttonLabel}
+  <span class="border-l border-white/25 pl-2.5 text-sm leading-none font-medium tabular-nums text-mist/85">
+    {resolvedVideo.durationLabel}
+  </span>
 </a>
 <dialog
   id="presentacion"
   data-animated
+  data-auto-open={String(resolvedVideo.autoOpen)}
   closedby="any"
   aria-label="Video de presentación de GO.BUSINESS"
   class="fixed m-auto overflow-visible rounded-3xl bg-ink p-0 shadow-2xl"
@@ -37,66 +56,90 @@ Astro.csp?.insertScriptHash(hashInlineScript(videoInitScript))
       type="submit"
       data-video-close
       aria-label="Cerrar video"
-      class="absolute top-3 right-3 z-10 grid size-11 cursor-pointer place-items-center rounded-full bg-black/75 text-white transition-colors hover:bg-black"
+      class="absolute top-3 right-3 z-20 grid size-11 cursor-pointer place-items-center rounded-full bg-black/75 text-white transition-colors hover:bg-black"
     >
       <X aria-hidden="true" />
     </button>
   </form>
-  <video
-    playsinline
-    controls
-    preload="none"
-    width={width}
-    height={height}
-    poster={posterSrc}
-    aria-label="Presentación de la oportunidad comercial"
-    class="block aspect-[9/16] w-[min(90vw,48svh)] rounded-3xl bg-black object-cover"
-  >
-    {webm && <source src={webm} type='video/webm; codecs="vp9, opus"' />}
-    <source src={mp4} type="video/mp4" />
-    {vtt && <track kind="captions" src={vtt} srclang="es" label="Español" default />}
-  </video>
-  <div class="absolute top-3 left-3 z-10 flex max-w-[calc(100%-5rem)] gap-2" role="group" aria-label="Controles de video">
-    <button type="button" data-play-toggle aria-label="Reproducir" class="group grid size-11 shrink-0 place-items-center rounded-full bg-black/75 text-white hover:bg-black">
-      <Play size={19} fill="currentColor" aria-hidden="true" class="group-data-playing:hidden" />
-      <Pause size={19} fill="currentColor" aria-hidden="true" class="hidden group-data-playing:block" />
-    </button>
-    <button type="button" data-play-sound aria-label="Silenciar" class="group flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full bg-black/75 px-3 text-xs font-bold text-white data-muted:bg-aqua data-muted:text-ink">
-      <Volume2 size={19} aria-hidden="true" class="shrink-0 group-data-muted:hidden" />
-      <VolumeX size={19} aria-hidden="true" class="hidden shrink-0 group-data-muted:block" />
-      <span class="hidden group-data-muted:inline">Activar sonido</span>
-    </button>
-  </div>
+
+  {resolvedVideo.kind === 'embed' ? (
+    <iframe
+      data-embed-src={resolvedVideo.embedSrc}
+      src="about:blank"
+      title="Video de presentación de GO.BUSINESS"
+      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+      referrerpolicy="strict-origin-when-cross-origin"
+      class={`block ${frameSizeClass} rounded-3xl border-0 bg-black`}
+    />
+  ) : (
+    <>
+      <video
+        playsinline
+        controls
+        preload="none"
+        width={isLandscape ? 1280 : campaignMedia.width}
+        height={isLandscape ? 720 : campaignMedia.height}
+        poster={posterSrc}
+        aria-label="Presentación de la oportunidad comercial"
+        class={`block ${frameSizeClass} rounded-3xl bg-black object-cover`}
+      >
+        {resolvedVideo.webm && <source src={resolvedVideo.webm} type='video/webm; codecs="vp9, opus"' />}
+        <source src={resolvedVideo.mp4} type="video/mp4" />
+        {resolvedVideo.vtt && <track kind="captions" src={resolvedVideo.vtt} srclang="es" label="Español" default />}
+      </video>
+      <div class="absolute top-3 left-3 z-10 flex max-w-[calc(100%-5rem)] gap-2" role="group" aria-label="Controles de video">
+        <button type="button" data-play-toggle aria-label="Reproducir" class="group grid size-11 shrink-0 place-items-center rounded-full bg-black/75 text-white hover:bg-black">
+          <Play size={19} fill="currentColor" aria-hidden="true" class="group-data-playing:hidden" />
+          <Pause size={19} fill="currentColor" aria-hidden="true" class="hidden group-data-playing:block" />
+        </button>
+        <button type="button" data-play-sound aria-label="Silenciar" class="group flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full bg-black/75 px-3 text-xs font-bold text-white data-muted:bg-aqua data-muted:text-ink">
+          <Volume2 size={19} aria-hidden="true" class="shrink-0 group-data-muted:hidden" />
+          <VolumeX size={19} aria-hidden="true" class="hidden shrink-0 group-data-muted:block" />
+          <span class="hidden group-data-muted:inline">Activar sonido</span>
+        </button>
+      </div>
+    </>
+  )}
 </dialog>
 <script is:inline set:html={videoInitScript} />
 <script>
   let opener: HTMLElement | null = null
-  const dialog = document.querySelector<HTMLDialogElement>('#presentacion')!
-  const video = dialog.querySelector<HTMLVideoElement>('video')!
+  const dialog = document.querySelector<HTMLDialogElement>('#presentacion')
+  const video = dialog?.querySelector<HTMLVideoElement>('video') ?? null
+  const iframe = dialog?.querySelector<HTMLIFrameElement>('iframe[data-embed-src]') ?? null
+
   function openVideo(link: HTMLElement) {
-    if (dialog.open) return
+    if (!dialog || dialog.open) return
     opener = link
     delete dialog.dataset.autoOpened
-    video.muted = false
-    dialog.showModal()
     if (link.id === 'ver-video') {
       document.documentElement.setAttribute('data-hero-pending', '')
     }
-    void video.play().catch(() => {})
+    dialog.showModal()
+    if (iframe) {
+      const base = iframe.dataset.embedSrc
+      if (base) {
+        const sep = base.includes('?') ? '&' : '?'
+        iframe.src = `${base}${sep}autoplay=1`
+      }
+    } else if (video) {
+      video.muted = false
+      void video.play().catch(() => {})
+    }
   }
 
   document.querySelectorAll<HTMLElement>('[data-video-link]').forEach(link => {
     link.addEventListener('click', event => {
-      if (!dialog.showModal || event.ctrlKey || event.metaKey) return
+      if (!dialog?.showModal || event.ctrlKey || event.metaKey) return
       event.preventDefault()
       openVideo(link)
     })
   })
 
-  dialog.addEventListener('close', () => {
+  dialog?.addEventListener('close', () => {
     const wasAuto = dialog.dataset.autoOpened === 'true'
     delete dialog.dataset.autoOpened
-    if (wasAuto && video.ended) {
+    if (wasAuto && video?.ended) {
       window.scrollTo({ top: 0, behavior: 'instant' })
       document.getElementById('ver-video')?.focus({ preventScroll: true })
     } else if (opener) {

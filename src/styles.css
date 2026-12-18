@@ -29,7 +29,7 @@
     font-size-adjust: from-font;
     overflow-wrap: anywhere;
   }
-  input {
+  input, select, textarea {
     @apply bg-white text-ink;
     font: inherit;
     font-size: max(1rem, 1em);
