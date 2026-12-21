@@ -46,7 +46,12 @@ Astro.csp?.insertScriptHash(hashInlineScript(anchorNavScript))
     <link rel="preload" href={staticImages.poster.src} as="image" />
   </head>
   <body>
-    <a class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-4" href="#postular">Ir al formulario</a>
+    <a
+      class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-aqua focus:px-5 focus:py-2.5 focus:text-sm focus:font-bold focus:text-ink focus:shadow-lg"
+      href="#postular"
+    >
+      Ir al formulario de postulación
+    </a>
     <landing-page class="block">
       <Header config={siteConfig.header} />
       <main>

@@ -354,8 +354,9 @@ function createHeroIntro(hero: HTMLElement) {
   })
   const descend = { y: -16, scale: .94, autoAlpha: 0, transformOrigin: '50% 0%' }
   return intro
-    .from(select('h1 > span'), { ...descend, y: -24, scale: .88, stagger: .11, duration: .62 }, 0)
-    .from(select('h1 + p'), { ...descend }, .22)
+    .from(select('[data-hero-badge]'), { ...descend, y: -12, duration: .46 }, 0)
+    .from(select('h1 > span'), { ...descend, y: -24, scale: .88, stagger: .11, duration: .62 }, .06)
+    .from(select('h1 + p'), { ...descend }, .26)
     .from(select('[data-hero-art]'), {
       ...descend, y: -26, scale: .86, duration: .72, ease: 'power2.out'
     }, .32)

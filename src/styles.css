@@ -2,12 +2,25 @@
 @import "lenis/dist/lenis.css";
 @theme inline {
   --color-ink: #061935;
+  --color-ink-elevated: #0c2347;
   --color-aqua: #32e7e4;
   --color-deep: #006f79;
-  --color-copy: #344863;
-  --color-mist: #f0f7fb;
+  --color-copy: #334863;
+  --color-mist: #f2f8fc;
   --font-display: var(--font-brand-display);
   --font-sans: var(--font-brand-sans);
+}
+
+:root {
+  --in-oklab: ;
+  --in-oklch: ;
+}
+
+@supports (background: linear-gradient(in oklab, white, black)) {
+  :root {
+    --in-oklab: in oklab;
+    --in-oklch: in oklch;
+  }
 }
 
 @layer base {
@@ -38,8 +51,14 @@
     font-family: var(--font-display);
     font-size-adjust: from-font;
   }
-  h2 { @apply text-balance font-extrabold tracking-[-.035em] leading-[1.06]; font-size: clamp(2.1rem, 3.6vw, 3.25rem); }
-  :focus-visible { outline: 3px solid #0985c9; outline-offset: 4px; }
+  h1, h2 {
+    text-wrap: balance;
+  }
+  h2 {
+    @apply font-extrabold tracking-[-.032em] leading-[1.08];
+    font-size: clamp(1.95rem, 1.2rem + 2.35vw, 3.2rem);
+  }
+  :focus-visible { outline: 3px solid #0985c9; outline-offset: 3px; }
   a, button { -webkit-tap-highlight-color: transparent; }
   a, button, label { touch-action: manipulation; }
   button { cursor: pointer; }
@@ -54,33 +73,76 @@
 
 @layer components {
   .wrap { @apply mx-auto w-[89%] max-w-[1200px]; }
+  .copy-pretty { text-wrap: pretty; }
   .bg-grain {
     background-image: var(--grain-fade, none), url('./assets/hero-grain.png');
   }
   .section {
-    padding-block: clamp(3.5rem, 8vw, 7.5rem);
+    padding-block: clamp(3.75rem, 7.5vw, 7.25rem);
   }
   /* Al navegar a una sección, su propio espacio superior deja sitio a la barra. */
   .section[id] {
-    padding-block-start: clamp(6rem, 9vw, 7.5rem);
+    padding-block-start: clamp(5.75rem, 8.5vw, 7.5rem);
     scroll-margin-top: calc(-1 * var(--header-offset));
     @media (width >= 48rem) {
-      padding-block-start: clamp(7rem, 9vw, 7.5rem);
+      padding-block-start: clamp(6.75rem, 8.5vw, 7.5rem);
     }
   }
   #postulacion-form {
     scroll-margin-top: var(--header-offset);
   }
-  .kicker { @apply inline-flex items-center gap-3 uppercase tracking-[.14em] text-sm font-bold; }
-  .kicker::before { content: ''; width: 2.25rem; height: 2px; background: currentColor; }
+  .kicker {
+    @apply inline-flex items-center gap-3 uppercase tracking-[.15em] text-xs font-bold sm:text-sm;
+  }
+  .kicker::before {
+    content: '';
+    width: 2rem;
+    height: 2px;
+    border-radius: 999px;
+    background: currentColor;
+  }
   .cta {
     font-family: var(--font-display);
-    @apply relative inline-flex min-h-14 items-center justify-center overflow-hidden rounded-full bg-aqua px-8 py-3.5 text-base font-extrabold tracking-[-0.01em] text-ink transition-colors hover:bg-[#80f8ef] focus-visible:bg-[#80f8ef] disabled:opacity-60 lg:text-lg;
+    @apply relative inline-flex min-h-14 items-center justify-center overflow-hidden rounded-full bg-aqua px-8 py-3.5 text-base font-extrabold tracking-[-0.01em] text-ink disabled:opacity-60 lg:text-lg;
+    box-shadow:
+      0 1px 0 inset color-mix(in oklab, white 55%, transparent),
+      0 10px 26px -6px color-mix(in oklab, var(--color-aqua) 38%, transparent),
+      0 3px 10px -2px rgb(3 17 39 / 0.24);
+    transition:
+      background-color 180ms ease-out,
+      box-shadow 200ms ease-out,
+      scale 140ms ease-out,
+      color 180ms ease-out;
+  }
+  .cta:hover,
+  .cta:focus-visible {
+    background-color: #79f7ee;
+    box-shadow:
+      0 1px 0 inset color-mix(in oklab, white 70%, transparent),
+      0 14px 34px -6px color-mix(in oklab, var(--color-aqua) 50%, transparent),
+      0 4px 12px -2px rgb(3 17 39 / 0.28);
+  }
+  .cta-dark {
+    background-color: var(--color-ink);
+    color: white;
+    box-shadow:
+      0 1px 0 inset rgb(255 255 255 / 0.14),
+      0 14px 30px -8px rgb(6 25 53 / 0.42),
+      0 4px 10px -2px rgb(6 25 53 / 0.2);
+  }
+  .cta-dark:hover,
+  .cta-dark:focus-visible {
+    background-color: var(--color-deep);
+    color: white;
+    box-shadow:
+      0 1px 0 inset rgb(255 255 255 / 0.2),
+      0 16px 34px -8px color-mix(in oklab, var(--color-deep) 48%, transparent),
+      0 4px 12px -2px rgb(6 25 53 / 0.24);
   }
   .btn-shine {
     transform: translateX(-160%) skewX(-18deg);
   }
-  .cta:not(:disabled):active { scale: .96; }
+  .cta:not(:disabled):active { scale: .97; }
   .cta[aria-busy="true"]:disabled {
     opacity: 0.94;
     cursor: progress;
@@ -120,19 +182,19 @@
   @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
     [data-logo-arrow], [data-video-thumb], [data-play-circle],
     [data-icon], [data-opp-icon] {
-      transition-property: translate, scale, rotate, color, background-color, border-color;
+      transition-property: translate, scale, rotate, color, background-color, border-color, box-shadow;
       transition-duration: 240ms;
       transition-timing-function: ease-out;
     }
     [data-brand-link]:hover [data-logo-arrow] { translate: 2px -2px; }
     [data-video-link]:hover [data-video-thumb] { scale: 1.07; }
-    [data-video-link]:hover [data-play-circle] { scale: 1.12; }
-    [data-opp-row]:hover [data-opp-icon] { rotate: 5deg; scale: 1.1; }
+    [data-video-link]:hover [data-play-circle] { scale: 1.1; }
+    [data-opp-row]:hover [data-opp-icon] { rotate: 4deg; scale: 1.08; }
     [data-benefit] {
-      transition-property: border-color, box-shadow, translate;
+      transition-property: border-color, box-shadow, translate, background-color;
     }
-    [data-benefit]:hover { translate: 0 -6px; }
-    [data-benefit]:hover [data-icon] { rotate: -6deg; scale: 1.1; }
+    [data-benefit]:hover { translate: 0 -5px; }
+    [data-benefit]:hover [data-icon] { rotate: -5deg; scale: 1.08; }
   }
   .visually-hidden:where(:not(:focus-within, :active)) {
     position: absolute !important;
@@ -148,6 +210,21 @@
 }
 
 /* Validation feedback after interaction (:user-invalid / :user-valid + fallback) */
+.field-input {
+  border-color: #7c93aa;
+  box-shadow: 0 1px 2px rgb(6 25 53 / 0.04);
+  transition:
+    border-color 160ms ease-out,
+    background-color 160ms ease-out,
+    box-shadow 160ms ease-out;
+}
+.field-input:hover {
+  border-color: var(--color-deep);
+}
+.field-input:focus {
+  border-color: var(--color-deep);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-deep) 14%, transparent);
+}
 .field-input:focus-visible {
   outline: 2px solid var(--color-deep);
   outline-offset: 2px;
@@ -155,15 +232,27 @@
 .field-input:is(:user-invalid, .user-invalid-fallback, [aria-invalid="true"]) {
   border-color: #b91c1c;
   background-color: #fef2f2;
+  box-shadow: 0 0 0 3px rgb(185 28 28 / 0.1);
 }
 .field-input:is(:user-invalid, .user-invalid-fallback, [aria-invalid="true"]):focus-visible {
   outline-color: #b91c1c;
 }
-.field-input:is(:user-valid, .user-valid-fallback):not([aria-invalid="true"]) {
+.field-input:is(input:not(:placeholder-shown):user-valid, textarea:not(:placeholder-shown):user-valid, .user-valid-fallback):not([aria-invalid="true"]) {
   border-color: #0f766e;
 }
-.field-group:has(.field-input:focus):not(:has(.field-input[aria-invalid="true"])) .field-hint {
-  display: block;
+@media (pointer: coarse) {
+  .field-input:not(textarea) {
+    min-height: 3.25rem;
+  }
+}
+.field-group:has(.field-input:focus) .field-icon {
+  color: var(--color-deep);
+}
+.field-group:has(.field-input:is(:user-invalid, .user-invalid-fallback, [aria-invalid="true"])) .field-icon {
+  color: #b91c1c;
+}
+.field-group:has(.field-input:is(input:not(:placeholder-shown):user-valid, textarea:not(:placeholder-shown):user-valid, .user-valid-fallback):not([aria-invalid="true"])) .field-icon {
+  color: #0f766e;
 }
 
 /* Evita que el desplazamiento en el diálogo o su fondo mueva la página detrás. */

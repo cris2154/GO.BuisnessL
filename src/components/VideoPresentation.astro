@@ -24,7 +24,7 @@ const frameSizeClass = isLandscape
   ? 'aspect-video w-[min(92vw,52rem)]'
   : 'aspect-[9/16] w-[min(90vw,48svh)]'
 
-const videoInitScript = `{const dialog=document.getElementById('presentacion');if(dialog){const video=dialog.querySelector('video');const iframe=dialog.querySelector('iframe[data-embed-src]');const playButton=dialog.querySelector('[data-play-toggle]');const soundButton=dialog.querySelector('[data-play-sound]');const autoOpen=dialog.dataset.autoOpen!=='false';const buildEmbedUrl=(base,autoplay,muted)=>{const sep=base.includes('?')?'&':'?';const params=[];if(autoplay)params.push('autoplay=1');if(muted)params.push(base.includes('vimeo.com')?'muted=1':'mute=1');return params.length?base+sep+params.join('&'):base};const loadEmbed=(autoplay,muted)=>{if(!iframe)return;const base=iframe.dataset.embedSrc;if(!base)return;iframe.src=buildEmbedUrl(base,autoplay,muted)};const clearEmbed=()=>{if(iframe&&iframe.getAttribute('src'))iframe.setAttribute('src','about:blank')};const closeVideo=async event=>{event.preventDefault();if(!dialog.open||dialog.hasAttribute('data-closing'))return;dialog.setAttribute('data-closing','');if(video)video.pause();clearEmbed();try{const transitions=dialog.getAnimations?.()??[];await Promise.allSettled(transitions.map(animation=>animation.finished))}finally{dialog.close();dialog.removeAttribute('data-closing')}};dialog.addEventListener('submit',closeVideo);dialog.addEventListener('cancel',closeVideo);if(video)video.addEventListener('ended',closeVideo);if(!('closedBy' in dialog)){dialog.addEventListener('click',event=>{if(event.target!==dialog)return;const rect=dialog.getBoundingClientRect();if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)closeVideo(event)})}const syncControls=()=>{if(!video||!playButton||!soundButton)return;const muted=video.muted||video.volume===0;playButton.toggleAttribute('data-playing',!video.paused);playButton.setAttribute('aria-label',video.paused?'Reproducir':'Pausar');soundButton.toggleAttribute('data-muted',muted);soundButton.setAttribute('aria-label',muted?'Activar sonido':'Silenciar')};if(video){for(const event of['play','pause','volumechange','ended']){video.addEventListener(event,syncControls)}}const play=async(automatic=false)=>{if(!video||!dialog.open||dialog.hasAttribute('data-closing'))return;try{await video.play()}catch(error){if(automatic&&error.name==='NotAllowedError'&&dialog.open&&!dialog.hasAttribute('data-closing')&&video.paused){video.muted=true;await play()}}finally{syncControls()}};playButton?.addEventListener('click',()=>{if(!video)return;if(video.paused){video.muted=false;void play()}else video.pause()});soundButton?.addEventListener('click',()=>{if(!video)return;const muted=video.muted||video.volume===0;if(video.volume===0)video.volume=1;video.muted=!muted;if(muted&&video.paused)void play()});dialog.addEventListener('close',()=>{if(video)video.pause();clearEmbed();const reveal=()=>{if(!dialog.open)document.documentElement.removeAttribute('data-hero-pending')};if(matchMedia('(prefers-reduced-motion: reduce)').matches)reveal();else setTimeout(reveal,1200)});if(autoOpen&&typeof dialog.showModal==='function'&&(!location.hash||location.hash==='#inicio')){dialog.dataset.autoOpened='true';dialog.showModal();if(iframe){loadEmbed(true,true)}else if(video){requestAnimationFrame(()=>requestAnimationFrame(()=>{if(video.paused&&!video.played.length)void play(true)}))}}}}`
+const videoInitScript = `{const dialog=document.getElementById('presentacion');if(dialog){const video=dialog.querySelector('video');const iframe=dialog.querySelector('iframe[data-embed-src]');const playButton=dialog.querySelector('[data-play-toggle]');const soundButton=dialog.querySelector('[data-play-sound]');const autoOpen=dialog.dataset.autoOpen!=='false';const buildEmbedUrl=(base,autoplay,muted)=>{const sep=base.includes('?')?'&':'?';const params=[];if(autoplay)params.push('autoplay=1');if(muted)params.push(base.includes('vimeo.com')?'muted=1':'mute=1');return params.length?base+sep+params.join('&'):base};const loadEmbed=(autoplay,muted)=>{if(!iframe)return;const base=iframe.dataset.embedSrc;if(!base)return;iframe.src=buildEmbedUrl(base,autoplay,muted)};const clearEmbed=()=>{if(iframe&&iframe.getAttribute('src'))iframe.setAttribute('src','about:blank')};const closeVideo=async event=>{event.preventDefault();if(!dialog.open||dialog.hasAttribute('data-closing'))return;dialog.setAttribute('data-closing','');if(video)video.pause();clearEmbed();try{const transitions=dialog.getAnimations?.()??[];await Promise.allSettled(transitions.map(animation=>animation.finished))}finally{dialog.close();dialog.removeAttribute('data-closing')}};dialog.addEventListener('submit',closeVideo);dialog.addEventListener('cancel',closeVideo);if(video)video.addEventListener('ended',closeVideo);if(!('closedBy' in HTMLDialogElement.prototype)){const isOutside=event=>{const rect=dialog.getBoundingClientRect();return event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom};let pressedOutside=false;dialog.addEventListener('pointerdown',event=>{pressedOutside=isOutside(event)});dialog.addEventListener('pointerup',event=>{if(pressedOutside&&isOutside(event))closeVideo(event);pressedOutside=false})}const syncControls=()=>{if(!video||!playButton||!soundButton)return;const muted=video.muted||video.volume===0;playButton.toggleAttribute('data-playing',!video.paused);playButton.setAttribute('aria-label',video.paused?'Reproducir':'Pausar');soundButton.toggleAttribute('data-muted',muted);soundButton.setAttribute('aria-label',muted?'Activar sonido':'Silenciar')};if(video){for(const event of['play','pause','volumechange','ended']){video.addEventListener(event,syncControls)}}const play=async(automatic=false)=>{if(!video||!dialog.open||dialog.hasAttribute('data-closing'))return;try{await video.play()}catch(error){if(automatic&&error.name==='NotAllowedError'&&dialog.open&&!dialog.hasAttribute('data-closing')&&video.paused){video.muted=true;await play()}}finally{syncControls()}};playButton?.addEventListener('click',()=>{if(!video)return;if(video.paused){video.muted=false;void play()}else video.pause()});soundButton?.addEventListener('click',()=>{if(!video)return;const muted=video.muted||video.volume===0;if(video.volume===0)video.volume=1;video.muted=!muted;if(muted&&video.paused)void play()});dialog.addEventListener('close',()=>{if(video)video.pause();clearEmbed();const reveal=()=>{if(!dialog.open)document.documentElement.removeAttribute('data-hero-pending')};if(matchMedia('(prefers-reduced-motion: reduce)').matches)reveal();else setTimeout(reveal,1200)});if(autoOpen&&typeof dialog.showModal==='function'&&(!location.hash||location.hash==='#inicio')){dialog.dataset.autoOpened='true';dialog.showModal();if(iframe){loadEmbed(true,true)}else if(video){requestAnimationFrame(()=>requestAnimationFrame(()=>{if(video.paused&&!video.played.length)void play(true)}))}}}}`
 
 Astro.csp?.insertScriptHash(hashInlineScript(videoInitScript))
 ---
@@ -33,13 +33,13 @@ Astro.csp?.insertScriptHash(hashInlineScript(videoInitScript))
   id="ver-video"
   data-video-link
   aria-haspopup="dialog"
-  class="group inline-flex min-h-12 items-center gap-2 rounded-full text-base font-bold text-white transition-colors hover:text-aqua"
+  class="group inline-flex min-h-14 items-center gap-2.5 rounded-full border border-white/18 bg-white/[0.05] py-1.5 pr-4 pl-2 text-base font-bold text-white backdrop-blur-xs transition-all hover:border-aqua/60 hover:bg-aqua/10 hover:text-aqua active:scale-[0.97]"
 >
-  <span data-play-circle class="grid size-10 place-items-center rounded-full border border-white/60 transition-colors group-hover:border-aqua group-hover:bg-aqua group-hover:text-ink">
-    <Play size={16} fill="currentColor" class="ml-0.5" aria-hidden="true" />
+  <span data-play-circle class="grid size-10 place-items-center rounded-full border border-aqua/45 bg-aqua/15 text-aqua transition-colors group-hover:border-aqua group-hover:bg-aqua group-hover:text-ink">
+    <Play size={15} fill="currentColor" class="ml-0.5" aria-hidden="true" />
   </span>
-  {buttonLabel}
-  <span class="border-l border-white/25 pl-2.5 text-sm leading-none font-medium tabular-nums text-mist/85">
+  <span>{buttonLabel}</span>
+  <span class="border-l border-white/20 pl-2.5 text-sm leading-none font-medium tabular-nums text-[#cde2f7]">
     {resolvedVideo.durationLabel}
   </span>
 </a>
@@ -49,14 +49,14 @@ Astro.csp?.insertScriptHash(hashInlineScript(videoInitScript))
   data-auto-open={String(resolvedVideo.autoOpen)}
   closedby="any"
   aria-label="Video de presentación de GO.BUSINESS"
-  class="fixed m-auto overflow-visible rounded-3xl bg-ink p-0 shadow-2xl"
+  class="fixed m-auto overflow-visible rounded-3xl border border-white/15 bg-ink p-0 shadow-2xl"
 >
   <form method="dialog" tabindex="-1" autofocus>
     <button
       type="submit"
       data-video-close
       aria-label="Cerrar video"
-      class="absolute top-3 right-3 z-20 grid size-11 cursor-pointer place-items-center rounded-full bg-black/75 text-white transition-colors hover:bg-black"
+      class="absolute top-3 right-3 z-20 grid size-11 cursor-pointer place-items-center rounded-full border border-white/15 bg-ink/85 text-white backdrop-blur-md transition-colors hover:border-aqua/50 hover:bg-ink hover:text-aqua active:scale-95"
     >
       <X aria-hidden="true" />
     </button>
@@ -88,11 +88,11 @@ Astro.csp?.insertScriptHash(hashInlineScript(videoInitScript))
         {resolvedVideo.vtt && <track kind="captions" src={resolvedVideo.vtt} srclang="es" label="Español" default />}
       </video>
       <div class="absolute top-3 left-3 z-10 flex max-w-[calc(100%-5rem)] gap-2" role="group" aria-label="Controles de video">
-        <button type="button" data-play-toggle aria-label="Reproducir" class="group grid size-11 shrink-0 place-items-center rounded-full bg-black/75 text-white hover:bg-black">
+        <button type="button" data-play-toggle aria-label="Reproducir" class="group grid size-11 shrink-0 place-items-center rounded-full border border-white/15 bg-ink/85 text-white backdrop-blur-md transition-colors hover:border-aqua/50 hover:text-aqua active:scale-95">
           <Play size={19} fill="currentColor" aria-hidden="true" class="group-data-playing:hidden" />
           <Pause size={19} fill="currentColor" aria-hidden="true" class="hidden group-data-playing:block" />
         </button>
-        <button type="button" data-play-sound aria-label="Silenciar" class="group flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full bg-black/75 px-3 text-xs font-bold text-white data-muted:bg-aqua data-muted:text-ink">
+        <button type="button" data-play-sound aria-label="Silenciar" class="group flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-white/15 bg-ink/85 px-3 text-xs font-bold text-white backdrop-blur-md transition-colors hover:border-aqua/50 data-muted:border-aqua data-muted:bg-aqua data-muted:text-ink active:scale-95">
           <Volume2 size={19} aria-hidden="true" class="shrink-0 group-data-muted:hidden" />
           <VolumeX size={19} aria-hidden="true" class="hidden shrink-0 group-data-muted:block" />
           <span class="hidden group-data-muted:inline">Activar sonido</span>

@@ -229,11 +229,11 @@ const RESERVED_FIELD_IDS = new Set([
 
 export const DEFAULT_SITE_CONFIG: SiteConfig = {
   version: 1,
-  updatedAt: '2026-12-18T00:00:00.000Z',
+  updatedAt: '2026-12-21T00:00:00.000Z',
   seo: {
-    title: 'Ventas para estudiantes con horarios flexibles | GO.BUSINESS',
+    title: 'Estudia y genera ingresos en el área comercial | GO.BUSINESS',
     description:
-      '¿Estudias en una universidad o instituto? Postula al área comercial de GO.BUSINESS y gana experiencia en ventas con horarios flexibles y comisiones por resultados.'
+      '¿Estudias en universidad o instituto? Súmate al área comercial de GO.BUSINESS: horarios flexibles según tus clases, acompañamiento desde el día uno y comisiones por resultados.'
   },
   header: {
     opportunityLabel: 'La oportunidad',
@@ -255,24 +255,25 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     hero: {
       titleLine1: 'Estudia y',
       titleLine2: 'genera ingresos',
-      subtitle: 'Gana experiencia en ventas sin dejar tus estudios.',
-      ctaLabel: 'Quiero postular',
-      assurances: ['Registro gratuito', 'Sin experiencia previa'],
+      subtitle:
+        'Inicia tu experiencia en el área comercial con horarios adaptados a tus clases y acompañamiento desde el primer día.',
+      ctaLabel: 'Postular ahora',
+      assurances: ['Postulación gratuita', 'Sin experiencia previa'],
       highlights: [
         {
           title: 'Comisiones por resultados',
-          short: 'Gana comisiones',
-          detail: 'Ingresos mientras estudias'
+          short: 'Comisiones reales',
+          detail: 'Genera ingresos propios'
         },
         {
           title: 'Horarios flexibles',
           short: 'Horarios flexibles',
-          detail: 'Adaptados a tus clases'
+          detail: 'Pensados para tus clases'
         },
         {
-          title: 'Experiencia comercial',
-          short: 'Trato con clientes',
-          detail: 'Trato real con clientes'
+          title: 'Experiencia real',
+          short: 'Experiencia real',
+          detail: 'Acompañamiento desde el día 1'
         }
       ],
       image: {
@@ -286,132 +287,133 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     },
     opportunity: {
       kicker: 'La oportunidad',
-      titlePrefix: 'Tus primeros pasos en el',
+      titlePrefix: 'Da tus primeros pasos en el',
       titleAccent: 'área comercial',
       description:
-        'Si estudias en una universidad o instituto, puedes empezar a ganar experiencia en ventas mientras sigues con tus clases.',
-      videoBadgePrefix: 'Video',
-      videoCardTitle: 'Conoce cómo funciona la oportunidad',
+        'Si estudias en una universidad o instituto, aquí puedes desarrollar habilidades comerciales reales, generar ingresos propios y avanzar sin descuidar tus cursos.',
+      videoBadgePrefix: 'Video resumen',
+      videoCardTitle: 'Descubre en segundos cómo empezar',
       cards: [
         {
-          title: 'Trato con clientes',
+          title: 'Asesoría y trato real con clientes',
           description:
-            'Aprende a identificar qué necesita cada persona, presentar una propuesta y resolver sus dudas.'
+            'Aprende a escuchar lo que cada persona busca, presentar soluciones claras y responder consultas con seguridad.'
         },
         {
-          title: 'Horarios flexibles',
+          title: 'Horarios que respetan tus estudios',
           description:
-            'Organiza la actividad comercial en función de tus clases y tu tiempo de estudio.'
+            'Organiza tu jornada comercial alrededor de tus clases, prácticas y semanas de exámenes.'
         }
       ]
     },
     benefits: {
       kicker: 'Beneficios',
-      title: '¿Qué puedes desarrollar?',
+      title: 'Lo que desarrollas desde el inicio',
       subtitle:
-        'Habilidades comerciales y personales que potencian tu perfil profesional desde tus primeros ciclos.',
-      moreLabel: 'Ver más',
-      dialogApplyLabel: 'Quiero postular',
-      dialogCloseLabel: 'Entendido',
+        'Competencias prácticas que potencian tu perfil profesional y te dan respaldo real desde tus primeros ciclos.',
+      moreLabel: 'Ver detalle',
+      dialogApplyLabel: 'Postular ahora',
+      dialogCloseLabel: 'Cerrar',
       items: [
         {
           slug: 'comunicacion',
           icon: 'messages',
-          title: 'Comunicación',
-          text: 'Practica la escucha activa y aprende a explicar tus ideas con claridad.',
+          title: 'Comunicación efectiva',
+          text: 'Domina la escucha activa y transmite tus ideas con claridad y seguridad.',
           summary:
-            'En el área comercial de GO.BUSINESS entrenarás cómo conectar con distintos perfiles de clientes desde el primer contacto.',
+            'En el área comercial de GO.BUSINESS entrenas cómo conectar con distintos perfiles de clientes desde el primer contacto, con guía práctica en cada paso.',
           points: [
-            'Aprende a escuchar necesidades reales antes de proponer una solución.',
-            'Mejora tu claridad, seguridad y persuasión al hablar en público o uno a uno.',
-            'Recibe retroalimentación constante para pulir tu discurso comercial.'
+            'Identifica las necesidades reales de cada cliente antes de proponer una solución.',
+            'Gana soltura, claridad y persuasión al conversar uno a uno o frente a un grupo.',
+            'Recibe retroalimentación constante para perfeccionar tu discurso comercial.'
           ]
         },
         {
           slug: 'ventas',
           icon: 'briefcase',
           title: 'Experiencia en ventas',
-          text: 'Gana práctica al presentar opciones y responder preguntas de clientes.',
+          text: 'Aprende el proceso comercial completo sin necesidad de experiencia previa.',
           summary:
-            'Adquiere experiencia real en gestión comercial sin esperar a terminar tus estudios ni necesitar experiencia previa.',
+            'Suma práctica comercial verificable mientras estudias, acompañado por un equipo que te guía desde tus primeras conversaciones.',
           points: [
-            'Conoce el ciclo completo de atención, presentación de propuestas y cierre.',
-            'Aprende a manejar objeciones y resolver dudas con argumentos claros.',
-            'Suma experiencia comprobable en el área comercial para tu perfil profesional.'
+            'Domina el ciclo completo: atención, presentación de propuestas y cierre.',
+            'Aprende a resolver dudas y objeciones con argumentos claros y naturales.',
+            'Construye experiencia comprobable que hace destacar tu currículum desde temprano.'
           ]
         },
         {
           slug: 'crecimiento',
           icon: 'sprout',
           title: 'Crecimiento personal',
-          text: 'Desarrolla confianza al hablar con personas nuevas y afrontar retos.',
+          text: 'Fortalece tu confianza, disciplina y capacidad para trabajar por metas.',
           summary:
-            'Formarás hábitos de disciplina, trabajo por objetivos y seguridad personal que te servirán en cualquier carrera.',
+            'Forma hábitos de organización, autonomía y seguridad personal que te darán ventaja en cualquier carrera profesional.',
           points: [
-            'Supera la timidez al interactuar diariamente con personas nuevas.',
-            'Trabaja con metas claras y aprende a organizar tu tiempo junto a tus clases.',
-            'Intégrate a un equipo dinámico que impulsa tu autonomía y liderazgo.'
+            'Supera la timidez al conversar cada día con personas nuevas.',
+            'Organiza tu tiempo con objetivos claros sin descuidar tus estudios.',
+            'Intégrate a un equipo dinámico que impulsa tu liderazgo y constancia.'
           ]
         },
         {
           slug: 'ingresos',
           icon: 'wallet',
           title: 'Ingresos propios',
-          text: 'Explora la posibilidad de generar ingresos mientras estudias.',
+          text: 'Genera comisiones por resultados mientras avanzas con tu carrera.',
           summary:
-            'Genera comisiones por resultados con horarios flexibles pensados para estudiantes de universidad o instituto.',
+            'Un esquema transparente de comisiones diseñado para estudiantes universitarios o de instituto que buscan independencia económica.',
           points: [
-            'Comisiones por resultados que recompensan tu dedicación y avance.',
-            'Horarios adaptables para que no descuides tus cursos ni exámenes.',
-            'Acompañamiento inicial gratuito para que empieces a producir desde temprano.'
+            'Comisiones por resultados que recompensan directamente tu dedicación y avance.',
+            'Horarios adaptables para que nunca descuides tus cursos ni exámenes.',
+            'Inducción inicial gratuita para que empieces con herramientas claras desde el inicio.'
           ]
         }
       ]
     },
     closing: {
       kicker: 'Tu momento',
-      titlePrefix: 'Tu próxima oportunidad',
-      titleAccent: 'puede comenzar aquí',
+      titlePrefix: 'Empieza a construir tu',
+      titleAccent: 'experiencia hoy',
       description:
-        'Desarrolla habilidades comerciales reales, genera ingresos propios y organiza tus horarios según tus clases.',
-      ctaLabel: 'Postula ahora',
-      videoButtonPrefix: 'Ver video'
+        'Desarrolla habilidades comerciales reales, genera ingresos propios y organiza tu tiempo alrededor de tus clases.',
+      ctaLabel: 'Postular ahora',
+      videoButtonPrefix: 'Ver presentación'
     },
     footer: {
       description:
-        'Una oportunidad en el área comercial para estudiantes que quieren aprender a vender y ganar experiencia.',
-      videoLinkPrefix: 'Ver presentación',
+        'Impulsamos el talento joven en el área comercial con horarios flexibles, acompañamiento real y comisiones por resultados.',
+      videoLinkPrefix: 'Ver video de presentación',
       exploreTitle: 'Explora',
       formLinkLabel: 'Formulario de postulación',
-      contactSectionTitle: 'Contacto y privacidad',
-      contactTitle: 'Teléfono y WhatsApp',
-      contactText: 'Contacto tras registrar tu postulación',
-      privacyTitle: 'Privacidad de datos',
-      privacyText: 'Tus datos se usan exclusivamente para esta convocatoria.',
+      contactSectionTitle: 'Contacto y respaldo',
+      contactTitle: 'Llamada y WhatsApp',
+      contactText: 'Te contactamos directamente luego de registrar tu postulación.',
+      privacyTitle: 'Uso responsable de datos',
+      privacyText: 'Tu información se utiliza únicamente para gestionar esta convocatoria.',
       privacyLinkLabel: 'Política de privacidad',
-      copyright: 'GO.BUSINESS · Área comercial',
-      backToTopLabel: 'Volver al inicio'
+      copyright: '© GO.BUSINESS · Área comercial',
+      backToTopLabel: 'Volver arriba'
     }
   },
   form: {
     kicker: 'Postulación',
-    titleMobile: 'Postulación',
-    titleDesktop: 'Da el siguiente paso',
+    titleMobile: 'Postula en menos de 1 minuto',
+    titleDesktop: 'Da el primer paso hoy',
     intro:
-      'Déjanos tus datos y el equipo de selección de GO.BUSINESS te contactará por teléfono o WhatsApp.',
-    securityTitle: 'Registro directo y seguro',
+      'Déjanos tus datos y nuestro equipo de selección se comunicará contigo por llamada o WhatsApp para contarte los siguientes pasos.',
+    securityTitle: 'Tus datos están protegidos',
     securityText:
-      'Tus datos se validan en el servidor y se utilizan únicamente para contactarte sobre esta convocatoria.',
-    cardTitle: 'Completa tus datos',
-    cardSubtitle: 'Te tomará menos de un minuto.',
-    submitLabel: 'Enviar mis datos',
+      'Utilizamos tu información únicamente para evaluar tu postulación y coordinar el contacto sobre esta convocatoria.',
+    cardTitle: 'Registra tu postulación',
+    cardSubtitle: 'Solo te tomará menos de un minuto.',
+    submitLabel: 'Enviar mi postulación',
     privacyPrefix: 'Acepto la',
     privacyLinkText: 'Política de privacidad',
     privacySuffix:
-      'y autorizo que GO.BUSINESS me contacte por teléfono o WhatsApp para esta convocatoria.',
-    successTitle: '¡Postulación recibida!',
-    successMessage: 'Gracias por postular. Pronto te contactaremos por teléfono o WhatsApp.',
-    successButtonLabel: 'Entendido',
+      'y autorizo que GO.BUSINESS me contacte por llamada o WhatsApp sobre esta convocatoria.',
+    successTitle: '¡Recibimos tu postulación!',
+    successMessage:
+      'Gracias por registrarte. Muy pronto nuestro equipo se pondrá en contacto contigo por llamada o WhatsApp.',
+    successButtonLabel: 'Listo',
     fields: [
       {
         id: 'nombreCompleto',
@@ -420,27 +422,27 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
         icon: 'user',
         required: true,
         enabled: true,
-        placeholder: 'Ej. Lucía Paredes',
-        hint: 'Escribe tus nombres y apellidos completos.',
+        placeholder: 'Ej. Lucía Paredes Quispe',
+        hint: 'Ingresa tus nombres y apellidos.',
         autocomplete: 'name',
         minLength: 2,
         maxLength: 120,
-        errorMessage: 'Escribe tu nombre completo (mínimo 2 caracteres).'
+        errorMessage: 'Ingresa tu nombre completo (al menos 2 caracteres).'
       },
       {
         id: 'edad',
-        label: 'Edad (18 años a más)',
+        label: 'Edad',
         type: 'number',
         icon: 'cake',
         required: true,
         enabled: true,
-        placeholder: 'Ej. 21',
-        hint: 'Solo números enteros, de 18 a 120 años.',
+        placeholder: 'Ej. 20',
+        hint: 'Convocatoria dirigida a mayores de 18 años.',
         autocomplete: 'off',
         min: 18,
         max: 120,
         maxLength: 3,
-        errorMessage: 'Debes tener al menos 18 años. Ingresa una edad de 18 a 120 años.'
+        errorMessage: 'Debes tener 18 años o más para postular (entre 18 y 120).'
       },
       {
         id: 'celular',
@@ -449,14 +451,14 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
         icon: 'phone',
         required: true,
         enabled: true,
-        placeholder: 'Ej. 987654321 o +51987654321',
-        hint: 'Solo números y opcional + al inicio para el código (ej. +51987654321).',
+        placeholder: 'Ej. 987 654 321',
+        hint: 'Número activo de 9 a 15 dígitos (puedes incluir +51).',
         autocomplete: 'tel',
         minLength: 9,
         maxLength: 16,
         pattern: '\\+?[0-9]{9,15}',
         errorMessage:
-          'Ingresa de 9 a 15 dígitos (puedes incluir + al inicio para el código de país).'
+          'Ingresa un número válido de 9 a 15 dígitos (puedes incluir +51 al inicio).'
       },
       {
         id: 'distrito',
@@ -465,22 +467,22 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
         icon: 'pin',
         required: true,
         enabled: true,
-        placeholder: 'Ej. Surco',
+        placeholder: 'Ej. Santiago de Surco',
         hint: 'Indica el distrito donde vives actualmente.',
         autocomplete: 'address-level2',
         minLength: 2,
         maxLength: 80,
-        errorMessage: 'Escribe tu distrito de residencia.'
+        errorMessage: 'Indica el distrito donde resides.'
       },
       {
         id: 'institucionEducativa',
-        label: 'Institución educativa',
+        label: 'Universidad o instituto',
         type: 'text',
         icon: 'school',
         required: false,
         enabled: true,
-        placeholder: 'Ej. Instituto Central',
-        hint: 'Opcional: universidad, instituto o centro de estudios.',
+        placeholder: 'Ej. UPN, UPC, Senati, Cibertec',
+        hint: 'Opcional: cuéntanos dónde estudias actualmente.',
         autocomplete: 'organization',
         maxLength: 120,
         errorMessage: ''
