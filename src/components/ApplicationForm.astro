@@ -1,18 +1,22 @@
 ---
-import ShieldCheck from 'lucide-astro/ShieldCheck'
-import CircleCheck from 'lucide-astro/CircleCheck'
 import AlertCircle from 'lucide-astro/AlertCircle'
-import UserRound from 'lucide-astro/UserRound'
-import MapPin from 'lucide-astro/MapPin'
-import Smartphone from 'lucide-astro/Smartphone'
-import School from 'lucide-astro/School'
-import Cake from 'lucide-astro/Cake'
-import Mail from 'lucide-astro/Mail'
-import Type from 'lucide-astro/Type'
-import List from 'lucide-astro/List'
-import CheckSquare from 'lucide-astro/CheckSquare'
+import ArrowRight from 'lucide-astro/ArrowRight'
 import BriefcaseBusiness from 'lucide-astro/BriefcaseBusiness'
+import Cake from 'lucide-astro/Cake'
+import CheckSquare from 'lucide-astro/CheckSquare'
+import ChevronDown from 'lucide-astro/ChevronDown'
+import CircleCheck from 'lucide-astro/CircleCheck'
+import Clock from 'lucide-astro/Clock'
 import Hash from 'lucide-astro/Hash'
+import List from 'lucide-astro/List'
+import Mail from 'lucide-astro/Mail'
+import MapPin from 'lucide-astro/MapPin'
+import MessageCircle from 'lucide-astro/MessageCircle'
+import School from 'lucide-astro/School'
+import ShieldCheck from 'lucide-astro/ShieldCheck'
+import Smartphone from 'lucide-astro/Smartphone'
+import Type from 'lucide-astro/Type'
+import UserRound from 'lucide-astro/UserRound'
 import { brandLogoSvg } from '../lib/media'
 import {
   DEFAULT_SITE_CONFIG,
@@ -41,22 +45,62 @@ const iconMap: Record<FieldIconKey, typeof UserRound> = {
   hash: Hash
 }
 
+const nextSteps = [
+  {
+    step: '1',
+    title: 'Envía tus datos básicos',
+    detail: 'No necesitas adjuntar CV ni completar formularios extensos.'
+  },
+  {
+    step: '2',
+    title: 'Te contactamos directo',
+    detail: 'Nuestro equipo te escribe por WhatsApp o te llama a la brevedad.'
+  },
+  {
+    step: '3',
+    title: 'Coordina tu entrevista',
+    detail: 'Acordamos una fecha y horario compatibles con tus clases.'
+  }
+]
+
 const safeFieldsJson = JSON.stringify(activeFields).replace(/</g, '\\u003c')
 ---
-<section id="postular" data-form-section tabindex="-1" class="section bg-white text-ink" aria-labelledby="titulo-formulario">
-  <div class="wrap grid items-center gap-6 md:grid-cols-[.9fr_minmax(0,1.1fr)] md:gap-8 lg:gap-16 xl:gap-24">
+<section id="postular" data-form-section tabindex="-1" class="form-section section text-ink" aria-labelledby="titulo-formulario">
+  <div class="wrap grid items-start gap-8 md:grid-cols-[.9fr_minmax(0,1.1fr)] md:gap-10 lg:items-center lg:gap-16 xl:gap-20">
     <div data-form-intro>
-      <p class="kicker hidden text-deep md:inline-flex">{formConfig.kicker}</p>
-      <h2 id="titulo-formulario" class="md:mt-4">
+      <p class="kicker text-deep">{formConfig.kicker}</p>
+      <h2 id="titulo-formulario" class="mt-3.5 md:mt-4">
         <span class="md:hidden">{formConfig.titleMobile}</span>
         <span class="hidden md:inline">{formConfig.titleDesktop}</span>
       </h2>
-      <p class="mt-3 max-w-md text-copy md:mt-5 md:text-lg">{formConfig.intro}</p>
-      <div class="mt-4 flex max-w-md gap-3 md:mt-7 md:border-t md:border-slate-300 md:pt-6">
-        <ShieldCheck class="shrink-0 text-deep" size={25} aria-hidden="true" />
+      <p class="copy-pretty mt-3.5 max-w-[44ch] text-base leading-relaxed text-copy md:mt-5 md:text-lg">
+        {formConfig.intro}
+      </p>
+
+      <ol aria-label="Cómo continúa tu postulación" class="mt-6 space-y-3.5 md:mt-8">
+        {nextSteps.map(({ step, title, detail }) => (
+          <li class="flex items-start gap-3.5">
+            <span
+              aria-hidden="true"
+              class="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full border border-deep/20 bg-deep/10 font-display text-xs font-extrabold text-deep"
+            >
+              {step}
+            </span>
+            <div class="min-w-0">
+              <p class="text-[0.9375rem] font-bold leading-snug text-ink">{title}</p>
+              <p class="copy-pretty mt-0.5 text-sm leading-relaxed text-copy">{detail}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+
+      <div class="mt-6 flex max-w-md items-start gap-3.5 rounded-2xl border border-[#cce0ec] bg-white p-4 shadow-[0_6px_20px_-10px_rgba(6,25,53,0.12)] md:mt-8">
+        <span class="mt-0.5 grid size-10 shrink-0 place-items-center rounded-xl bg-deep/10 text-deep">
+          <ShieldCheck size={21} aria-hidden="true" />
+        </span>
         <div>
-          <p class="font-bold">{formConfig.securityTitle}</p>
-          <p class="mt-1 text-copy">{formConfig.securityText}</p>
+          <p class="text-sm font-bold text-ink">{formConfig.securityTitle}</p>
+          <p class="copy-pretty mt-1 text-sm leading-relaxed text-copy">{formConfig.securityText}</p>
         </div>
       </div>
     </div>
@@ -67,11 +111,19 @@ const safeFieldsJson = JSON.stringify(activeFields).replace(/</g, '\\u003c')
       action="/api/postulacion"
       method="POST"
       aria-labelledby="titulo-formulario"
-      class="mx-auto w-full max-w-xl min-w-0 rounded-3xl border border-[#c9dce8] bg-white p-4 shadow-[0_14px_48px_#0a28580b] min-[24rem]:p-5 md:max-w-none lg:p-9"
+      class="form-card mx-auto w-full max-w-xl min-w-0 rounded-3xl border border-[#c5dbe9] bg-white p-5 min-[24rem]:p-6 md:max-w-none lg:p-9"
     >
-      <fieldset class="grid min-w-0 grid-cols-1 gap-4">
-        <legend class="mb-2 text-2xl font-bold tracking-tight">{formConfig.cardTitle}</legend>
-        <p class="-mt-2 mb-2 text-sm text-copy">{formConfig.cardSubtitle}</p>
+      <fieldset class="grid min-w-0 grid-cols-1 gap-5">
+        <legend class="mb-1 text-2xl leading-tight font-bold tracking-tight text-ink sm:text-[1.625rem]">
+          {formConfig.cardTitle}
+        </legend>
+        <p class="-mt-3.5 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/90 pb-4 text-sm text-copy">
+          <span>{formConfig.cardSubtitle}</span>
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-mist px-2.5 py-1 text-xs font-bold text-deep">
+            <Clock size={13} aria-hidden="true" />
+            <span>* Obligatorio</span>
+          </span>
+        </p>
 
         <input type="hidden" name="submissionId" id="submissionId" value="" />
 
@@ -89,8 +141,8 @@ const safeFieldsJson = JSON.stringify(activeFields).replace(/</g, '\\u003c')
 
           if (field.type === 'checkbox') {
             return (
-              <div class="field-group pt-1">
-                <div class="flex items-start gap-3">
+              <div class="field-group">
+                <div class="flex min-h-11 items-start gap-3">
                   <input
                     id={field.id}
                     name={field.id}
@@ -106,12 +158,12 @@ const safeFieldsJson = JSON.stringify(activeFields).replace(/</g, '\\u003c')
                   <label for={field.id} class="cursor-pointer text-sm leading-snug font-medium text-ink">
                     {field.label}
                     {field.required
-                      ? <span class="text-deep" aria-hidden="true"> *</span>
-                      : <span class="text-xs font-normal text-copy"> (opcional)</span>}
+                      ? <span class="font-bold text-deep" aria-hidden="true"> *</span>
+                      : <span class="text-xs font-normal text-slate-600"> (opcional)</span>}
                   </label>
                 </div>
-                {field.hint && <p id={hintId} class="mt-1.5 text-xs leading-snug text-slate-500">{field.hint}</p>}
-                <p id={errorId} class="mt-2 text-xs leading-snug text-red-700 empty:hidden"></p>
+                {field.hint && <p id={hintId} class="mt-1 text-xs leading-snug text-slate-600">{field.hint}</p>}
+                <p id={errorId} class="mt-2 text-xs leading-snug font-medium text-red-700 empty:hidden"></p>
               </div>
             )
           }
@@ -119,14 +171,19 @@ const safeFieldsJson = JSON.stringify(activeFields).replace(/</g, '\\u003c')
           if (field.type === 'select') {
             return (
               <div class="field-group">
-                <label for={field.id} class="block font-semibold">
+                <label for={field.id} class="block text-[0.9375rem] font-semibold text-ink">
                   {field.label}
                   {field.required
-                    ? <span class="text-deep" aria-hidden="true"> *</span>
-                    : <span class="text-sm font-normal text-copy"> (opcional)</span>}
+                    ? <span class="font-bold text-deep" aria-hidden="true"> *</span>
+                    : <span class="text-xs font-normal text-slate-600"> (opcional)</span>}
                 </label>
+                {field.hint && (
+                  <p id={hintId} class="mt-0.5 text-xs leading-snug text-slate-600">
+                    {field.hint}
+                  </p>
+                )}
                 <div class="relative mt-1.5">
-                  <Icon aria-hidden="true" size={20} class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-slate-400" />
+                  <Icon aria-hidden="true" size={19} class="field-icon pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-slate-500 transition-colors" />
                   <select
                     id={field.id}
                     name={field.id}
@@ -135,16 +192,20 @@ const safeFieldsJson = JSON.stringify(activeFields).replace(/</g, '\\u003c')
                     aria-describedby={hintId}
                     data-error={errorId}
                     data-dynamic-field={field.id}
-                    class="field-input block min-h-12 w-full min-w-0 rounded-xl border border-slate-400 py-3 pr-9 pl-12 transition-colors hover:border-deep focus:border-deep"
+                    class="field-input block min-h-12 w-full min-w-0 appearance-none rounded-xl border py-3 pr-11 pl-12"
                   >
                     <option value="">{field.placeholder || 'Selecciona una opción...'}</option>
                     {(field.options ?? []).map((opt) => (
                       <option value={opt}>{opt}</option>
                     ))}
                   </select>
+                  <ChevronDown
+                    aria-hidden="true"
+                    size={18}
+                    class="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-slate-500"
+                  />
                 </div>
-                {field.hint && <p id={hintId} class="field-hint mt-2.5 hidden text-xs leading-snug text-slate-500">{field.hint}</p>}
-                <p id={errorId} class="mt-2.5 text-xs leading-snug text-red-700 empty:hidden"></p>
+                <p id={errorId} class="mt-1.5 text-xs leading-snug font-medium text-red-700 empty:hidden"></p>
               </div>
             )
           }
@@ -152,14 +213,19 @@ const safeFieldsJson = JSON.stringify(activeFields).replace(/</g, '\\u003c')
           if (field.type === 'textarea') {
             return (
               <div class="field-group">
-                <label for={field.id} class="block font-semibold">
+                <label for={field.id} class="block text-[0.9375rem] font-semibold text-ink">
                   {field.label}
                   {field.required
-                    ? <span class="text-deep" aria-hidden="true"> *</span>
-                    : <span class="text-sm font-normal text-copy"> (opcional)</span>}
+                    ? <span class="font-bold text-deep" aria-hidden="true"> *</span>
+                    : <span class="text-xs font-normal text-slate-600"> (opcional)</span>}
                 </label>
+                {field.hint && (
+                  <p id={hintId} class="mt-0.5 text-xs leading-snug text-slate-600">
+                    {field.hint}
+                  </p>
+                )}
                 <div class="relative mt-1.5">
-                  <Icon aria-hidden="true" size={20} class="pointer-events-none absolute top-3.5 left-4 text-slate-400" />
+                  <Icon aria-hidden="true" size={19} class="field-icon pointer-events-none absolute top-3.5 left-4 text-slate-500 transition-colors" />
                   <textarea
                     id={field.id}
                     name={field.id}
@@ -172,11 +238,10 @@ const safeFieldsJson = JSON.stringify(activeFields).replace(/</g, '\\u003c')
                     aria-describedby={hintId}
                     data-error={errorId}
                     data-dynamic-field={field.id}
-                    class="field-input block min-h-24 w-full min-w-0 rounded-xl border border-slate-400 py-3 pr-3 pl-12 transition-colors placeholder:font-normal placeholder:text-slate-400 hover:border-deep focus:border-deep"
+                    class="field-input block min-h-24 w-full min-w-0 rounded-xl border py-3 pr-3.5 pl-12 placeholder:font-normal placeholder:text-slate-400"
                   />
                 </div>
-                {field.hint && <p id={hintId} class="field-hint mt-2.5 hidden text-xs leading-snug text-slate-500">{field.hint}</p>}
-                <p id={errorId} class="mt-2.5 text-xs leading-snug text-red-700 empty:hidden"></p>
+                <p id={errorId} class="mt-1.5 text-xs leading-snug font-medium text-red-700 empty:hidden"></p>
               </div>
             )
           }
@@ -191,26 +256,35 @@ const safeFieldsJson = JSON.stringify(activeFields).replace(/</g, '\\u003c')
                 : field.type === 'email'
                   ? 'email'
                   : undefined
+          const isIdentifier = field.type === 'email' || field.type === 'tel' || field.type === 'number'
 
           return (
             <div class="field-group">
-              <label for={field.id} class="block font-semibold">
+              <label for={field.id} class="block text-[0.9375rem] font-semibold text-ink">
                 {field.label}
                 {field.required
-                  ? <span class="text-deep" aria-hidden="true"> *</span>
-                  : <span class="text-sm font-normal text-copy"> (opcional)</span>}
+                  ? <span class="font-bold text-deep" aria-hidden="true"> *</span>
+                  : <span class="text-xs font-normal text-slate-600"> (opcional)</span>}
               </label>
+              {field.hint && (
+                <p id={hintId} class="mt-0.5 text-xs leading-snug text-slate-600">
+                  {field.hint}
+                </p>
+              )}
               <div class="relative mt-1.5">
-                <Icon aria-hidden="true" size={20} class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-slate-400" />
+                <Icon aria-hidden="true" size={19} class="field-icon pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-slate-500 transition-colors" />
                 <input
                   id={field.id}
                   name={field.id}
                   type={htmlType}
                   required={field.required}
                   minlength={field.minLength}
-                  maxlength={field.maxLength ?? (field.type === 'number' ? 6 : 160)}
-                  pattern={field.pattern}
+                  maxlength={field.type === 'tel' ? Math.max(field.maxLength ?? 16, 22) : field.maxLength ?? (field.type === 'number' ? 6 : 160)}
+                  pattern={field.type === 'tel' ? undefined : field.pattern}
                   autocomplete={field.autocomplete || 'off'}
+                  autocorrect={isIdentifier ? 'off' : undefined}
+                  autocapitalize={isIdentifier ? 'none' : undefined}
+                  spellcheck={isIdentifier ? 'false' : undefined}
                   inputmode={inputmode}
                   enterkeyhint={enterkeyhint}
                   placeholder={field.placeholder}
@@ -218,17 +292,16 @@ const safeFieldsJson = JSON.stringify(activeFields).replace(/</g, '\\u003c')
                   aria-describedby={hintId}
                   data-error={errorId}
                   data-dynamic-field={field.id}
-                  class="field-input block min-h-12 w-full min-w-0 rounded-xl border border-slate-400 py-3 pr-3 pl-12 transition-colors placeholder:font-normal placeholder:text-slate-400 hover:border-deep focus:border-deep"
+                  class="field-input block min-h-12 w-full min-w-0 rounded-xl border py-3 pr-3.5 pl-12 placeholder:font-normal placeholder:text-slate-400"
                 />
               </div>
-              {field.hint && <p id={hintId} class="field-hint mt-2.5 hidden text-xs leading-snug text-slate-500">{field.hint}</p>}
-              <p id={errorId} class="mt-2.5 text-xs leading-snug text-red-700 empty:hidden"></p>
+              <p id={errorId} class="mt-1.5 text-xs leading-snug font-medium text-red-700 empty:hidden"></p>
             </div>
           )
         })}
 
-        <div class="pt-1">
-          <div class="flex items-start gap-3">
+        <div class="rounded-2xl border border-[#cfe0ec] bg-mist/65 p-3.5">
+          <div class="flex min-h-11 items-start gap-3">
             <input
               id="aceptaPrivacidad"
               name="aceptaPrivacidad"
@@ -241,19 +314,19 @@ const safeFieldsJson = JSON.stringify(activeFields).replace(/</g, '\\u003c')
             />
             <label for="aceptaPrivacidad" class="cursor-pointer text-sm leading-snug text-copy">
               {formConfig.privacyPrefix}{' '}
-              <a href="/privacidad" class="font-semibold text-deep underline underline-offset-2 hover:text-ink">
+              <a href="/privacidad" class="font-bold text-deep underline underline-offset-2 hover:text-ink">
                 {formConfig.privacyLinkText}
               </a>{' '}
               {formConfig.privacySuffix}
             </label>
           </div>
-          <p id="aceptaPrivacidad-error" class="mt-2.5 text-xs leading-snug text-red-700 empty:hidden"></p>
+          <p id="aceptaPrivacidad-error" class="mt-2 text-xs leading-snug font-medium text-red-700 empty:hidden"></p>
         </div>
 
         <button
           id="submit-postulacion"
           data-magnetic
-          class="cta mt-2 w-full gap-3 bg-ink text-white hover:bg-deep focus-visible:bg-deep"
+          class="cta cta-dark mt-1 w-full gap-2.5"
           type="submit"
         >
           <span data-btn-shine aria-hidden="true" class="btn-shine pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/25 to-transparent"></span>
@@ -283,15 +356,16 @@ const safeFieldsJson = JSON.stringify(activeFields).replace(/</g, '\\u003c')
             </svg>
           </span>
           <span class="relative z-10" data-submit-label>{formConfig.submitLabel}</span>
+          <ArrowRight size={18} class="relative z-10" data-submit-arrow aria-hidden="true" />
         </button>
       </fieldset>
 
       <div
         id="form-status-err"
         role="alert"
-        class="mt-5 hidden items-start gap-2.5 rounded-xl bg-red-50 p-4 text-sm font-medium text-red-800"
+        class="mt-5 hidden items-start gap-2.5 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-800"
       >
-        <AlertCircle class="mt-0.5 shrink-0" size={20} aria-hidden="true" />
+        <AlertCircle class="mt-0.5 shrink-0" size={19} aria-hidden="true" />
         <span></span>
       </div>
     </form>
@@ -301,9 +375,10 @@ const safeFieldsJson = JSON.stringify(activeFields).replace(/</g, '\\u003c')
 <dialog
   id="confirmacion"
   data-animated
+  closedby="any"
   aria-labelledby="confirmacion-titulo"
   aria-describedby="confirmacion-mensaje"
-  class="fixed inset-0 m-auto max-h-[90dvh] w-[90%] max-w-sm overflow-y-auto rounded-3xl border border-white/15 bg-ink text-center text-white shadow-2xl"
+  class="confirm-dialog fixed inset-0 m-auto max-h-[90dvh] w-[90%] max-w-sm overflow-y-auto rounded-3xl border border-white/15 bg-ink text-center text-white shadow-2xl"
 >
   <form method="dialog" tabindex="-1" autofocus class="flex flex-col items-center px-6 py-8 sm:p-9">
     <img
@@ -314,18 +389,36 @@ const safeFieldsJson = JSON.stringify(activeFields).replace(/</g, '\\u003c')
       decoding="async"
       class="h-8 w-auto"
     />
-    <div class="mt-7 rounded-full bg-aqua/10 p-3 text-aqua">
-      <CircleCheck size={44} strokeWidth={1.8} aria-hidden="true" />
+    <div class="mt-7 grid size-18 place-items-center rounded-full border border-aqua/25 bg-aqua/12 text-aqua shadow-[0_0_32px_rgba(50,231,228,0.22)]">
+      <CircleCheck size={40} strokeWidth={1.8} aria-hidden="true" />
     </div>
-    <h2 id="confirmacion-titulo" class="mt-5 font-display text-2xl leading-tight text-balance">
+    <h1 id="confirmacion-titulo" class="mt-5 font-display text-2xl leading-tight font-bold text-balance">
       {formConfig.successTitle}
-    </h2>
-    <p id="confirmacion-mensaje" class="mt-3 text-base leading-relaxed text-pretty text-mist">
+    </h1>
+    <p id="confirmacion-mensaje" class="copy-pretty mt-3 text-[0.96875rem] leading-relaxed text-[#d7e8f8]">
       {formConfig.successMessage}
+    </p>
+    <p class="mt-5 inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/[0.05] px-3.5 py-1.5 text-xs font-medium text-[#cde2f7]">
+      <MessageCircle size={14} class="text-aqua" aria-hidden="true" />
+      <span>Mantén atento tu WhatsApp o teléfono</span>
     </p>
     <button type="submit" class="cta mt-7 w-full">{formConfig.successButtonLabel}</button>
   </form>
 </dialog>
+<style>
+  .form-section {
+    background: linear-gradient(180deg var(--in-oklab), var(--color-mist) 0%, #ffffff 34%, #ffffff 100%);
+  }
+  .form-card {
+    box-shadow:
+      0 1px 0 inset white,
+      0 26px 58px -20px rgb(6 25 53 / 0.14),
+      0 6px 16px -6px rgb(6 25 53 / 0.06);
+  }
+  .confirm-dialog {
+    background-image: radial-gradient(circle 18rem at 50% 18% var(--in-oklab), color-mix(in oklab, var(--color-aqua) 14%, transparent), transparent 70%);
+  }
+</style>
 <script>
   import {
     normalizeDynamicSubmission,
@@ -341,8 +434,8 @@ const safeFieldsJson = JSON.stringify(activeFields).replace(/</g, '\\u003c')
   const submitBtn = form.querySelector<HTMLButtonElement>('#submit-postulacion')!
   const submissionInput = form.querySelector<HTMLInputElement>('#submissionId')!
   const confirmation = document.querySelector<HTMLDialogElement>('#confirmacion')!
-  const title = confirmation.querySelector('h2')!
-  const message = confirmation.querySelector('p')!
+  const title = confirmation.querySelector<HTMLElement>('#confirmacion-titulo')!
+  const message = confirmation.querySelector<HTMLElement>('#confirmacion-mensaje')!
   const successTitle = title.textContent
   const successMessage = message.textContent
 
@@ -375,6 +468,28 @@ const safeFieldsJson = JSON.stringify(activeFields).replace(/</g, '\\u003c')
 
   confirmation.addEventListener('submit', closeConfirmation)
   confirmation.addEventListener('cancel', closeConfirmation)
+
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    const isOutside = (event: PointerEvent) => {
+      const rect = confirmation.getBoundingClientRect()
+      return (
+        event.clientX < rect.left ||
+        event.clientX > rect.right ||
+        event.clientY < rect.top ||
+        event.clientY > rect.bottom
+      )
+    }
+    let pressedOutside = false
+    confirmation.addEventListener('pointerdown', (event) => {
+      pressedOutside = isOutside(event)
+    })
+    confirmation.addEventListener('pointerup', (event) => {
+      if (pressedOutside && isOutside(event)) {
+        void closeConfirmation(event)
+      }
+      pressedOutside = false
+    })
+  }
 
   const statusErr = form.querySelector<HTMLElement>('#form-status-err')!
   const statusErrText = statusErr.querySelector('span')!
@@ -417,7 +532,7 @@ const safeFieldsJson = JSON.stringify(activeFields).replace(/</g, '\\u003c')
     if (errorEl) errorEl.textContent = mensaje ? `Error: ${mensaje}` : ''
     el.setAttribute('aria-invalid', mensaje ? 'true' : 'false')
     el.classList.toggle('user-invalid-fallback', Boolean(mensaje))
-    const hasVal = el instanceof HTMLInputElement && el.type === 'checkbox' ? el.checked : Boolean(el.value)
+    const hasVal = el instanceof HTMLInputElement && el.type === 'checkbox' ? el.checked : Boolean(el.value.trim())
     el.classList.toggle('user-valid-fallback', !mensaje && hasVal)
     linkError(el, Boolean(mensaje))
 
@@ -469,9 +584,9 @@ const safeFieldsJson = JSON.stringify(activeFields).replace(/</g, '\\u003c')
   )
 
   form.querySelectorAll<HTMLInputElement>('input[inputmode="numeric"], input[inputmode="tel"]').forEach(field => {
-    const allowLeadingPlus = field.inputMode === 'tel'
+    const isTel = field.inputMode === 'tel'
     const isValidCandidate = (value: string) =>
-      allowLeadingPlus ? /^\+?[0-9]*$/.test(value) : /^[0-9]*$/.test(value)
+      isTel ? /^\+?[0-9\s()-]*$/.test(value) : /^[0-9]*$/.test(value)
 
     field.addEventListener('beforeinput', event => {
       if (!event.data) return
@@ -483,19 +598,31 @@ const safeFieldsJson = JSON.stringify(activeFields).replace(/</g, '\\u003c')
     field.addEventListener('paste', event => {
       const text = event.clipboardData?.getData('text')
       if (!text) return
+      const cleaned = isTel ? text.trim().replace(/[\s().-]+/g, '') : text.trim()
       const start = field.selectionStart ?? field.value.length
       const end = field.selectionEnd ?? field.value.length
-      const nextValue = field.value.slice(0, start) + text + field.value.slice(end)
+      const nextValue = (field.value.slice(0, start) + cleaned + field.value.slice(end)).replace(
+        isTel ? /[\s().-]+/g : /\s+/g,
+        ''
+      )
       const maxLen = field.maxLength > 0 ? field.maxLength : 30
-      if (!isValidCandidate(nextValue) || nextValue.length > maxLen) {
+      const cleanRe = isTel ? /^\+?[0-9]*$/ : /^[0-9]*$/
+      if (!cleanRe.test(nextValue) || nextValue.length > maxLen) {
         event.preventDefault()
         showFieldError(
           field,
-          allowLeadingPlus
-            ? 'Pega solo números (con + opcional al inicio), hasta ' + maxLen + ' caracteres.'
-            : 'Pega solo números, hasta ' + maxLen + ' dígitos.',
+          isTel
+            ? 'Pega solo números (puedes incluir +51 al inicio).'
+            : 'Pega solo números enteros.',
           true
         )
+        return
+      }
+      if (cleaned !== text) {
+        event.preventDefault()
+        field.value = nextValue
+        dirty.add(field)
+        field.dispatchEvent(new Event('input', { bubbles: true }))
       }
     })
   })
@@ -580,15 +707,17 @@ const safeFieldsJson = JSON.stringify(activeFields).replace(/</g, '\\u003c')
 
     const submitLabelEl = submitBtn.querySelector<HTMLElement>('[data-submit-label]') || submitBtn
     const submitLoaderEl = submitBtn.querySelector<HTMLElement>('[data-submit-loader]')
-    const originalLabel = submitLabelEl.textContent || 'Enviar mis datos'
+    const submitArrowEl = submitBtn.querySelector<HTMLElement>('[data-submit-arrow]')
+    const originalLabel = submitLabelEl.textContent || 'Enviar mi postulación'
     submitting = true
     submitBtn.disabled = true
     submitBtn.setAttribute('aria-busy', 'true')
     submitLoaderEl?.classList.remove('hidden')
+    submitArrowEl?.classList.add('hidden')
     submitLabelEl.textContent = 'Enviando...'
 
     const slowHintTimer = window.setTimeout(() => {
-      if (submitting) submitLabelEl.textContent = 'Registrando tus datos...'
+      if (submitting) submitLabelEl.textContent = 'Registrando tu postulación...'
     }, 2200)
 
     try {
@@ -651,6 +780,7 @@ const safeFieldsJson = JSON.stringify(activeFields).replace(/</g, '\\u003c')
       submitBtn.disabled = false
       submitBtn.removeAttribute('aria-busy')
       submitLoaderEl?.classList.add('hidden')
+      submitArrowEl?.classList.remove('hidden')
       submitLabelEl.textContent = originalLabel
     }
   })

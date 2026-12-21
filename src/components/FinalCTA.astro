@@ -1,4 +1,6 @@
 ---
+import ArrowRight from 'lucide-astro/ArrowRight'
+import Check from 'lucide-astro/Check'
 import Play from 'lucide-astro/Play'
 import { brandLogoSvg, campaignMedia } from '../lib/media'
 import { DEFAULT_SITE_CONFIG, type SiteConfig } from '../lib/site-config'
@@ -16,45 +18,57 @@ const durationLabel = Astro.props.durationLabel ?? DEFAULT_SITE_CONFIG.video.dur
 <section data-closing class="closing section relative isolate overflow-hidden bg-ink text-white" aria-labelledby="titulo-cierre">
   <div class="closing-rings pointer-events-none absolute inset-0 -z-10" data-closing-rings aria-hidden="true"></div>
   <div class="wrap flex flex-col items-center text-center">
-    <div data-closing-item class="mb-7 inline-flex items-center gap-3 rounded-full border border-white/15 bg-white/5 px-5 py-2.5 backdrop-blur-sm">
+    <div data-closing-item class="mb-7 inline-flex items-center gap-3 rounded-full border border-white/15 bg-white/[0.06] px-5 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] backdrop-blur-sm">
       <img src={brandLogoSvg} alt="" width="203" height="56" loading="lazy" decoding="async" aria-hidden="true" class="h-6 w-auto" />
     </div>
     <p data-closing-item class="kicker justify-center text-aqua">{content.kicker}</p>
     <h2 id="titulo-cierre" data-closing-heading class="closing-title mt-5 max-w-[18ch] font-extrabold">
       {content.titlePrefix} <span class="text-aqua">{content.titleAccent}</span>
     </h2>
-    <p data-closing-item class="mt-6 max-w-[46ch] text-balance text-lg text-[#d0dfee] md:text-xl">
+    <p data-closing-item class="copy-pretty mt-6 max-w-[46ch] text-base leading-relaxed text-[#d4e5f7] sm:text-lg md:text-xl">
       {content.description}
     </p>
-    <div data-closing-cta class="mt-7 flex flex-col items-stretch justify-center gap-4 sm:mt-10 sm:flex-row sm:items-center sm:gap-5">
+    <div data-closing-cta class="mt-8 flex w-full max-w-md flex-col items-stretch justify-center gap-3.5 sm:mt-10 sm:w-auto sm:max-w-none sm:flex-row sm:items-center sm:gap-4">
       <a href="#postular" data-magnetic class="cta">
         <span data-btn-shine aria-hidden="true" class="btn-shine pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/45 to-transparent"></span>
         <span class="relative z-10">{content.ctaLabel}</span>
+        <ArrowRight size={18} class="relative z-10 ml-2" aria-hidden="true" />
       </a>
       <a
         href={videoHref}
         data-video-link
         aria-haspopup="dialog"
-        class="group inline-flex min-h-14 items-center gap-3 rounded-full border border-white/25 bg-white/5 px-6 py-3 font-bold text-white transition-colors hover:border-aqua hover:text-aqua"
+        class="group inline-flex min-h-14 items-center justify-center gap-3 rounded-full border border-white/22 bg-white/[0.06] px-6 py-3 font-bold text-white backdrop-blur-xs transition-all hover:border-aqua/65 hover:bg-aqua/10 hover:text-aqua active:scale-[0.97]"
       >
         <span data-play-circle class="grid size-8 place-items-center rounded-full bg-aqua text-ink">
           <Play size={14} fill="currentColor" class="ml-0.5" aria-hidden="true" />
         </span>
-        <span>{content.videoButtonPrefix} · {durationLabel}</span>
+        <span>{content.videoButtonPrefix} · <span class="tabular-nums">{durationLabel}</span></span>
       </a>
     </div>
+    <p data-closing-item class="mt-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs text-[#c7dcf0] sm:text-sm">
+      <span class="inline-flex items-center gap-1.5">
+        <Check size={14} strokeWidth={2.5} class="text-aqua" aria-hidden="true" />
+        Postulación sin costo
+      </span>
+      <span aria-hidden="true" class="hidden text-white/25 sm:inline">·</span>
+      <span class="inline-flex items-center gap-1.5">
+        <Check size={14} strokeWidth={2.5} class="text-aqua" aria-hidden="true" />
+        Respuesta directa por llamada o WhatsApp
+      </span>
+    </p>
   </div>
 </section>
 <style>
   .closing {
     background-image:
-      radial-gradient(ellipse at 50% 110%, #09496a 0%, transparent 62%),
-      radial-gradient(ellipse at 85% 20%, rgb(50 231 228 / 0.08) 0%, transparent 45%);
+      radial-gradient(ellipse at 50% 112% var(--in-oklab), #0a4e70 0%, transparent 62%),
+      radial-gradient(ellipse at 86% 18% var(--in-oklab), color-mix(in oklab, var(--color-aqua) 11%, transparent) 0%, transparent 48%);
   }
   .closing-title {
-    font-size: clamp(2.5rem, 5.2vw, 4.6rem);
-    line-height: 1.04;
-    letter-spacing: -0.038em;
+    font-size: clamp(2.15rem, 1.3rem + 3.4vw, 4.35rem);
+    line-height: 1.05;
+    letter-spacing: -0.036em;
   }
   .closing-rings {
     background: repeating-radial-gradient(circle at 50% 115%, transparent 0 54px, #50e2e524 55px, transparent 56px 84px);

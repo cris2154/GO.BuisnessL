@@ -10,11 +10,30 @@ export interface SheetWriteResult {
   duplicate?: boolean
 }
 
+export interface StoredAdminAuth {
+  username: string
+  passwordHash: string
+  updatedAt: string
+}
+
 export interface SheetConfigReadResult {
   mode: 'sheets-api' | 'webhook' | 'demo'
   config: SiteConfig | null
+  auth?: StoredAdminAuth | null
   error?: string
   outdatedScript?: boolean
+}
+
+export function sanitizeStoredAdminAuth(raw: unknown): StoredAdminAuth | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
+  const obj = raw as Record<string, unknown>
+  const username = String(obj.username ?? '').trim().slice(0, 40)
+  const passwordHash = String(obj.passwordHash ?? '').trim()
+  if (!username || !/^scrypt:[0-9a-f]{32}:[0-9a-f]{128}$/i.test(passwordHash)) return null
+  const updatedAtRaw = String(obj.updatedAt ?? '').trim()
+  const updatedAt =
+    updatedAtRaw && !Number.isNaN(Date.parse(updatedAtRaw)) ? updatedAtRaw : new Date().toISOString()
+  return { username, passwordHash, updatedAt }
 }
 
 export interface SheetConfigWriteResult {
@@ -340,25 +359,31 @@ export async function readSiteConfigFromSheets(): Promise<SheetConfigReadResult>
 
       const assembled: Record<string, unknown> = {}
       let found = false
+      let auth: StoredAdminAuth | null = null
       for (const [keyRaw, jsonRaw] of rows) {
         const key = (keyRaw ?? '').trim()
         if (!key || !jsonRaw) continue
         try {
           const parsed = JSON.parse(jsonRaw)
-          if (key === 'meta' && parsed && typeof parsed === 'object') {
+          if (key === 'auth') {
+            auth = sanitizeStoredAdminAuth(parsed)
+          } else if (key === 'meta' && parsed && typeof parsed === 'object') {
             assembled.version = (parsed as Record<string, unknown>).version
             assembled.updatedAt = (parsed as Record<string, unknown>).updatedAt
+            found = true
           } else {
             assembled[key] = parsed
+            found = true
           }
-          found = true
         } catch {
           // Ignore malformed row
         }
       }
+      if (found || auth) lastWarmupAt = Date.now()
       return {
         mode: 'sheets-api',
-        config: found ? sanitizeSiteConfig(assembled) : null
+        config: found ? sanitizeSiteConfig(assembled) : null,
+        auth
       }
     } catch (err) {
       return {
@@ -372,7 +397,7 @@ export async function readSiteConfigFromSheets(): Promise<SheetConfigReadResult>
   if (webhookUrl && webhookSecret) {
     try {
       const payloadJson = JSON.stringify({ secret: webhookSecret, action: 'getConfig' })
-      const body = await postWebhookJson<{ ok?: boolean; config?: unknown; error?: string }>(
+      const body = await postWebhookJson<{ ok?: boolean; config?: unknown; auth?: unknown; error?: string }>(
         webhookUrl,
         webhookSecret,
         payloadJson
@@ -380,11 +405,18 @@ export async function readSiteConfigFromSheets(): Promise<SheetConfigReadResult>
       if (body.ok !== true) {
         const errMsg = body.error || 'error desconocido'
         const outdatedScript = /edad inválida/i.test(errMsg)
-        return { mode: 'webhook', config: null, error: errMsg, outdatedScript }
+        return { mode: 'webhook', config: null, auth: null, error: errMsg, outdatedScript }
       }
+      lastWarmupAt = Date.now()
+      const rawCfgObj =
+        body.config && typeof body.config === 'object' && !Array.isArray(body.config)
+          ? (body.config as Record<string, unknown>)
+          : null
+      const auth = sanitizeStoredAdminAuth(body.auth ?? rawCfgObj?.auth)
       return {
         mode: 'webhook',
-        config: body.config ? sanitizeSiteConfig(body.config) : null
+        config: body.config ? sanitizeSiteConfig(body.config) : null,
+        auth
       }
     } catch (err) {
       return {
@@ -456,6 +488,7 @@ export async function saveSiteConfigToSheets(config: SiteConfig): Promise<SheetC
       if (!putRes.ok) {
         return { ok: false, mode: 'sheets-api', error: `Error escribiendo ConfigSitio (${putRes.status})` }
       }
+      lastWarmupAt = Date.now()
       return { ok: true, mode: 'sheets-api' }
     } catch (err) {
       return {
@@ -483,12 +516,120 @@ export async function saveSiteConfigToSheets(config: SiteConfig): Promise<SheetC
         const outdatedScript = /edad inválida/i.test(errMsg)
         return { ok: false, mode: 'webhook', error: errMsg, outdatedScript }
       }
+      lastWarmupAt = Date.now()
       return { ok: true, mode: 'webhook' }
     } catch (err) {
       return {
         ok: false,
         mode: 'webhook',
         error: err instanceof Error ? err.message : 'Error de red guardando en el webhook.'
+      }
+    }
+  }
+
+  return { ok: false, mode: 'demo', error: 'Sin credenciales de Google Sheets configuradas.' }
+}
+
+export async function saveAdminAuthToSheets(auth: StoredAdminAuth): Promise<SheetConfigWriteResult> {
+  const sheetId = readSecret('GOOGLE_SHEETS_ID')
+  const clientEmail = readSecret('GOOGLE_SERVICE_ACCOUNT_EMAIL')
+  const privateKey = readSecret('GOOGLE_PRIVATE_KEY')
+  const webhookUrl = readSecret('GOOGLE_SHEETS_WEBHOOK_URL')
+  const webhookSecret = readSecret('GOOGLE_SHEETS_WEBHOOK_SECRET')
+
+  if (sheetId && clientEmail && privateKey) {
+    try {
+      const token = await getGoogleAccessToken(clientEmail, privateKey)
+      const base = 'https://sheets.googleapis.com/v4/spreadsheets/' + encodeURIComponent(sheetId)
+      const headers = { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }
+
+      const metaRes = await fetch(`${base}?fields=sheets(properties(title))`, {
+        headers: { Authorization: 'Bearer ' + token },
+        signal: AbortSignal.timeout(8_000)
+      })
+      if (!metaRes.ok) {
+        return { ok: false, mode: 'sheets-api', error: `Error leyendo hoja (${metaRes.status})` }
+      }
+      const meta = (await metaRes.json()) as { sheets?: Array<{ properties?: { title?: string } }> }
+      const hasConfigTab = (meta.sheets ?? []).some((s) => s.properties?.title === CONFIG_SHEET_NAME)
+      if (!hasConfigTab) {
+        const createRes = await fetch(`${base}:batchUpdate`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            requests: [{ addSheet: { properties: { title: CONFIG_SHEET_NAME } } }]
+          }),
+          signal: AbortSignal.timeout(8_000)
+        })
+        if (!createRes.ok) {
+          return { ok: false, mode: 'sheets-api', error: 'No se pudo crear la pestaña ConfigSitio.' }
+        }
+        await fetch(`${base}/values/${encodeURIComponent(`${CONFIG_SHEET_NAME}!A1:C1`)}?valueInputOption=RAW`, {
+          method: 'PUT',
+          headers,
+          body: JSON.stringify({ values: [['Sección', 'Datos JSON', 'Actualizado']] }),
+          signal: AbortSignal.timeout(8_000)
+        })
+      }
+
+      const colRes = await fetch(`${base}/values/${encodeURIComponent(`${CONFIG_SHEET_NAME}!A2:A20`)}`, {
+        headers: { Authorization: 'Bearer ' + token },
+        signal: AbortSignal.timeout(8_000)
+      })
+      let targetRow = 8
+      if (colRes.ok) {
+        const colData = (await colRes.json()) as { values?: string[][] }
+        const colValues = colData.values ?? []
+        const existingIdx = colValues.findIndex(([key]) => (key ?? '').trim() === 'auth')
+        targetRow = existingIdx >= 0 ? existingIdx + 2 : Math.max(8, colValues.length + 2)
+      }
+
+      const rowValues = [['auth', JSON.stringify(auth), auth.updatedAt]]
+      const putUrl = `${base}/values/${encodeURIComponent(`${CONFIG_SHEET_NAME}!A${targetRow}:C${targetRow}`)}?valueInputOption=RAW`
+      const putRes = await fetch(putUrl, {
+        method: 'PUT',
+        headers,
+        body: JSON.stringify({ values: rowValues }),
+        signal: AbortSignal.timeout(9_000)
+      })
+      if (!putRes.ok) {
+        return { ok: false, mode: 'sheets-api', error: `Error escribiendo auth en ConfigSitio (${putRes.status})` }
+      }
+      lastWarmupAt = Date.now()
+      return { ok: true, mode: 'sheets-api' }
+    } catch (err) {
+      return {
+        ok: false,
+        mode: 'sheets-api',
+        error: err instanceof Error ? err.message : 'Error guardando contraseña encriptada en Google Sheets.'
+      }
+    }
+  }
+
+  if (webhookUrl && webhookSecret) {
+    try {
+      const payloadJson = JSON.stringify({
+        secret: webhookSecret,
+        action: 'saveAuth',
+        auth
+      })
+      const body = await postWebhookJson<{ ok?: boolean; authSaved?: boolean; error?: string }>(
+        webhookUrl,
+        webhookSecret,
+        payloadJson
+      )
+      if (body.ok !== true || body.authSaved !== true) {
+        const errMsg = body.error || 'Tu Apps Script aún no soporta guardar credenciales encriptadas (saveAuth).'
+        const outdatedScript = body.ok === true || /edad inválida|invalid/i.test(errMsg)
+        return { ok: false, mode: 'webhook', error: errMsg, outdatedScript }
+      }
+      lastWarmupAt = Date.now()
+      return { ok: true, mode: 'webhook' }
+    } catch (err) {
+      return {
+        ok: false,
+        mode: 'webhook',
+        error: err instanceof Error ? err.message : 'Error de red guardando credenciales en el webhook.'
       }
     }
   }

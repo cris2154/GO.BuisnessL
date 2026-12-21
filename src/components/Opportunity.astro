@@ -1,5 +1,7 @@
 ---
+import ArrowUpRight from 'lucide-astro/ArrowUpRight'
 import CalendarClock from 'lucide-astro/CalendarClock'
+import CheckCircle2 from 'lucide-astro/CheckCircle2'
 import Play from 'lucide-astro/Play'
 import UsersRound from 'lucide-astro/UsersRound'
 import staticImages from '../lib/static-images.generated.json'
@@ -15,26 +17,30 @@ interface Props {
 const content = Astro.props.content ?? DEFAULT_SITE_CONFIG.sections.opportunity
 const videoHref = Astro.props.videoHref ?? campaignMedia.mp4
 const durationLabel = Astro.props.durationLabel ?? DEFAULT_SITE_CONFIG.video.durationLabel
+
+const oppIcons = [UsersRound, CalendarClock]
 ---
 <section id="oportunidad" data-opportunity aria-labelledby="titulo-oportunidad" class="section bg-white text-ink">
-  <div class="wrap grid items-center gap-8 md:grid-cols-[.95fr_1.05fr] lg:gap-16">
+  <div class="wrap grid items-center gap-9 md:grid-cols-[.95fr_1.05fr] lg:gap-16">
     <div data-opp-left>
       <p class="kicker text-deep">{content.kicker}</p>
       <h2 id="titulo-oportunidad" class="mt-4 max-w-[18ch]">
         {content.titlePrefix} <span class="text-deep">{content.titleAccent}</span>
       </h2>
-      <p class="mt-5 max-w-[40ch] text-lg text-copy lg:text-xl">{content.description}</p>
+      <p class="copy-pretty mt-5 max-w-[44ch] text-base leading-relaxed text-copy sm:text-lg lg:text-[1.1875rem]">
+        {content.description}
+      </p>
 
       <a
         href={videoHref}
         data-video-link
         aria-haspopup="dialog"
-        class="group mt-6 flex max-w-md items-center gap-3 rounded-2xl border border-[#c9dce8] bg-mist/80 p-3.5 shadow-[0_8px_24px_rgba(6,25,53,0.05)] transition-colors hover:border-deep/45 hover:bg-mist sm:mt-8 sm:gap-4 sm:pr-5"
+        class="opp-video-card group mt-7 flex max-w-md items-center gap-3.5 rounded-2xl border border-[#c3d9e8] p-3.5 transition-all hover:border-deep/55 active:scale-[0.985] sm:mt-8 sm:gap-4 sm:pr-5"
       >
-        <span class="relative block h-22 w-15 shrink-0 overflow-hidden rounded-xl bg-ink shadow-sm">
+        <span class="relative block h-22 w-16 shrink-0 overflow-hidden rounded-xl bg-ink shadow-sm ring-1 ring-ink/10">
           <picture>
-            <source type="image/avif" srcset={staticImages.posterThumb.avifSrcSet} sizes="60px" />
-            <source type="image/webp" srcset={staticImages.posterThumb.webpSrcSet} sizes="60px" />
+            <source type="image/avif" srcset={staticImages.posterThumb.avifSrcSet} sizes="64px" />
+            <source type="image/webp" srcset={staticImages.posterThumb.webpSrcSet} sizes="64px" />
             <img
               src={staticImages.posterThumb.src}
               alt=""
@@ -52,34 +58,59 @@ const durationLabel = Astro.props.durationLabel ?? DEFAULT_SITE_CONFIG.video.dur
             </span>
           </span>
         </span>
-        <span class="min-w-0">
-          <span class="block text-xs font-bold tracking-[0.12em] text-deep uppercase">
-            {content.videoBadgePrefix} · {durationLabel}
+        <span class="min-w-0 flex-1">
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-deep/10 px-2.5 py-0.5 text-[0.6875rem] font-bold tracking-[0.1em] text-deep uppercase">
+            <span>{content.videoBadgePrefix}</span>
+            <span aria-hidden="true">·</span>
+            <span class="tabular-nums">{durationLabel}</span>
           </span>
-          <span class="mt-1 block font-bold leading-snug text-ink transition-colors group-hover:text-deep">
+          <span class="mt-1.5 block font-display text-base leading-snug font-bold text-ink transition-colors group-hover:text-deep">
             {content.videoCardTitle}
           </span>
         </span>
+        <ArrowUpRight
+          size={18}
+          aria-hidden="true"
+          class="shrink-0 text-deep/65 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-deep"
+        />
       </a>
     </div>
-    <div data-opp-card class="rounded-3xl bg-ink px-5 text-white shadow-[0_20px_50px_rgba(6,25,53,0.16)] lg:px-9">
-      <div data-opp-row class="flex flex-col items-start gap-3 border-b border-[#38516f] py-6 min-[25rem]:flex-row lg:gap-5 lg:py-9">
-        <span data-opp-icon class="mt-0.5 grid size-12 shrink-0 place-items-center rounded-2xl bg-white/8 text-aqua">
-          <UsersRound aria-hidden="true" size={26} />
-        </span>
-        <div>
-          <h3 class="text-xl font-bold leading-tight tracking-tight lg:text-2xl">{content.cards[0].title}</h3>
-          <p class="mt-2.5 text-[#dce8f6] lg:text-lg">{content.cards[0].description}</p>
-        </div>
-      </div>
-      <div data-opp-row class="flex flex-col items-start gap-3 py-6 min-[25rem]:flex-row lg:gap-5 lg:py-9">
-        <span data-opp-icon class="mt-0.5 grid size-12 shrink-0 place-items-center rounded-2xl bg-white/8 text-aqua">
-          <CalendarClock aria-hidden="true" size={26} />
-        </span>
-        <div>
-          <h3 class="text-xl font-bold leading-tight tracking-tight lg:text-2xl">{content.cards[1].title}</h3>
-          <p class="mt-2.5 text-[#dce8f6] lg:text-lg">{content.cards[1].description}</p>
-        </div>
+
+    <div data-opp-card class="opp-panel relative overflow-hidden rounded-3xl border border-white/10 bg-ink px-5 text-white lg:px-9">
+      {content.cards.map((card, idx) => {
+        const Icon = oppIcons[idx] ?? UsersRound
+        return (
+          <div
+            data-opp-row
+            class:list={[
+              'relative flex flex-col items-start gap-3.5 py-6 min-[25rem]:flex-row lg:gap-5 lg:py-8',
+              idx === 0 ? 'border-b border-white/12' : ''
+            ]}
+          >
+            <span data-opp-icon class="mt-0.5 grid size-12 shrink-0 place-items-center rounded-2xl border border-aqua/22 bg-aqua/10 text-aqua">
+              <Icon aria-hidden="true" size={24} strokeWidth={1.9} />
+            </span>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-display text-xs font-bold tracking-[0.16em] text-aqua/75 uppercase">
+                  0{idx + 1}
+                </span>
+              </div>
+              <h3 class="mt-1 text-xl font-bold leading-snug tracking-tight text-white lg:text-[1.45rem]">
+                {card.title}
+              </h3>
+              <p class="copy-pretty mt-2 text-[0.96875rem] leading-relaxed text-[#d7e7f7] lg:text-[1.0625rem]">
+                {card.description}
+              </p>
+            </div>
+          </div>
+        )
+      })}
+      <div class="relative flex items-center gap-2.5 border-t border-white/12 py-5 text-sm text-[#cde2f7]">
+        <CheckCircle2 size={18} class="shrink-0 text-aqua" aria-hidden="true" />
+        <p class="copy-pretty leading-snug">
+          Inducción inicial gratuita y acompañamiento real desde tu primer día.
+        </p>
       </div>
     </div>
   </div>
@@ -87,6 +118,28 @@ const durationLabel = Astro.props.durationLabel ?? DEFAULT_SITE_CONFIG.video.dur
 <style>
   #oportunidad {
     position: relative;
+  }
+  .opp-video-card {
+    background: linear-gradient(135deg var(--in-oklab), var(--color-mist) 0%, white 100%);
+    box-shadow:
+      0 1px 0 inset white,
+      0 12px 30px -12px rgb(6 25 53 / 0.14),
+      0 2px 6px rgb(6 25 53 / 0.05);
+  }
+  .opp-video-card:hover {
+    box-shadow:
+      0 1px 0 inset white,
+      0 18px 36px -12px rgb(6 25 53 / 0.18),
+      0 4px 10px rgb(6 25 53 / 0.06);
+  }
+  .opp-panel {
+    background-image:
+      radial-gradient(circle 22rem at 96% 4% var(--in-oklab), color-mix(in oklab, var(--color-aqua) 14%, transparent), transparent 65%),
+      radial-gradient(circle 18rem at 8% 98% var(--in-oklab), rgb(14 78 134 / 0.34), transparent 70%);
+    box-shadow:
+      0 1px 0 inset rgb(255 255 255 / 0.12),
+      0 28px 60px -18px rgb(6 25 53 / 0.34),
+      0 8px 20px -8px rgb(6 25 53 / 0.18);
   }
   #oportunidad::before {
     content: '';

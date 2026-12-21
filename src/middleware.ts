@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto'
 import { isIP } from 'node:net'
+import { brotliCompressSync, constants as zlibConstants, gzipSync } from 'node:zlib'
 import { defineMiddleware } from 'astro:middleware'
-import { getCachedHomeHtml, setCachedHomeHtml } from './lib/site-store'
+import { getCachedHomeHtml, setCachedHomeHtml, type CachedHomeResponse } from './lib/site-store'
 
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 
@@ -102,6 +103,76 @@ function applySecurityHeaders(headers: Headers, isHttps: boolean) {
   }
 }
 
+function negotiateEncoding(acceptEncodingHeader: string | null): 'br' | 'gzip' | null {
+  if (!acceptEncodingHeader) return null
+  const qValues = new Map<string, number>()
+  for (const rawPart of acceptEncodingHeader.split(',')) {
+    const [rawName, ...params] = rawPart.trim().toLowerCase().split(';')
+    if (!rawName) continue
+    let q = 1
+    for (const param of params) {
+      const [key, val] = param.trim().split('=')
+      if (key === 'q') {
+        const parsed = Number(val)
+        q = Number.isFinite(parsed) ? parsed : 0
+      }
+    }
+    qValues.set(rawName, q)
+  }
+
+  const wildcard = qValues.get('*') ?? 0
+  const score = (enc: string) => (qValues.has(enc) ? (qValues.get(enc) ?? 0) : wildcard)
+  const brQ = score('br')
+  const gzipQ = score('gzip')
+
+  if (brQ > 0 && brQ >= gzipQ) return 'br'
+  if (gzipQ > 0) return 'gzip'
+  if (brQ > 0) return 'br'
+  return null
+}
+
+function matchesIfNoneMatch(headerValue: string | null, strongEtag: string): boolean {
+  if (!headerValue) return false
+  const trimmed = headerValue.trim()
+  if (trimmed === '*') return true
+  const weakEtag = `W/${strongEtag}`
+  return trimmed
+    .split(',')
+    .map((part) => part.trim())
+    .some((tag) => tag === strongEtag || tag === weakEtag)
+}
+
+function buildCachedHomeResponse(
+  request: Request,
+  cached: CachedHomeResponse,
+  isHttps: boolean
+): Response {
+  const isHead = request.method === 'HEAD'
+  const encoding = isHead ? null : negotiateEncoding(request.headers.get('accept-encoding'))
+  const etag = encoding ? `W/${cached.etag}` : cached.etag
+
+  const headers = new Headers({
+    'Content-Type': 'text/html; charset=utf-8',
+    'Cache-Control': 'public, max-age=0, must-revalidate',
+    Vary: 'Accept-Encoding',
+    ETag: etag
+  })
+  if (cached.csp) headers.set('Content-Security-Policy', cached.csp)
+  applySecurityHeaders(headers, isHttps)
+
+  if (matchesIfNoneMatch(request.headers.get('if-none-match'), cached.etag)) {
+    return new Response(null, { status: 304, headers })
+  }
+
+  const payload = encoding === 'br' ? cached.br : encoding === 'gzip' ? cached.gzip : cached.html
+  if (encoding) {
+    headers.set('Content-Encoding', encoding)
+  }
+  headers.set('Content-Length', String(payload.byteLength))
+
+  return new Response(isHead ? null : new Uint8Array(payload), { status: 200, headers })
+}
+
 function isCrossOriginMutation(
   request: Request,
   url: URL,
@@ -164,29 +235,17 @@ export const onRequest = defineMiddleware(async (context, next) => {
     }
   }
 
-  // Caché HTML en RAM para GET / (en producción): ~0 CPU por visita, se invalida al guardar en /admin.
+  // Caché HTML precomprimido (br/gzip/raw) en RAM para GET/HEAD / (incluye ?utm_source, ?fbclid, etc.):
+  // ~0 CPU por visita y se invalida al instante al guardar cambios en /admin.
   const canUseHomeCache =
     !import.meta.env.DEV &&
-    request.method === 'GET' &&
-    url.pathname === '/' &&
-    url.search === ''
+    (request.method === 'GET' || request.method === 'HEAD') &&
+    url.pathname === '/'
 
   if (canUseHomeCache) {
     const cached = getCachedHomeHtml()
     if (cached) {
-      const headers = new Headers({
-        'Content-Type': 'text/html; charset=utf-8',
-        'Cache-Control': 'public, max-age=0, must-revalidate',
-        ETag: cached.etag
-      })
-      if (cached.csp) headers.set('Content-Security-Policy', cached.csp)
-      applySecurityHeaders(headers, isHttps)
-
-      const ifNoneMatch = request.headers.get('if-none-match')?.trim()
-      if (ifNoneMatch && (ifNoneMatch === cached.etag || ifNoneMatch === `W/${cached.etag}`)) {
-        return new Response(null, { status: 304, headers })
-      }
-      return new Response(new Uint8Array(cached.html), { status: 200, headers })
+      return buildCachedHomeResponse(request, cached, isHttps)
     }
   }
 
@@ -204,20 +263,31 @@ export const onRequest = defineMiddleware(async (context, next) => {
 
   if (
     canUseHomeCache &&
+    request.method === 'GET' &&
     response.status === 200 &&
     (headers.get('Content-Type') || '').toLowerCase().includes('text/html')
   ) {
     const htmlBuffer = Buffer.from(await response.arrayBuffer())
     const etag = `"${createHash('sha256').update(htmlBuffer).digest('base64url').slice(0, 20)}"`
     const csp = headers.get('Content-Security-Policy')
-    setCachedHomeHtml({ html: htmlBuffer, etag, csp, version: Date.now() })
-    headers.set('ETag', etag)
-    headers.set('Cache-Control', 'public, max-age=0, must-revalidate')
-    return new Response(new Uint8Array(htmlBuffer), {
-      status: 200,
-      statusText: response.statusText,
-      headers
+    const br = brotliCompressSync(htmlBuffer, {
+      params: {
+        [zlibConstants.BROTLI_PARAM_MODE]: zlibConstants.BROTLI_MODE_TEXT,
+        [zlibConstants.BROTLI_PARAM_QUALITY]: 6,
+        [zlibConstants.BROTLI_PARAM_SIZE_HINT]: htmlBuffer.byteLength
+      }
     })
+    const gzip = gzipSync(htmlBuffer, { level: 7 })
+    const entry: CachedHomeResponse = {
+      html: htmlBuffer,
+      br,
+      gzip,
+      etag,
+      csp,
+      version: Date.now()
+    }
+    setCachedHomeHtml(entry)
+    return buildCachedHomeResponse(request, entry, isHttps)
   }
 
   return new Response(response.body, {

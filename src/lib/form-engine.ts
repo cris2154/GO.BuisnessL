@@ -35,7 +35,9 @@ export function normalizeDynamicSubmission(
     const maxLen = field.maxLength ?? (field.type === 'textarea' ? 1000 : 180)
     const str = typeof raw === 'string' || typeof raw === 'number' ? String(raw) : ''
 
-    if (field.type === 'number' || field.type === 'tel' || field.type === 'email') {
+    if (field.type === 'tel') {
+      values[field.id] = str.trim().replace(/[\s().-]+/g, '').slice(0, maxLen)
+    } else if (field.type === 'number' || field.type === 'email') {
       values[field.id] = str.trim().slice(0, maxLen)
     } else if (field.type === 'textarea') {
       values[field.id] = str.trim().replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').slice(0, maxLen)

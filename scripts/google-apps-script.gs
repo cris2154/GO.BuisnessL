@@ -173,29 +173,33 @@ function getOrCreateConfigSheet(sheetId, createIfMissing) {
 function handleGetConfig(sheetId) {
   const sheet = getOrCreateConfigSheet(sheetId, false)
   if (!sheet || sheet.getLastRow() <= 1) {
-    return jsonOut({ ok: true, config: null })
+    return jsonOut({ ok: true, config: null, auth: null })
   }
   const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 2).getValues()
   const config = {}
-  let foundAny = false
+  let auth = null
+  let foundConfig = false
   for (let i = 0; i < rows.length; i++) {
     const key = String(rows[i][0] || '').trim()
     const rawJson = String(rows[i][1] || '').trim()
     if (!key || !rawJson) continue
     try {
       const parsed = JSON.parse(rawJson)
-      if (key === 'meta' && parsed && typeof parsed === 'object') {
+      if (key === 'auth' && parsed && typeof parsed === 'object') {
+        auth = parsed
+      } else if (key === 'meta' && parsed && typeof parsed === 'object') {
         config.version = parsed.version
         config.updatedAt = parsed.updatedAt
+        foundConfig = true
       } else {
         config[key] = parsed
+        foundConfig = true
       }
-      foundAny = true
     } catch (err) {
       console.warn('[apps-script] JSON inválido en ConfigSitio fila', i + 2, err)
     }
   }
-  return jsonOut({ ok: true, config: foundAny ? config : null })
+  return jsonOut({ ok: true, config: foundConfig ? config : null, auth: auth })
 }
 
 function handleSaveConfig(sheetId, config) {
@@ -207,6 +211,20 @@ function handleSaveConfig(sheetId, config) {
   try {
     const sheet = getOrCreateConfigSheet(sheetId, true)
     const nowIso = String(config.updatedAt || new Date().toISOString())
+    const lastRow = sheet.getLastRow()
+
+    // Conserva la fila encriptada `auth` si ya existía en ConfigSitio.
+    let existingAuthRow = null
+    if (lastRow > 1) {
+      const prevRows = sheet.getRange(2, 1, lastRow - 1, 3).getValues()
+      for (let i = 0; i < prevRows.length; i++) {
+        if (String(prevRows[i][0] || '').trim() === 'auth' && String(prevRows[i][1] || '').trim()) {
+          existingAuthRow = ['auth', String(prevRows[i][1]), String(prevRows[i][2] || nowIso)]
+          break
+        }
+      }
+    }
+
     const rows = [
       ['meta', JSON.stringify({ version: config.version || 1, updatedAt: nowIso }), nowIso],
       ['seo', JSON.stringify(config.seo || {}), nowIso],
@@ -215,7 +233,10 @@ function handleSaveConfig(sheetId, config) {
       ['sections', JSON.stringify(config.sections || {}), nowIso],
       ['form', JSON.stringify(config.form || {}), nowIso]
     ]
-    const lastRow = sheet.getLastRow()
+    if (existingAuthRow) {
+      rows.push(existingAuthRow)
+    }
+
     if (lastRow > 1) {
       sheet.getRange(2, 1, lastRow - 1, 3).clearContent()
     }
@@ -224,6 +245,66 @@ function handleSaveConfig(sheetId, config) {
     target.setValues(rows)
     SpreadsheetApp.flush()
     return jsonOut({ ok: true, version: config.version || 1, updatedAt: nowIso })
+  } finally {
+    lock.releaseLock()
+  }
+}
+
+function handleGetAuth(sheetId) {
+  const sheet = getOrCreateConfigSheet(sheetId, false)
+  if (!sheet || sheet.getLastRow() <= 1) {
+    return jsonOut({ ok: true, auth: null })
+  }
+  const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 2).getValues()
+  for (let i = 0; i < rows.length; i++) {
+    if (String(rows[i][0] || '').trim() === 'auth') {
+      try {
+        const parsed = JSON.parse(String(rows[i][1] || '').trim())
+        return jsonOut({ ok: true, auth: parsed && typeof parsed === 'object' ? parsed : null })
+      } catch (err) {
+        return jsonOut({ ok: true, auth: null })
+      }
+    }
+  }
+  return jsonOut({ ok: true, auth: null })
+}
+
+function handleSaveAuth(sheetId, auth) {
+  if (!auth || typeof auth !== 'object') {
+    return jsonOut({ ok: false, error: 'invalid_auth' })
+  }
+  const username = String(auth.username || 'admin').trim().slice(0, 40)
+  const passwordHash = String(auth.passwordHash || '').trim()
+  if (!/^scrypt:[0-9a-f]{32}:[0-9a-f]{128}$/i.test(passwordHash)) {
+    return jsonOut({ ok: false, error: 'invalid_password_hash' })
+  }
+  const nowIso = String(auth.updatedAt || new Date().toISOString())
+  const recordJson = JSON.stringify({
+    username: username || 'admin',
+    passwordHash: passwordHash,
+    updatedAt: nowIso
+  })
+
+  const lock = LockService.getScriptLock()
+  lock.waitLock(10000)
+  try {
+    const sheet = getOrCreateConfigSheet(sheetId, true)
+    const lastRow = sheet.getLastRow()
+    let targetRow = lastRow + 1
+    if (lastRow > 1) {
+      const keys = sheet.getRange(2, 1, lastRow - 1, 1).getValues()
+      for (let i = 0; i < keys.length; i++) {
+        if (String(keys[i][0] || '').trim() === 'auth') {
+          targetRow = i + 2
+          break
+        }
+      }
+    }
+    const target = sheet.getRange(targetRow, 1, 1, 3)
+    target.setNumberFormat('@')
+    target.setValues([['auth', recordJson, nowIso]])
+    SpreadsheetApp.flush()
+    return jsonOut({ ok: true, authSaved: true, updatedAt: nowIso })
   } finally {
     lock.releaseLock()
   }
@@ -279,7 +360,7 @@ function jsonOut(obj) {
 }
 
 function doGet() {
-  return jsonOut({ ok: true, warm: true, capabilities: ['submit', 'dynamic-fields', 'config'] })
+  return jsonOut({ ok: true, warm: true, capabilities: ['submit', 'dynamic-fields', 'config', 'auth'] })
 }
 
 function buildDynamicRow(sheet, idNum, submissionId, payload) {
@@ -399,6 +480,12 @@ function doPost(e) {
     }
     if (action === 'saveConfig') {
       return handleSaveConfig(allProps.SHEET_ID, payload.config)
+    }
+    if (action === 'getAuth') {
+      return handleGetAuth(allProps.SHEET_ID)
+    }
+    if (action === 'saveAuth') {
+      return handleSaveAuth(allProps.SHEET_ID, payload.auth)
     }
 
     // Validación legacy solo si llega un payload antiguo sin arreglo dinámico `fields`.

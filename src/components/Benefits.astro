@@ -27,24 +27,32 @@ const benefits = content.items.map((item) => ({
   Icon: iconMap[item.icon] ?? MessagesSquare
 }))
 ---
-<section id="beneficios" data-benefits aria-labelledby="titulo-beneficios" class="benefits bg-grain section relative isolate border-y border-white/10 bg-ink text-white">
+<section id="beneficios" data-benefits aria-labelledby="titulo-beneficios" class="benefits bg-grain section relative isolate overflow-hidden border-y border-white/10 bg-ink text-white">
+  <div class="benefits-glow pointer-events-none absolute inset-0 -z-10" aria-hidden="true"></div>
   <div class="wrap">
     <div data-reveal class="max-w-2xl">
       <p class="kicker text-aqua">{content.kicker}</p>
       <h2 id="titulo-beneficios" class="mt-4 text-white">{content.title}</h2>
-      <p class="mt-4 text-lg text-mist">{content.subtitle}</p>
+      <p class="copy-pretty mt-4 max-w-[54ch] text-base leading-relaxed text-[#d4e6f7] sm:text-lg">
+        {content.subtitle}
+      </p>
     </div>
-    <ul class="mt-7 grid gap-4 sm:mt-10 sm:grid-cols-2 sm:gap-5 lg:mt-12 lg:gap-6 xl:grid-cols-4">
-      {benefits.map(({ slug, Icon, title, text, summary, points }) => (
+    <ul class="mt-8 grid gap-4 sm:mt-10 sm:grid-cols-2 sm:gap-5 lg:mt-12 lg:gap-6 xl:grid-cols-4">
+      {benefits.map(({ slug, Icon, title, text, summary, points }, idx) => (
         <li
           data-benefit
-          class="benefit-card group relative flex flex-col items-start gap-3 rounded-3xl border border-[#2b3e59] bg-[#132641] p-5 shadow-[0_12px_30px_rgba(3,17,39,0.28)] transition-colors duration-200 hover:border-aqua/50 hover:bg-[#173052] hover:shadow-[0_20px_42px_rgba(3,17,39,0.45)] min-[25rem]:flex-row sm:block sm:p-7"
+          class="benefit-card group relative flex flex-col items-start gap-3.5 rounded-3xl p-5 min-[25rem]:flex-row sm:flex-col sm:p-7"
         >
-          <span data-icon class="grid size-12 shrink-0 place-items-center rounded-2xl bg-aqua/10 text-aqua sm:mb-6 sm:size-14">
-            <Icon size={26} strokeWidth={1.9} aria-hidden="true" />
-          </span>
-          <div class="min-w-0">
-            <h3 class="text-xl font-bold leading-tight tracking-tight text-white">
+          <div class="flex shrink-0 items-center justify-between gap-3 sm:mb-4 sm:w-full">
+            <span data-icon class="grid size-12 shrink-0 place-items-center rounded-2xl border border-aqua/22 bg-aqua/10 text-aqua sm:size-13">
+              <Icon size={24} strokeWidth={1.9} aria-hidden="true" />
+            </span>
+            <span aria-hidden="true" class="hidden font-display text-xs font-bold tracking-[0.16em] text-aqua/50 transition-colors group-hover:text-aqua/90 sm:inline">
+              0{idx + 1}
+            </span>
+          </div>
+          <div class="flex min-w-0 flex-1 flex-col sm:w-full">
+            <h3 class="text-[1.1875rem] font-bold leading-snug tracking-tight text-white">
               <button
                 type="button"
                 data-benefit-trigger={slug}
@@ -58,10 +66,10 @@ const benefits = content.items.map((item) => ({
                 {title}
               </button>
             </h3>
-            <p class="mt-2.5 text-[#dce8f6]">{text}</p>
-            <span aria-hidden="true" class="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-aqua/85 transition-colors group-hover:text-aqua">
-              {content.moreLabel}
-              <ArrowUpRight size={14} strokeWidth={2.2} />
+            <p class="copy-pretty mt-2.5 text-[0.9375rem] leading-relaxed text-[#d3e4f5]">{text}</p>
+            <span aria-hidden="true" class="mt-4 inline-flex items-center gap-1.5 text-xs font-bold tracking-wide text-aqua/85 transition-colors group-hover:text-aqua sm:mt-auto sm:pt-5">
+              <span>{content.moreLabel}</span>
+              <ArrowUpRight size={14} strokeWidth={2.4} class="transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </span>
           </div>
         </li>
@@ -76,7 +84,7 @@ const benefits = content.items.map((item) => ({
     closedby="any"
     aria-labelledby="beneficio-dialog-titulo"
     aria-describedby="beneficio-dialog-resumen"
-    class="fixed inset-0 m-auto max-h-[90dvh] w-[92%] max-w-md overflow-y-auto rounded-3xl border border-white/15 bg-ink p-0 text-left text-white shadow-2xl"
+    class="benefit-dialog fixed inset-0 m-auto max-h-[90dvh] w-[92%] max-w-md overflow-y-auto rounded-3xl border border-white/15 bg-ink p-0 text-left text-white shadow-2xl"
   >
     <div class="relative p-6 sm:p-8">
       <div class="flex items-center justify-between gap-4 border-b border-white/10 pb-4">
@@ -93,33 +101,41 @@ const benefits = content.items.map((item) => ({
             type="submit"
             data-benefit-close
             aria-label="Cerrar detalle del beneficio"
-            class="grid size-10 place-items-center rounded-full bg-white/8 text-white transition-colors hover:bg-white/15 hover:text-aqua"
+            class="grid size-10 place-items-center rounded-full border border-white/12 bg-white/6 text-white transition-colors hover:border-aqua/50 hover:bg-white/12 hover:text-aqua active:scale-95"
           >
-            <X size={19} aria-hidden="true" />
+            <X size={18} aria-hidden="true" />
           </button>
         </form>
       </div>
 
-      <div class="mt-6 flex items-center gap-3.5">
+      <p class="mt-5 inline-flex items-center gap-2 rounded-full border border-aqua/25 bg-aqua/10 px-3 py-1 text-[0.6875rem] font-bold tracking-[0.12em] text-aqua uppercase">
+        Beneficio del programa
+      </p>
+
+      <div class="mt-4 flex items-center gap-3.5">
         <span
           data-benefit-icon
           aria-hidden="true"
-          class="grid size-12 shrink-0 place-items-center rounded-2xl bg-aqua/12 text-aqua"
+          class="grid size-12 shrink-0 place-items-center rounded-2xl border border-aqua/25 bg-aqua/12 text-aqua"
         ></span>
         <h1 id="beneficio-dialog-titulo" data-benefit-heading class="font-display text-2xl leading-tight font-bold text-white">
           {benefits[0]?.title}
         </h1>
       </div>
 
-      <p id="beneficio-dialog-resumen" data-benefit-summary class="mt-4 text-sm leading-relaxed text-[#dce8f6] sm:text-base">
+      <p id="beneficio-dialog-resumen" data-benefit-summary class="copy-pretty mt-4 text-sm leading-relaxed text-[#d7e7f7] sm:text-[0.96875rem]">
         {benefits[0]?.summary}
       </p>
 
-      <ul data-benefit-points class="mt-5 space-y-2.5 text-sm text-mist"></ul>
+      <div class="mt-5 rounded-2xl border border-white/10 bg-white/[0.04] p-4">
+        <ul data-benefit-points class="space-y-3 text-sm leading-snug text-[#e2eefb]"></ul>
+      </div>
 
       <template data-benefit-point-tpl>
         <li class="flex items-start gap-2.5">
-          <Check size={16} strokeWidth={2.5} class="mt-0.5 shrink-0 text-aqua" aria-hidden="true" />
+          <span class="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-aqua/15 text-aqua" aria-hidden="true">
+            <Check size={13} strokeWidth={2.75} />
+          </span>
           <span></span>
         </li>
       </template>
@@ -136,7 +152,7 @@ const benefits = content.items.map((item) => ({
           <button
             type="submit"
             autofocus
-            class="inline-flex min-h-12 w-full items-center justify-center rounded-full border border-white/20 bg-white/5 px-5 text-sm font-bold text-white transition-colors hover:border-aqua hover:text-aqua"
+            class="inline-flex min-h-12 w-full items-center justify-center rounded-full border border-white/20 bg-white/5 px-5 text-sm font-bold text-white transition-colors hover:border-aqua hover:text-aqua active:scale-95"
           >
             {content.dialogCloseLabel}
           </button>
@@ -151,9 +167,31 @@ const benefits = content.items.map((item) => ({
       linear-gradient(to bottom, var(--color-ink) 2px, transparent 3rem),
       linear-gradient(to top, var(--color-ink) 2px, transparent 3rem);
   }
+  .benefits-glow {
+    background:
+      radial-gradient(ellipse 46rem 24rem at 50% 0% var(--in-oklab), color-mix(in oklab, var(--color-aqua) 10%, transparent), transparent 72%),
+      radial-gradient(circle 28rem at 88% 85% var(--in-oklab), rgb(14 76 130 / 0.28), transparent 70%);
+  }
+  .benefit-card {
+    border: 1px solid rgb(186 226 255 / 0.14);
+    background: linear-gradient(180deg var(--in-oklab), rgb(21 44 77 / 0.88), rgb(13 30 57 / 0.94));
+    box-shadow:
+      0 1px 0 inset rgb(255 255 255 / 0.08),
+      0 14px 34px -12px rgb(3 17 39 / 0.48);
+  }
+  .benefit-card:hover {
+    border-color: color-mix(in oklab, var(--color-aqua) 48%, transparent);
+    background: linear-gradient(180deg var(--in-oklab), rgb(25 53 91 / 0.95), rgb(16 37 69 / 0.98));
+    box-shadow:
+      0 1px 0 inset color-mix(in oklab, var(--color-aqua) 28%, transparent),
+      0 22px 44px -14px rgb(3 17 39 / 0.62);
+  }
   .benefit-card:has(.benefit-trigger:focus-visible) {
     outline: 3px solid var(--color-aqua);
     outline-offset: 3px;
+  }
+  .benefit-dialog {
+    background-image: radial-gradient(circle 22rem at 92% 4% var(--in-oklab), color-mix(in oklab, var(--color-aqua) 12%, transparent), transparent 65%);
   }
 </style>
 <script>

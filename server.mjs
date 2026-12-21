@@ -1,6 +1,8 @@
+import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import http from 'node:http'
 import { isIP } from 'node:net'
+import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import zlib from 'node:zlib'
 
@@ -19,6 +21,17 @@ const MIN_COMPRESS_BYTES = 512
 
 const FALLBACK_API_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'"
 const SVG_CSP = "default-src 'none'; sandbox"
+const STATIC_CONTENT_TYPES = new Map([
+  ['.js', 'application/javascript; charset=utf-8'],
+  ['.mjs', 'application/javascript; charset=utf-8'],
+  ['.css', 'text/css; charset=utf-8'],
+  ['.svg', 'image/svg+xml'],
+  ['.xml', 'application/xml; charset=utf-8'],
+  ['.txt', 'text/plain; charset=utf-8'],
+  ['.vtt', 'text/vtt; charset=utf-8'],
+  ['.json', 'application/json; charset=utf-8'],
+  ['.webmanifest', 'application/manifest+json']
+])
 let notFoundCsp = FALLBACK_API_CSP
 
 try {
@@ -30,6 +43,58 @@ try {
 } catch {
   // Fallback seguro si no existe dist/_headers.json
 }
+
+function buildPrecompressedIndex() {
+  const map = new Map()
+  const clientDir = fileURLToPath(new URL('./dist/client', import.meta.url))
+  const preDir = fileURLToPath(new URL('./dist/.precompressed', import.meta.url))
+  if (!fs.existsSync(clientDir) || !fs.existsSync(preDir)) return map
+
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name)
+      if (entry.isDirectory()) {
+        walk(full)
+        continue
+      }
+      if (!entry.isFile()) continue
+      const ext = path.extname(entry.name).toLowerCase()
+      const contentType = STATIC_CONTENT_TYPES.get(ext)
+      if (!contentType) continue
+
+      const rel = path.relative(clientDir, full)
+      const brPath = path.join(preDir, `${rel}.br`)
+      const gzPath = path.join(preDir, `${rel}.gz`)
+      const hasBr = fs.existsSync(brPath)
+      const hasGz = fs.existsSync(gzPath)
+      if (!hasBr && !hasGz) continue
+
+      const rawBuf = fs.readFileSync(full)
+      const etag = `"${createHash('sha256').update(rawBuf).digest('base64url').slice(0, 16)}"`
+      const urlPath = '/' + rel.split(path.sep).join('/')
+      map.set(urlPath, {
+        rawPath: full,
+        rawSize: rawBuf.byteLength,
+        brPath: hasBr ? brPath : null,
+        brSize: hasBr ? fs.statSync(brPath).size : 0,
+        gzPath: hasGz ? gzPath : null,
+        gzSize: hasGz ? fs.statSync(gzPath).size : 0,
+        contentType,
+        etag,
+        isSvg: ext === '.svg'
+      })
+    }
+  }
+
+  try {
+    walk(clientDir)
+  } catch {
+    // Si falla el escaneo, Astro servirá los estáticos normalmente.
+  }
+  return map
+}
+
+const precompressedAssets = buildPrecompressedIndex()
 
 function normalizeIp(raw) {
   if (!raw || typeof raw !== 'string') return ''
@@ -160,13 +225,15 @@ function cacheControlFor(rawUrl = '/') {
   return 'public, max-age=0, must-revalidate'
 }
 
-function applyResponsePolicies(req, res, trustedProxy) {
+function isRequestHttps(req, trustedProxy) {
   const forwardedProto = String(req.headers['x-forwarded-proto'] || '')
     .split(',')[0]
     .trim()
     .toLowerCase()
-  const isHttps = Boolean(req.socket?.encrypted) || (trustedProxy && forwardedProto === 'https')
+  return Boolean(req.socket?.encrypted) || (trustedProxy && forwardedProto === 'https')
+}
 
+function setSecurityHeaders(res, isHttps) {
   res.setHeader('X-Content-Type-Options', 'nosniff')
   res.setHeader('X-Frame-Options', 'DENY')
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
@@ -176,6 +243,91 @@ function applyResponsePolicies(req, res, trustedProxy) {
   if (isHttps) {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
   }
+}
+
+function matchesIfNoneMatch(headerValue, strongEtag) {
+  if (!headerValue || typeof headerValue !== 'string') return false
+  const trimmed = headerValue.trim()
+  if (trimmed === '*') return true
+  const weakEtag = `W/${strongEtag}`
+  return trimmed
+    .split(',')
+    .map((part) => part.trim())
+    .some((tag) => tag === strongEtag || tag === weakEtag)
+}
+
+function tryServePrecompressedAsset(req, res, trustedProxy) {
+  if ((req.method !== 'GET' && req.method !== 'HEAD') || req.headers.range) return false
+
+  let pathname = pathnameFrom(req.url)
+  try {
+    pathname = decodeURIComponent(pathname)
+  } catch {
+    return false
+  }
+
+  const asset = precompressedAssets.get(pathname)
+  if (!asset) return false
+
+  const isHttps = isRequestHttps(req, trustedProxy)
+  setSecurityHeaders(res, isHttps)
+  res.setHeader('Content-Type', asset.contentType)
+  res.setHeader('Cache-Control', cacheControlFor(req.url))
+  res.setHeader('Vary', 'Accept-Encoding')
+  if (asset.isSvg) {
+    res.setHeader('Content-Security-Policy', SVG_CSP)
+  }
+
+  const preferred = req.method === 'HEAD' ? null : negotiateEncoding(req.headers['accept-encoding'])
+  let encoding = null
+  let filePath = asset.rawPath
+  let size = asset.rawSize
+
+  if (preferred === 'br' && asset.brPath) {
+    encoding = 'br'
+    filePath = asset.brPath
+    size = asset.brSize
+  } else if (preferred === 'gzip' && asset.gzPath) {
+    encoding = 'gzip'
+    filePath = asset.gzPath
+    size = asset.gzSize
+  }
+
+  const etag = encoding ? `W/${asset.etag}` : asset.etag
+  res.setHeader('ETag', etag)
+
+  if (matchesIfNoneMatch(req.headers['if-none-match'], asset.etag)) {
+    res.writeHead(304)
+    res.end()
+    return true
+  }
+
+  if (encoding) {
+    res.setHeader('Content-Encoding', encoding)
+  }
+  res.setHeader('Content-Length', String(size))
+  res.writeHead(200)
+
+  if (req.method === 'HEAD') {
+    res.end()
+    return true
+  }
+
+  const stream = fs.createReadStream(filePath)
+  stream.on('error', () => {
+    if (!res.headersSent) res.statusCode = 500
+    res.destroy()
+  })
+  res.on('close', () => {
+    if (!stream.destroyed) stream.destroy()
+  })
+  stream.pipe(res)
+  return true
+}
+
+function applyResponsePolicies(req, res, trustedProxy) {
+  const isHttps = isRequestHttps(req, trustedProxy)
+  setSecurityHeaders(res, isHttps)
 
   const pathname = pathnameFrom(req.url)
   const desiredCacheControl = cacheControlFor(req.url)
@@ -360,6 +512,7 @@ function applyResponsePolicies(req, res, trustedProxy) {
 
 const server = http.createServer((req, res) => {
   const trustedProxy = sanitizeForwardedHeaders(req)
+  if (tryServePrecompressedAsset(req, res, trustedProxy)) return
   applyResponsePolicies(req, res, trustedProxy)
   handler(req, res)
 })

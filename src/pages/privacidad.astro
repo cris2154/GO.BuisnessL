@@ -21,14 +21,14 @@ import BrandLogo from '../components/BrandLogo.astro'
       Ir al contenido principal
     </a>
 
-    <header class="bg-ink text-white">
+    <header class="border-b border-white/10 bg-ink text-white">
       <div class="wrap flex min-h-18 items-center justify-between gap-4 py-4">
         <a href="/" aria-label="GO.BUSINESS — Inicio" class="inline-flex min-h-11 items-center rounded-md">
           <BrandLogo variant="horizontal" class="h-auto w-24" decorative />
         </a>
         <a
           href="/#postular"
-          class="inline-flex min-h-11 items-center gap-2 rounded-full border border-aqua/60 px-4 text-sm font-bold text-aqua transition-colors hover:bg-aqua hover:text-ink"
+          class="inline-flex min-h-11 items-center gap-2 rounded-full border border-aqua/55 bg-aqua/[0.08] px-4 text-sm font-bold text-aqua transition-colors hover:bg-aqua hover:text-ink active:scale-[0.97]"
         >
           <ArrowLeft size={16} aria-hidden="true" />
           Volver al formulario
@@ -38,13 +38,13 @@ import BrandLogo from '../components/BrandLogo.astro'
 
     <main id="contenido" tabindex="-1" class="section">
       <article class="wrap max-w-3xl">
-        <div class="rounded-3xl border border-[#c9dce8] bg-white p-6 shadow-[0_14px_48px_#0a28580b] sm:p-10">
+        <div class="rounded-3xl border border-[#c5dbe9] bg-white p-6 shadow-[0_24px_54px_-22px_rgba(6,25,53,0.14)] sm:p-10">
           <p class="kicker text-deep">Protección de datos</p>
           <h1 class="mt-4 font-display text-3xl leading-tight font-extrabold tracking-tight text-ink sm:text-4xl">
             Política de privacidad
           </h1>
-          <p class="mt-4 text-base text-copy">
-            En <strong>GO.BUSINESS</strong> protegemos los datos personales que nos proporcionas al postular a nuestra
+          <p class="copy-pretty mt-4 text-base leading-relaxed text-copy">
+            En <strong>GO.BUSINESS</strong> cuidamos los datos personales que compartes al postular a nuestra
             convocatoria del área comercial, en cumplimiento de la <strong>Ley N.° 29733</strong> — Ley de Protección de
             Datos Personales del Perú y su Reglamento.
           </p>
@@ -52,51 +52,55 @@ import BrandLogo from '../components/BrandLogo.astro'
           <div class="mt-8 space-y-7 text-copy">
             <section aria-labelledby="datos-recopilados">
               <h2 id="datos-recopilados" class="text-xl font-bold text-ink">1. Datos personales que recopilamos</h2>
-              <p class="mt-2">Al completar el formulario de postulación recopilamos únicamente los datos de contacto y perfil solicitados en la convocatoria vigente, tales como:</p>
-              <ul class="mt-2 list-disc space-y-1 pl-6">
+              <p class="copy-pretty mt-2 leading-relaxed">
+                Al completar el formulario de postulación recopilamos únicamente la información de contacto y perfil solicitada en la convocatoria vigente:
+              </p>
+              <ul class="mt-2.5 list-disc space-y-1.5 pl-6 leading-relaxed">
                 <li>Datos de identificación y contacto (por ejemplo: nombre completo, edad, número de celular o WhatsApp, correo electrónico o distrito de residencia).</li>
-                <li>Información académica o complementaria que decidas consignar en el formulario activo.</li>
-                <li>Fecha, hora y constancia de autorización de contacto.</li>
+                <li>Información académica o complementaria que decidas compartir en el formulario activo.</li>
+                <li>Fecha, hora y constancia de tu autorización de contacto.</li>
               </ul>
             </section>
 
             <section aria-labelledby="finalidad">
               <h2 id="finalidad" class="text-xl font-bold text-ink">2. Finalidad del tratamiento</h2>
-              <p class="mt-2">
+              <p class="copy-pretty mt-2 leading-relaxed">
                 Tus datos se utilizan de manera exclusiva para evaluar tu postulación, coordinar entrevistas y contactarte
-                por teléfono o WhatsApp respecto a esta convocatoria comercial. No vendemos ni cedemos tus datos a terceros
+                por llamada o WhatsApp respecto a esta convocatoria comercial. Nunca vendemos ni cedemos tus datos a terceros
                 con fines publicitarios ajenos a la convocatoria.
               </p>
             </section>
 
             <section aria-labelledby="almacenamiento">
-              <h2 id="almacenamiento" class="text-xl font-bold text-ink">3. Almacenamiento, encargados y conservación</h2>
-              <p class="mt-2">
-                La información enviada es validada en nuestro servidor y registrada en un banco de datos gestionado por el
-                equipo de selección mediante herramientas de productividad en la nube (Google Sheets, operado por Google
-                LLC bajo medidas de seguridad de acceso restringido). Conservaremos tus datos únicamente durante el tiempo
-                necesario para gestionar el proceso de selección o hasta que solicites su cancelación.
+              <h2 id="almacenamiento" class="text-xl font-bold text-ink">3. Almacenamiento y conservación</h2>
+              <p class="copy-pretty mt-2 leading-relaxed">
+                La información enviada se resguarda en un registro gestionado por el equipo de selección mediante
+                herramientas seguras en la nube (Google Sheets, operado por Google LLC bajo controles de acceso restringido).
+                Conservamos tus datos únicamente durante el tiempo necesario para gestionar el proceso de selección o hasta
+                que solicites su eliminación.
               </p>
             </section>
 
             <section aria-labelledby="derechos-arco">
               <h2 id="derechos-arco" class="text-xl font-bold text-ink">4. Derechos ARCO y revocación</h2>
-              <p class="mt-2">
+              <p class="copy-pretty mt-2 leading-relaxed">
                 En cualquier momento puedes ejercer tus derechos de <strong>Acceso, Rectificación, Cancelación y Oposición
-                (ARCO)</strong>, así como revocar tu consentimiento de contacto, escribiendo al equipo de selección a
-                través del canal de WhatsApp o teléfono por el cual fuimos contactados o mediante los canales oficiales de
+                (ARCO)</strong>, así como revocar tu autorización de contacto, escribiendo al equipo de selección a través
+                del canal de WhatsApp o teléfono por el cual fuiste contactado o mediante los canales oficiales de
                 <strong>GO.BUSINESS</strong>.
               </p>
             </section>
 
-            <section aria-labelledby="seguridad-datos" class="rounded-2xl border border-[#c9dce8] bg-mist/70 p-4 sm:p-5">
-              <div class="flex items-start gap-3">
-                <ShieldCheck size={22} class="mt-0.5 shrink-0 text-deep" aria-hidden="true" />
+            <section aria-labelledby="seguridad-datos" class="rounded-2xl border border-[#cce0ec] bg-mist/75 p-4 sm:p-5">
+              <div class="flex items-start gap-3.5">
+                <span class="mt-0.5 grid size-10 shrink-0 place-items-center rounded-xl bg-deep/10 text-deep">
+                  <ShieldCheck size={20} aria-hidden="true" />
+                </span>
                 <div>
                   <h2 id="seguridad-datos" class="text-base font-bold text-ink">Seguridad y confidencialidad</h2>
-                  <p class="mt-1 text-sm text-copy">
-                    Aplicamos controles técnicos de validación en servidor, cifrado en tránsito (HTTPS) y acceso restringido
-                    al personal autorizado para evitar alteración, pérdida o acceso no autorizado.
+                  <p class="copy-pretty mt-1 text-sm leading-relaxed text-copy">
+                    Aplicamos cifrado en tránsito (HTTPS) y acceso restringido exclusivamente al personal autorizado de
+                    selección para evitar pérdida, alteración o uso no autorizado de tu información.
                   </p>
                 </div>
               </div>
@@ -105,7 +109,7 @@ import BrandLogo from '../components/BrandLogo.astro'
 
           <div class="mt-9 flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 pt-6 text-sm text-copy">
             <p>Última actualización: diciembre de 2026</p>
-            <a href="/" class="inline-flex min-h-11 items-center font-bold text-deep hover:underline">
+            <a href="/" class="inline-flex min-h-11 items-center font-bold text-deep underline-offset-4 hover:underline">
               Ir a la página principal
             </a>
           </div>
@@ -113,10 +117,10 @@ import BrandLogo from '../components/BrandLogo.astro'
       </article>
     </main>
 
-    <footer class="bg-[#031127] py-6 text-sm text-[#d0dfee]">
+    <footer class="bg-[#031127] py-6 text-sm text-[#cfe0f2]">
       <div class="wrap flex flex-wrap items-center justify-between gap-4">
-        <p>GO.BUSINESS · Área comercial</p>
-        <a href="/" class="inline-flex min-h-11 items-center font-bold text-aqua hover:underline">Volver al inicio</a>
+        <p>© GO.BUSINESS · Área comercial</p>
+        <a href="/" class="inline-flex min-h-11 items-center font-bold text-aqua underline-offset-4 hover:underline">Volver al inicio</a>
       </div>
     </footer>
   </body>

@@ -1,4 +1,5 @@
 ---
+import ArrowUp from 'lucide-astro/ArrowUp'
 import MessagesSquare from 'lucide-astro/MessagesSquare'
 import ShieldCheck from 'lucide-astro/ShieldCheck'
 import Play from 'lucide-astro/Play'
@@ -17,68 +18,98 @@ const header = Astro.props.header ?? DEFAULT_SITE_CONFIG.header
 const videoHref = Astro.props.videoHref ?? campaignMedia.mp4
 const durationLabel = Astro.props.durationLabel ?? DEFAULT_SITE_CONFIG.video.durationLabel
 ---
-<footer class="bg-[#031127] text-[#d0dfee]">
+<footer class="site-footer relative bg-[#031127] text-[#cfe0f2]">
+  <div class="footer-accent-line pointer-events-none absolute inset-x-0 top-0 h-px" aria-hidden="true"></div>
   <div class="wrap">
-    <div class="grid gap-9 py-11 sm:grid-cols-2 md:py-14 lg:grid-cols-[1.15fr_.8fr_1fr] lg:gap-12">
+    <div class="grid gap-10 py-12 sm:grid-cols-2 md:py-16 lg:grid-cols-[1.2fr_.75fr_1.05fr] lg:gap-12">
       <div data-footer class="sm:col-span-2 lg:col-span-1">
         <a href="#inicio" aria-label="GO.BUSINESS — Volver al inicio" class="inline-flex items-center gap-2.5 focus-visible:rounded-md">
           <img src={brandLogoSvg} alt="" width="203" height="56" loading="lazy" decoding="async" aria-hidden="true" class="h-8 w-auto" />
         </a>
-        <p class="mt-3 max-w-[35ch]">{content.description}</p>
-        <a data-video-link href={videoHref} aria-haspopup="dialog" class="mt-3 inline-flex min-h-11 items-center gap-2 font-bold text-aqua hover:underline">
-          <Play size={16} aria-hidden="true" fill="currentColor" />
-          {content.videoLinkPrefix} ({durationLabel})
+        <p class="copy-pretty mt-4 max-w-[36ch] text-[0.9375rem] leading-relaxed text-[#c6daee]">
+          {content.description}
+        </p>
+        <a
+          data-video-link
+          href={videoHref}
+          aria-haspopup="dialog"
+          class="group mt-5 inline-flex min-h-11 items-center gap-2.5 rounded-full border border-aqua/30 bg-aqua/[0.07] px-4 text-sm font-bold text-aqua transition-colors hover:border-aqua/65 hover:bg-aqua/14 active:scale-[0.98]"
+        >
+          <Play size={14} aria-hidden="true" fill="currentColor" />
+          <span>{content.videoLinkPrefix} (<span class="tabular-nums">{durationLabel}</span>)</span>
         </a>
       </div>
+
       <nav data-footer aria-labelledby="nav-pie">
-        <h2 id="nav-pie" class="mb-3 text-lg font-bold tracking-tight text-white">{content.exploreTitle}</h2>
-        <ul>
+        <h2 id="nav-pie" class="mb-3 text-base font-bold tracking-tight text-white">{content.exploreTitle}</h2>
+        <ul class="space-y-0.5 text-[0.9375rem]">
           <li><a href="#oportunidad">{header.opportunityLabel}</a></li>
           <li><a href="#beneficios">{header.benefitsLabel}</a></li>
           <li><a href="#postular">{content.formLinkLabel}</a></li>
         </ul>
       </nav>
+
       <div data-footer>
-        <h2 class="mb-5 text-lg font-bold tracking-tight text-white">{content.contactSectionTitle}</h2>
+        <h2 class="mb-4 text-base font-bold tracking-tight text-white">{content.contactSectionTitle}</h2>
         <div class="flex items-start gap-3">
-          <MessagesSquare size={21} aria-hidden="true" class="mt-0.5 shrink-0 text-aqua" />
+          <span class="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl border border-aqua/20 bg-aqua/10 text-aqua">
+            <MessagesSquare size={18} aria-hidden="true" />
+          </span>
           <div>
-            <h3 class="font-semibold text-white">{content.contactTitle}</h3>
-            <p class="text-sm">{content.contactText}</p>
+            <h3 class="text-sm font-semibold text-white">{content.contactTitle}</h3>
+            <p class="copy-pretty mt-0.5 text-sm leading-relaxed text-[#c4d8ec]">{content.contactText}</p>
           </div>
         </div>
         <div class="mt-5 flex items-start gap-3">
-          <ShieldCheck size={21} aria-hidden="true" class="mt-0.5 shrink-0 text-aqua" />
+          <span class="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl border border-aqua/20 bg-aqua/10 text-aqua">
+            <ShieldCheck size={18} aria-hidden="true" />
+          </span>
           <div>
-            <h3 class="font-semibold text-white">{content.privacyTitle}</h3>
-            <p class="text-sm">{content.privacyText}</p>
-            <a href="/privacidad" class="mt-1 inline-flex min-h-11 items-center text-sm font-bold text-aqua hover:underline">
+            <h3 class="text-sm font-semibold text-white">{content.privacyTitle}</h3>
+            <p class="copy-pretty mt-0.5 text-sm leading-relaxed text-[#c4d8ec]">{content.privacyText}</p>
+            <a href="/privacidad" class="mt-1 inline-flex min-h-11 items-center text-sm font-bold text-aqua underline-offset-4 hover:underline">
               {content.privacyLinkLabel}
             </a>
           </div>
         </div>
       </div>
     </div>
-    <div data-footer class="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-t border-[#2d4059] py-5 text-sm">
+
+    <div data-footer class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-white/10 py-5 text-sm text-[#bed3e8]">
       <p>{content.copyright}</p>
       <div class="flex flex-wrap items-center gap-x-6 gap-y-1">
-        <a href="/privacidad" class="inline-flex min-h-11 items-center text-[#d0dfee] hover:text-aqua hover:underline">
+        <a href="/privacidad" class="inline-flex min-h-11 items-center text-[#cfe0f2] underline-offset-4 transition-colors hover:text-aqua hover:underline">
           {content.privacyLinkLabel}
         </a>
-        <a href="#inicio" class="inline-flex min-h-11 items-center font-bold text-aqua hover:underline">
-          {content.backToTopLabel}
+        <a href="#inicio" class="group inline-flex min-h-11 items-center gap-1.5 font-bold text-aqua underline-offset-4 hover:underline">
+          <span>{content.backToTopLabel}</span>
+          <ArrowUp size={15} aria-hidden="true" class="transition-transform duration-200 group-hover:-translate-y-0.5" />
         </a>
       </div>
     </div>
   </div>
 </footer>
 <style>
+  .footer-accent-line {
+    background: linear-gradient(
+      90deg var(--in-oklab),
+      transparent 0%,
+      color-mix(in oklab, var(--color-aqua) 45%, transparent) 50%,
+      transparent 100%
+    );
+  }
   nav a {
     display: inline-flex;
     align-items: center;
     min-height: 2.75rem;
+    color: #cfe0f2;
+    transition: color 160ms ease-out;
   }
   @media (hover: hover) {
-    nav a:hover { color: var(--color-aqua); text-decoration: underline; }
+    nav a:hover {
+      color: var(--color-aqua);
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
   }
 </style>
