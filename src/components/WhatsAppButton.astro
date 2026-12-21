@@ -1,0 +1,58 @@
+---
+import { whatsappUrl } from '../lib/contact'
+import WhatsAppIcon from './WhatsAppIcon.astro'
+
+interface Props {
+  variant?: 'hero' | 'footer'
+  class?: string
+  'data-hero-whatsapp'?: boolean
+}
+
+const {
+  variant = 'footer',
+  class: className,
+  'data-hero-whatsapp': isHero
+} = Astro.props
+---
+<a
+  href={whatsappUrl}
+  target="_blank"
+  rel="noopener noreferrer"
+  data-hero-whatsapp={isHero ? '' : undefined}
+  class:list={[
+    'whatsapp-btn group inline-flex items-center justify-center rounded-full border border-aqua/55 bg-aqua/10 font-bold text-aqua transition-[background-color,border-color,color,box-shadow,transform] duration-200 ease-out hover:border-aqua hover:bg-aqua hover:text-ink focus-visible:border-aqua focus-visible:bg-aqua focus-visible:text-ink',
+    variant === 'hero'
+      ? 'min-h-12 gap-2.5 px-6 py-2.5 text-sm sm:text-base lg:min-h-14 lg:px-7'
+      : 'min-h-11 gap-2 px-4 py-2 text-sm',
+    className
+  ]}
+>
+  <WhatsAppIcon size={variant === 'hero' ? 20 : 18} class="whatsapp-btn-icon shrink-0" />
+  <span class="leading-none whitespace-nowrap">Contáctanos</span>
+  <span class="visually-hidden"> por WhatsApp (se abre en una nueva pestaña)</span>
+</a>
+<style>
+  .whatsapp-btn:active {
+    scale: 0.97;
+  }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .whatsapp-btn {
+      transition: background-color 200ms ease-out, border-color 200ms ease-out, color 200ms ease-out, translate 200ms ease-out, box-shadow 200ms ease-out, scale 150ms ease-out;
+    }
+    .whatsapp-btn-icon {
+      transition: scale 200ms ease-out;
+    }
+    .whatsapp-btn:hover {
+      translate: 0 -2px;
+      box-shadow: 0 12px 26px rgb(3 17 39 / 0.28);
+    }
+    .whatsapp-btn:hover .whatsapp-btn-icon {
+      scale: 1.08;
+    }
+  }
+  @media (forced-colors: active) {
+    .whatsapp-btn {
+      border: 2px solid LinkText;
+    }
+  }
+</style>

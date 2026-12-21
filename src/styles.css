@@ -30,6 +30,7 @@
     --nav-top: calc(env(safe-area-inset-top, 0px) + clamp(.5rem, 1.5svh, 1rem));
     --header-offset: calc(3.75rem + var(--nav-top));
     scroll-padding-top: var(--header-offset);
+    scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
   }
   @media (prefers-reduced-motion: no-preference) {
     html:not(.lenis-smooth) { scroll-behavior: smooth; }
@@ -265,8 +266,9 @@ dialog::backdrop {
 }
 
 /* El diálogo abierto pertenece a la capa superior y sigue visible. */
-html[data-hero-pending] :is([data-site-header], [data-hero] > .wrap) {
+html[data-hero-pending] :is([data-site-header], [data-hero] > .wrap, [data-whatsapp-float]) {
   opacity: 0 !important;
+  pointer-events: none !important;
 }
 
 /* El diálogo permanece abierto mientras el contenido y el fondo se desvanecen. */

@@ -1,5 +1,6 @@
 ---
 import { Font } from 'astro:assets'
+import { whatsappContact } from '../lib/contact'
 
 export interface Props {
   title: string
@@ -53,6 +54,13 @@ const graph: Record<string, unknown>[] = [
       url: logoURL,
       width: 600,
       height: 240
+    },
+    contactPoint: {
+      '@type': 'ContactPoint',
+      telephone: whatsappContact.e164,
+      contactType: 'recruitment',
+      areaServed: 'PE',
+      availableLanguage: ['es']
     }
   },
   {

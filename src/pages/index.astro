@@ -14,6 +14,7 @@ import Benefits from '../components/Benefits.astro'
 import ApplicationForm from '../components/ApplicationForm.astro'
 import FinalCTA from '../components/FinalCTA.astro'
 import Footer from '../components/Footer.astro'
+import WhatsAppFloat from '../components/WhatsAppFloat.astro'
 
 const siteConfig = await getSiteConfig()
 const resolvedVideo = resolveVideoPlayback(siteConfig.video, campaignMedia)
@@ -81,6 +82,7 @@ Astro.csp?.insertScriptHash(hashInlineScript(anchorNavScript))
         durationLabel={resolvedVideo.durationLabel}
       />
     </landing-page>
+    <WhatsAppFloat />
     <script is:inline set:html={anchorNavScript} />
     <script>
       const dialog = document.querySelector<HTMLDialogElement>('#presentacion')

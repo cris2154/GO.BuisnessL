@@ -15,6 +15,7 @@ import {
   type VideoConfig
 } from '../lib/site-config'
 import VideoPresentation from './VideoPresentation.astro'
+import WhatsAppButton from './WhatsAppButton.astro'
 
 interface Props {
   posterSrc: string
@@ -71,6 +72,7 @@ const heroAlt = heroImage.alt.trim()
           <span class="relative z-10">{content.ctaLabel}</span>
           <ArrowRight size={18} class="relative z-10 ml-2" aria-hidden="true" />
         </a>
+        <WhatsAppButton variant="hero" data-hero-whatsapp />
         <VideoPresentation
           posterSrc={posterSrc}
           buttonLabel={videoConfig.heroButtonLabel}
@@ -318,14 +320,20 @@ const heroAlt = heroImage.alt.trim()
       min-height: clamp(3rem, 6.5svh, 3.75rem);
       padding-block: 1%;
     }
+    .actions :global([data-hero-whatsapp]) {
+      width: min(100%, 25rem);
+      margin-top: clamp(.625rem, 1.5svh, .875rem);
+      min-height: clamp(2.875rem, 6svh, 3.375rem);
+    }
   }
   @media (width < 40rem) and (height <= 44rem) {
     .hero { --content-offset: .5rem; padding-bottom: 1svh; }
-    .art { width: min(74%, 25svh); }
+    .art { width: min(72%, 22svh); }
     .hero-copy > :not(:first-child) { margin-top: 1svh; }
-    [data-hero-art] { margin-top: 2.5svh; }
+    [data-hero-art] { margin-top: 2svh; }
     .actions .cta { margin-top: .75rem; }
-    .hero-highlights { margin-top: 1.75svh; padding-block: 1.35svh; }
+    .actions :global([data-hero-whatsapp]) { margin-top: .5rem; min-height: 2.75rem; }
+    .hero-highlights { margin-top: 1.5svh; padding-block: 1.25svh; }
     .hero li { gap: .25rem; }
   }
   @media (width >= 64rem) {
@@ -335,7 +343,7 @@ const heroAlt = heroImage.alt.trim()
     }
     .wrap { grid-template-columns: 54% 43%; gap: 4.5vh 3%; }
     .hero-copy > :not(:first-child) { margin-top: 1.9vh; }
-    .actions { width: 100%; justify-content: flex-start; gap: 1vh 1rem; }
+    .actions { width: 100%; justify-content: flex-start; gap: clamp(.75rem, 1.5vh, 1rem) .75rem; }
     .hero-highlights { margin-top: 0; padding-block: clamp(1.25rem, 2.6vh, 1.75rem); }
     .art { width: min(100%, 30rem, 54vh); }
   }

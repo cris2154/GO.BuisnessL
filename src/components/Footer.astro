@@ -5,6 +5,7 @@ import ShieldCheck from 'lucide-astro/ShieldCheck'
 import Play from 'lucide-astro/Play'
 import { brandLogoSvg, campaignMedia } from '../lib/media'
 import { DEFAULT_SITE_CONFIG, type SiteConfig } from '../lib/site-config'
+import WhatsAppButton from './WhatsAppButton.astro'
 
 interface Props {
   content?: SiteConfig['sections']['footer']
@@ -58,6 +59,7 @@ const durationLabel = Astro.props.durationLabel ?? DEFAULT_SITE_CONFIG.video.dur
           <div>
             <h3 class="text-sm font-semibold text-white">{content.contactTitle}</h3>
             <p class="copy-pretty mt-0.5 text-sm leading-relaxed text-[#c4d8ec]">{content.contactText}</p>
+            <WhatsAppButton variant="footer" class="mt-3" />
           </div>
         </div>
         <div class="mt-5 flex items-start gap-3">
@@ -75,7 +77,7 @@ const durationLabel = Astro.props.durationLabel ?? DEFAULT_SITE_CONFIG.video.dur
       </div>
     </div>
 
-    <div data-footer class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-white/10 py-5 text-sm text-[#bed3e8]">
+    <div data-footer class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-white/10 pt-5 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] text-sm text-[#bed3e8]">
       <p>{content.copyright}</p>
       <div class="flex flex-wrap items-center gap-x-6 gap-y-1">
         <a href="/privacidad" class="inline-flex min-h-11 items-center text-[#cfe0f2] underline-offset-4 transition-colors hover:text-aqua hover:underline">

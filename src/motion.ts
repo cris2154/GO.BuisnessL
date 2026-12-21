@@ -364,6 +364,7 @@ function createHeroIntro(hero: HTMLElement) {
     .from(select('#ver-video'), { ...descend }, .46)
     .from(select('.actions > .cta'), { opacity: 0, clearProps: 'opacity' }, .52)
     .from(select('.actions > .cta > span:last-of-type'), { ...descend, y: -8 }, .52)
+    .from(select('[data-hero-whatsapp]'), { ...descend, y: -12 }, .56)
     .from(select('.actions + p'), { ...descend, y: -10 }, .62)
     .from(select('ul'), { opacity: 0, clearProps: 'opacity' }, .65)
     .from(select('ul > li'), { ...descend, stagger: .06 }, .7)

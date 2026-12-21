@@ -1,0 +1,68 @@
+---
+import { whatsappUrl } from '../lib/contact'
+import WhatsAppIcon from './WhatsAppIcon.astro'
+---
+<aside aria-label="Contacto directo por WhatsApp" data-whatsapp-float class="whatsapp-float-wrap">
+  <a
+    href={whatsappUrl}
+    target="_blank"
+    rel="noopener noreferrer"
+    class="whatsapp-float group inline-flex size-14 items-center justify-center rounded-full border border-aqua/60 bg-ink/95 text-aqua shadow-[0_12px_28px_rgb(3_17_39/0.34),0_2px_8px_rgb(3_17_39/0.2)] backdrop-blur-md transition-[background-color,border-color,color,transform,box-shadow] duration-200 ease-out hover:border-aqua hover:bg-aqua hover:text-ink focus-visible:border-aqua focus-visible:bg-aqua focus-visible:text-ink md:h-auto md:min-h-12 md:w-auto md:gap-2.5 md:px-5 md:py-2.5"
+  >
+    <WhatsAppIcon size={25} class="whatsapp-float-icon shrink-0 md:size-5" />
+    <span class="whatsapp-float-label text-sm leading-none font-bold whitespace-nowrap">Contáctanos</span>
+    <span class="visually-hidden"> por WhatsApp (se abre en una nueva pestaña)</span>
+  </a>
+</aside>
+<style>
+  .whatsapp-float-wrap {
+    position: fixed;
+    right: max(1rem, env(safe-area-inset-right, 0px));
+    bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+    z-index: 30;
+    transition: opacity 280ms ease-out;
+  }
+  .whatsapp-float:active {
+    scale: 0.96;
+  }
+  @media (width < 48rem) {
+    /* En móvil se muestra solo el botón circular compacto sin perder el nombre accesible. */
+    .whatsapp-float-label {
+      position: absolute;
+      clip-path: inset(50%);
+      overflow: hidden;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      border: 0;
+      white-space: nowrap;
+    }
+  }
+  @media (width >= 48rem) {
+    .whatsapp-float-wrap {
+      right: max(1.5rem, env(safe-area-inset-right, 0px));
+      bottom: max(1.5rem, env(safe-area-inset-bottom, 0px));
+    }
+  }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .whatsapp-float {
+      transition: background-color 200ms ease-out, border-color 200ms ease-out, color 200ms ease-out, translate 200ms ease-out, box-shadow 200ms ease-out, scale 150ms ease-out;
+    }
+    .whatsapp-float-icon {
+      transition: scale 200ms ease-out;
+    }
+    .whatsapp-float:hover {
+      translate: 0 -2px;
+      box-shadow: 0 16px 34px rgb(3 17 39 / 0.4), 0 4px 10px rgb(3 17 39 / 0.24);
+    }
+    .whatsapp-float:hover .whatsapp-float-icon {
+      scale: 1.07;
+    }
+  }
+  @media (forced-colors: active) {
+    .whatsapp-float {
+      border: 2px solid LinkText;
+    }
+  }
+</style>

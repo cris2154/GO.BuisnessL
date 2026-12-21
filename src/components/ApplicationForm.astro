@@ -18,11 +18,13 @@ import Smartphone from 'lucide-astro/Smartphone'
 import Type from 'lucide-astro/Type'
 import UserRound from 'lucide-astro/UserRound'
 import { brandLogoSvg } from '../lib/media'
+import { whatsappUrl } from '../lib/contact'
 import {
   DEFAULT_SITE_CONFIG,
   type FieldIconKey,
   type SiteConfig
 } from '../lib/site-config'
+import WhatsAppIcon from './WhatsAppIcon.astro'
 
 interface Props {
   config?: SiteConfig['form']
@@ -403,6 +405,20 @@ const safeFieldsJson = JSON.stringify(activeFields).replace(/</g, '\\u003c')
       <span>Mantén atento tu WhatsApp o teléfono</span>
     </p>
     <button type="submit" class="cta mt-7 w-full">{formConfig.successButtonLabel}</button>
+    <div class="mt-5 w-full border-t border-white/12 pt-5">
+      <p class="text-sm text-[#cfe2f5]">¿Prefieres agilizar tu postulación? Envíanos tus datos por WhatsApp:</p>
+      <a
+        href={whatsappUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        data-confirm-whatsapp
+        class="mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2.5 rounded-full border border-aqua/55 bg-aqua/10 px-6 py-3 text-base font-bold text-aqua transition-colors hover:border-aqua hover:bg-aqua hover:text-ink focus-visible:border-aqua focus-visible:bg-aqua focus-visible:text-ink focus-visible:outline-white"
+      >
+        <WhatsAppIcon size={19} class="shrink-0" />
+        <span>Contactar ahora</span>
+        <span class="visually-hidden"> por WhatsApp con tus datos enviados (se abre en una nueva pestaña)</span>
+      </a>
+    </div>
   </form>
 </dialog>
 <style>
@@ -420,9 +436,11 @@ const safeFieldsJson = JSON.stringify(activeFields).replace(/</g, '\\u003c')
   }
 </style>
 <script>
+  import { buildPostulacionWhatsAppUrl, whatsappUrl } from '../lib/contact'
   import {
     normalizeDynamicSubmission,
     validateDynamicSubmission,
+    type DynamicFieldValues,
     type DynamicSubmission
   } from '../lib/form-engine'
   import type { FormFieldConfig } from '../lib/site-config'
@@ -436,6 +454,7 @@ const safeFieldsJson = JSON.stringify(activeFields).replace(/</g, '\\u003c')
   const confirmation = document.querySelector<HTMLDialogElement>('#confirmacion')!
   const title = confirmation.querySelector<HTMLElement>('#confirmacion-titulo')!
   const message = confirmation.querySelector<HTMLElement>('#confirmacion-mensaje')!
+  const confirmWhatsApp = confirmation.querySelector<HTMLAnchorElement>('[data-confirm-whatsapp]')
   const successTitle = title.textContent
   const successMessage = message.textContent
 
@@ -447,11 +466,16 @@ const safeFieldsJson = JSON.stringify(activeFields).replace(/</g, '\\u003c')
     fields = []
   }
 
-  function showConfirmation(demo: boolean) {
+  function showConfirmation(demo: boolean, submittedValues?: DynamicFieldValues) {
     title.textContent = demo ? 'Vista previa' : successTitle
     message.textContent = demo
       ? 'Los datos son válidos. Esta prueba no guardó tu postulación.'
       : successMessage
+    if (confirmWhatsApp) {
+      confirmWhatsApp.href = submittedValues
+        ? buildPostulacionWhatsAppUrl(fields, submittedValues)
+        : whatsappUrl
+    }
     confirmation.showModal()
   }
 
@@ -769,7 +793,7 @@ const safeFieldsJson = JSON.stringify(activeFields).replace(/</g, '\\u003c')
         })
       submissionInput.value = makeId()
 
-      showConfirmation(result.mode === 'demo')
+      showConfirmation(result.mode === 'demo', datos.values)
     } catch {
       statusErr.classList.remove('hidden')
       statusErr.classList.add('flex')
