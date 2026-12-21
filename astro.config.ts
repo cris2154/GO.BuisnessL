@@ -69,7 +69,25 @@ export default defineConfig({
             src: ['./src/assets/fonts/CocogooseProTrial-Regular.woff2'],
             weight: '400 800',
             style: 'normal',
-            display: 'swap'
+            display: 'swap',
+            // CocogooseProTrial reemplaza 0-9 con un sello "TRIAL" y deja % vacío.
+            unicodeRange: [
+              'U+0020-0024',
+              'U+0026-002F',
+              'U+003A-00B1',
+              'U+00B4-00B8',
+              'U+00BA-00BB',
+              'U+00BF-024F',
+              'U+2000-206F'
+            ]
+          },
+          {
+            // Usa Axiforma para dígitos (0-9) y símbolos faltantes en --font-brand-display.
+            src: ['./src/assets/fonts/Axiforma-Book.woff2'],
+            weight: '400 800',
+            style: 'normal',
+            display: 'swap',
+            unicodeRange: ['U+0025', 'U+0030-0039', 'U+00B2-00B3', 'U+00B9', 'U+00BC-00BE']
           }
         ]
       }

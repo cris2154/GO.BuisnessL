@@ -1428,6 +1428,54 @@ export function initAdminApp(): void {
   }
 
   // Initial paint
+  // Accessible Expand/Collapse All for sections accordion (follows modern-web-guidance `accordion`)
+  const sectionsAccordion = document.getElementById('admin-sections-accordion')
+  const toggleAllSectionsBtn = document.getElementById('admin-sections-toggle-all') as HTMLButtonElement | null
+  if (sectionsAccordion && toggleAllSectionsBtn) {
+    const getItems = () =>
+      Array.from(sectionsAccordion.querySelectorAll<HTMLDetailsElement>(':scope > details'))
+
+    const syncToggleAllState = () => {
+      const items = getItems()
+      const allOpen = items.length > 0 && items.every((item) => item.open)
+      toggleAllSectionsBtn.setAttribute('aria-expanded', String(allOpen))
+    }
+
+    const toggleAll = () => {
+      const expand = toggleAllSectionsBtn.getAttribute('aria-expanded') !== 'true'
+      for (const item of getItems()) {
+        item.open = expand
+      }
+      syncToggleAllState()
+    }
+
+    if (Object.hasOwn(HTMLButtonElement.prototype, 'commandForElement')) {
+      sectionsAccordion.addEventListener(
+        'command',
+        (event) => {
+          const cmdEvent = event as Event & { command?: string }
+          if (cmdEvent.command !== '--toggle-all') return
+          toggleAll()
+        },
+        { capture: true }
+      )
+    } else {
+      toggleAllSectionsBtn.addEventListener('click', toggleAll)
+    }
+
+    sectionsAccordion.addEventListener(
+      'toggle',
+      (event) => {
+        if ((event.target as Element | null)?.matches('#admin-sections-accordion > details')) {
+          syncToggleAllState()
+        }
+      },
+      { capture: true }
+    )
+
+    syncToggleAllState()
+  }
+
   const logoutForm = document.getElementById('admin-logout-form') as HTMLFormElement | null
   logoutForm?.addEventListener('submit', async (event) => {
     event.preventDefault()

@@ -1,11 +1,18 @@
 ---
 export const prerender = false
 
+import Award from 'lucide-astro/Award'
+import ChevronDown from 'lucide-astro/ChevronDown'
+import ChevronsDownUp from 'lucide-astro/ChevronsDownUp'
+import ChevronsUpDown from 'lucide-astro/ChevronsUpDown'
+import Compass from 'lucide-astro/Compass'
 import ExternalLink from 'lucide-astro/ExternalLink'
 import Eye from 'lucide-astro/Eye'
 import EyeOff from 'lucide-astro/EyeOff'
 import Film from 'lucide-astro/Film'
 import FileText from 'lucide-astro/FileText'
+import Flag from 'lucide-astro/Flag'
+import Globe from 'lucide-astro/Globe'
 import Image from 'lucide-astro/Image'
 import KeyRound from 'lucide-astro/KeyRound'
 import ListChecks from 'lucide-astro/ListChecks'
@@ -14,7 +21,9 @@ import Plus from 'lucide-astro/Plus'
 import RotateCcw from 'lucide-astro/RotateCcw'
 import Save from 'lucide-astro/Save'
 import ShieldCheck from 'lucide-astro/ShieldCheck'
+import Sparkles from 'lucide-astro/Sparkles'
 import Trash2 from 'lucide-astro/Trash2'
+import Type from 'lucide-astro/Type'
 import Upload from 'lucide-astro/Upload'
 import '../../styles.css'
 import BaseHead from '../../components/BaseHead.astro'
@@ -463,234 +472,364 @@ const bootPayload = JSON.stringify({
           </div>
         </section>
 
-        <!-- Panel 2: TEXTOS DE SECCIONES -->
+        <!-- Panel 3: TEXTOS DE SECCIONES -->
         <section role="tabpanel" aria-labelledby="tab-textos" hidden="until-found" class="admin-panel">
-          <div class="mt-5 space-y-4">
-            <!-- SEO & Header -->
-            <details open class="rounded-3xl border border-[#c9dce8] bg-white p-5 shadow-xs">
-              <summary class="cursor-pointer font-display text-lg font-bold text-ink">
-                1. SEO y Barra de navegación
-              </summary>
-              <div class="mt-4 grid gap-4 sm:grid-cols-2">
-                <div class="sm:col-span-2">
-                  <label for="seo-title" class="block text-xs font-semibold text-copy">Título SEO (pestaña del navegador y WhatsApp)</label>
-                  <input id="seo-title" type="text" data-bind="seo.title" class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
-                </div>
-                <div class="sm:col-span-2">
-                  <label for="seo-desc" class="block text-xs font-semibold text-copy">Descripción SEO (Google y vista previa)</label>
-                  <textarea id="seo-desc" rows="2" data-bind="seo.description" class="mt-1 block w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"></textarea>
-                </div>
-                <div>
-                  <label for="hdr-opp" class="block text-xs font-semibold text-copy">Enlace menú 1</label>
-                  <input id="hdr-opp" type="text" data-bind="header.opportunityLabel" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-                </div>
-                <div>
-                  <label for="hdr-ben" class="block text-xs font-semibold text-copy">Enlace menú 2</label>
-                  <input id="hdr-ben" type="text" data-bind="header.benefitsLabel" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-                </div>
-                <div>
-                  <label for="hdr-cta" class="block text-xs font-semibold text-copy">Botón CTA del menú</label>
-                  <input id="hdr-cta" type="text" data-bind="header.ctaLabel" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-                </div>
+          <div id="admin-sections-accordion" class="admin-accordion-group mt-5 space-y-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#d4e4ef] bg-white/85 px-4 py-3.5 sm:px-5">
+              <div>
+                <h2 class="font-display text-base font-bold text-ink sm:text-lg">
+                  Textos de la landing
+                </h2>
+                <p class="mt-0.5 text-xs text-copy">
+                  Abre cualquier bloque para editar títulos, párrafos y botones visibles para los postulantes.
+                </p>
               </div>
-            </details>
+              <button
+                id="admin-sections-toggle-all"
+                type="button"
+                {...({ commandfor: 'admin-sections-accordion', command: '--toggle-all' } as Record<string, string>)}
+                aria-expanded="false"
+                class="admin-toggle-all inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3.5 text-xs font-bold text-ink transition-colors hover:border-deep hover:bg-mist hover:text-deep active:scale-[0.97]"
+              >
+                <span class="expand inline-flex items-center gap-1.5">
+                  <ChevronsUpDown size={15} aria-hidden="true" />
+                  Expandir todo
+                </span>
+                <span class="collapse inline-flex items-center gap-1.5">
+                  <ChevronsDownUp size={15} aria-hidden="true" />
+                  Contraer todo
+                </span>
+              </button>
+            </div>
 
-            <!-- Hero -->
-            <details class="rounded-3xl border border-[#c9dce8] bg-white p-5 shadow-xs">
-              <summary class="cursor-pointer font-display text-lg font-bold text-ink">
-                2. Hero (Portada principal)
+            <!-- 01. SEO & Header -->
+            <details open class="admin-accordion">
+              <summary class="admin-accordion-summary">
+                <ChevronDown size={18} aria-hidden="true" class="admin-acc-chevron" />
+                <span class="admin-acc-icon" aria-hidden="true">
+                  <Globe size={18} />
+                </span>
+                <span class="min-w-0 flex-1">
+                  <span class="flex flex-wrap items-center gap-2">
+                    <span class="admin-acc-step">01</span>
+                    <span class="font-display text-[0.96875rem] leading-snug font-bold text-ink sm:text-[1.0625rem]">
+                      SEO y Barra de navegación
+                    </span>
+                  </span>
+                  <span class="mt-0.5 block text-xs leading-snug text-copy">
+                    Título para Google/WhatsApp, descripción y etiquetas del menú superior
+                  </span>
+                </span>
+                <span class="admin-acc-meta hidden sm:inline-flex">5 campos</span>
               </summary>
-              <div class="mt-4 grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label for="hero-t1" class="block text-xs font-semibold text-copy">Título línea 1 (blanco)</label>
-                  <input id="hero-t1" type="text" data-bind="sections.hero.titleLine1" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-                </div>
-                <div>
-                  <label for="hero-t2" class="block text-xs font-semibold text-copy">Título línea 2 (resaltado aqua)</label>
-                  <input id="hero-t2" type="text" data-bind="sections.hero.titleLine2" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-                </div>
-                <div class="sm:col-span-2">
-                  <label for="hero-sub" class="block text-xs font-semibold text-copy">Subtítulo</label>
-                  <input id="hero-sub" type="text" data-bind="sections.hero.subtitle" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-                </div>
-                <div>
-                  <label for="hero-cta" class="block text-xs font-semibold text-copy">Botón principal</label>
-                  <input id="hero-cta" type="text" data-bind="sections.hero.ctaLabel" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-                </div>
-                <div class="grid grid-cols-2 gap-2">
-                  <div>
-                    <label for="hero-a0" class="block text-xs font-semibold text-copy">Garantía 1</label>
-                    <input id="hero-a0" type="text" data-bind="sections.hero.assurances.0" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-                  </div>
-                  <div>
-                    <label for="hero-a1" class="block text-xs font-semibold text-copy">Garantía 2</label>
-                    <input id="hero-a1" type="text" data-bind="sections.hero.assurances.1" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-                  </div>
-                </div>
-                {[0, 1, 2].map((i) => (
-                  <div class="sm:col-span-2 grid gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-3">
-                    <div>
-                      <label for={`hl-t-${i}`} class="block text-xs font-semibold text-copy">Destacado {i + 1} · Título</label>
-                      <input id={`hl-t-${i}`} type="text" data-bind={`sections.hero.highlights.${i}.title`} class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm" />
-                    </div>
-                    <div>
-                      <label for={`hl-s-${i}`} class="block text-xs font-semibold text-copy">Texto corto móvil</label>
-                      <input id={`hl-s-${i}`} type="text" data-bind={`sections.hero.highlights.${i}.short`} class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm" />
-                    </div>
-                    <div>
-                      <label for={`hl-d-${i}`} class="block text-xs font-semibold text-copy">Detalle</label>
-                      <input id={`hl-d-${i}`} type="text" data-bind={`sections.hero.highlights.${i}.detail`} class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm" />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </details>
-
-            <!-- Opportunity -->
-            <details class="rounded-3xl border border-[#c9dce8] bg-white p-5 shadow-xs">
-              <summary class="cursor-pointer font-display text-lg font-bold text-ink">
-                3. La oportunidad
-              </summary>
-              <div class="mt-4 grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label for="opp-k" class="block text-xs font-semibold text-copy">Etiqueta superior (kicker)</label>
-                  <input id="opp-k" type="text" data-bind="sections.opportunity.kicker" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-                </div>
-                <div>
-                  <label for="opp-vid" class="block text-xs font-semibold text-copy">Texto tarjeta de video</label>
-                  <input id="opp-vid" type="text" data-bind="sections.opportunity.videoCardTitle" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-                </div>
-                <div>
-                  <label for="opp-tp" class="block text-xs font-semibold text-copy">Título (parte 1)</label>
-                  <input id="opp-tp" type="text" data-bind="sections.opportunity.titlePrefix" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-                </div>
-                <div>
-                  <label for="opp-ta" class="block text-xs font-semibold text-copy">Título (parte resaltada)</label>
-                  <input id="opp-ta" type="text" data-bind="sections.opportunity.titleAccent" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-                </div>
-                <div class="sm:col-span-2">
-                  <label for="opp-desc" class="block text-xs font-semibold text-copy">Párrafo principal</label>
-                  <textarea id="opp-desc" rows="2" data-bind="sections.opportunity.description" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></textarea>
-                </div>
-                {[0, 1].map((i) => (
-                  <div class="rounded-2xl border border-slate-200 bg-slate-50 p-3 space-y-2">
-                    <label for={`opp-c-t-${i}`} class="block text-xs font-semibold text-copy">Bloque oscuro {i + 1} · Título</label>
-                    <input id={`opp-c-t-${i}`} type="text" data-bind={`sections.opportunity.cards.${i}.title`} class="block w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm" />
-                    <label for={`opp-c-d-${i}`} class="block text-xs font-semibold text-copy">Descripción</label>
-                    <textarea id={`opp-c-d-${i}`} rows="2" data-bind={`sections.opportunity.cards.${i}.description`} class="block w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm"></textarea>
-                  </div>
-                ))}
-              </div>
-            </details>
-
-            <!-- Benefits -->
-            <details class="rounded-3xl border border-[#c9dce8] bg-white p-5 shadow-xs">
-              <summary class="cursor-pointer font-display text-lg font-bold text-ink">
-                4. Beneficios y modales de detalle
-              </summary>
-              <div class="mt-4 space-y-4">
-                <div class="grid gap-4 sm:grid-cols-3">
-                  <div>
-                    <label for="ben-k" class="block text-xs font-semibold text-copy">Kicker</label>
-                    <input id="ben-k" type="text" data-bind="sections.benefits.kicker" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+              <div class="admin-accordion-body">
+                <div class="grid gap-4 sm:grid-cols-2">
+                  <div class="sm:col-span-2">
+                    <label for="seo-title" class="block text-xs font-semibold text-ink">Título SEO (pestaña del navegador y WhatsApp)</label>
+                    <input id="seo-title" type="text" data-bind="seo.title" class="admin-input mt-1.5" />
                   </div>
                   <div class="sm:col-span-2">
-                    <label for="ben-t" class="block text-xs font-semibold text-copy">Título</label>
-                    <input id="ben-t" type="text" data-bind="sections.benefits.title" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                    <label for="seo-desc" class="block text-xs font-semibold text-ink">Descripción SEO (Google y vista previa)</label>
+                    <textarea id="seo-desc" rows="2" data-bind="seo.description" class="admin-input mt-1.5"></textarea>
                   </div>
-                  <div class="sm:col-span-3">
-                    <label for="ben-s" class="block text-xs font-semibold text-copy">Subtítulo</label>
-                    <input id="ben-s" type="text" data-bind="sections.benefits.subtitle" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                  <div>
+                    <label for="hdr-opp" class="block text-xs font-semibold text-ink">Enlace menú 1</label>
+                    <input id="hdr-opp" type="text" data-bind="header.opportunityLabel" class="admin-input mt-1.5" />
+                  </div>
+                  <div>
+                    <label for="hdr-ben" class="block text-xs font-semibold text-ink">Enlace menú 2</label>
+                    <input id="hdr-ben" type="text" data-bind="header.benefitsLabel" class="admin-input mt-1.5" />
+                  </div>
+                  <div>
+                    <label for="hdr-cta" class="block text-xs font-semibold text-ink">Botón CTA del menú</label>
+                    <input id="hdr-cta" type="text" data-bind="header.ctaLabel" class="admin-input mt-1.5" />
                   </div>
                 </div>
-                <div id="admin-benefits-list" class="space-y-3"></div>
               </div>
             </details>
 
-            <!-- Closing & Footer -->
-            <details class="rounded-3xl border border-[#c9dce8] bg-white p-5 shadow-xs">
-              <summary class="cursor-pointer font-display text-lg font-bold text-ink">
-                5. Cierre (CTA final) y Pie de página
+            <!-- 02. Hero -->
+            <details class="admin-accordion">
+              <summary class="admin-accordion-summary">
+                <ChevronDown size={18} aria-hidden="true" class="admin-acc-chevron" />
+                <span class="admin-acc-icon" aria-hidden="true">
+                  <Sparkles size={18} />
+                </span>
+                <span class="min-w-0 flex-1">
+                  <span class="flex flex-wrap items-center gap-2">
+                    <span class="admin-acc-step">02</span>
+                    <span class="font-display text-[0.96875rem] leading-snug font-bold text-ink sm:text-[1.0625rem]">
+                      Hero (Portada principal)
+                    </span>
+                  </span>
+                  <span class="mt-0.5 block text-xs leading-snug text-copy">
+                    Titular principal, subtítulo, botón de acción, garantías y 3 puntos destacados
+                  </span>
+                </span>
+                <span class="admin-acc-meta hidden sm:inline-flex">15 campos</span>
               </summary>
-              <div class="mt-4 grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label for="cls-k" class="block text-xs font-semibold text-copy">Cierre · Kicker</label>
-                  <input id="cls-k" type="text" data-bind="sections.closing.kicker" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+              <div class="admin-accordion-body">
+                <div class="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label for="hero-t1" class="block text-xs font-semibold text-ink">Título línea 1 (blanco)</label>
+                    <input id="hero-t1" type="text" data-bind="sections.hero.titleLine1" class="admin-input mt-1.5" />
+                  </div>
+                  <div>
+                    <label for="hero-t2" class="block text-xs font-semibold text-ink">Título línea 2 (resaltado aqua)</label>
+                    <input id="hero-t2" type="text" data-bind="sections.hero.titleLine2" class="admin-input mt-1.5" />
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label for="hero-sub" class="block text-xs font-semibold text-ink">Subtítulo</label>
+                    <input id="hero-sub" type="text" data-bind="sections.hero.subtitle" class="admin-input mt-1.5" />
+                  </div>
+                  <div>
+                    <label for="hero-cta" class="block text-xs font-semibold text-ink">Botón principal</label>
+                    <input id="hero-cta" type="text" data-bind="sections.hero.ctaLabel" class="admin-input mt-1.5" />
+                  </div>
+                  <div class="grid grid-cols-2 gap-3">
+                    <div>
+                      <label for="hero-a0" class="block text-xs font-semibold text-ink">Garantía 1</label>
+                      <input id="hero-a0" type="text" data-bind="sections.hero.assurances.0" class="admin-input mt-1.5" />
+                    </div>
+                    <div>
+                      <label for="hero-a1" class="block text-xs font-semibold text-ink">Garantía 2</label>
+                      <input id="hero-a1" type="text" data-bind="sections.hero.assurances.1" class="admin-input mt-1.5" />
+                    </div>
+                  </div>
+                  {[0, 1, 2].map((i) => (
+                    <div class="sm:col-span-2 grid gap-3 rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5 sm:grid-cols-3">
+                      <div>
+                        <label for={`hl-t-${i}`} class="block text-xs font-semibold text-ink">Destacado {i + 1} · Título</label>
+                        <input id={`hl-t-${i}`} type="text" data-bind={`sections.hero.highlights.${i}.title`} class="admin-input mt-1.5 bg-white" />
+                      </div>
+                      <div>
+                        <label for={`hl-s-${i}`} class="block text-xs font-semibold text-ink">Texto corto móvil</label>
+                        <input id={`hl-s-${i}`} type="text" data-bind={`sections.hero.highlights.${i}.short`} class="admin-input mt-1.5 bg-white" />
+                      </div>
+                      <div>
+                        <label for={`hl-d-${i}`} class="block text-xs font-semibold text-ink">Detalle</label>
+                        <input id={`hl-d-${i}`} type="text" data-bind={`sections.hero.highlights.${i}.detail`} class="admin-input mt-1.5 bg-white" />
+                      </div>
+                    </div>
+                  ))}
                 </div>
-                <div>
-                  <label for="cls-cta" class="block text-xs font-semibold text-copy">Cierre · Botón principal</label>
-                  <input id="cls-cta" type="text" data-bind="sections.closing.ctaLabel" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+              </div>
+            </details>
+
+            <!-- 03. Opportunity -->
+            <details class="admin-accordion">
+              <summary class="admin-accordion-summary">
+                <ChevronDown size={18} aria-hidden="true" class="admin-acc-chevron" />
+                <span class="admin-acc-icon" aria-hidden="true">
+                  <Compass size={18} />
+                </span>
+                <span class="min-w-0 flex-1">
+                  <span class="flex flex-wrap items-center gap-2">
+                    <span class="admin-acc-step">03</span>
+                    <span class="font-display text-[0.96875rem] leading-snug font-bold text-ink sm:text-[1.0625rem]">
+                      La oportunidad
+                    </span>
+                  </span>
+                  <span class="mt-0.5 block text-xs leading-snug text-copy">
+                    Propuesta de valor, tarjeta del video resumen y los 2 bloques informativos
+                  </span>
+                </span>
+                <span class="admin-acc-meta hidden sm:inline-flex">9 campos</span>
+              </summary>
+              <div class="admin-accordion-body">
+                <div class="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label for="opp-k" class="block text-xs font-semibold text-ink">Etiqueta superior (kicker)</label>
+                    <input id="opp-k" type="text" data-bind="sections.opportunity.kicker" class="admin-input mt-1.5" />
+                  </div>
+                  <div>
+                    <label for="opp-vid" class="block text-xs font-semibold text-ink">Texto tarjeta de video</label>
+                    <input id="opp-vid" type="text" data-bind="sections.opportunity.videoCardTitle" class="admin-input mt-1.5" />
+                  </div>
+                  <div>
+                    <label for="opp-tp" class="block text-xs font-semibold text-ink">Título (parte 1)</label>
+                    <input id="opp-tp" type="text" data-bind="sections.opportunity.titlePrefix" class="admin-input mt-1.5" />
+                  </div>
+                  <div>
+                    <label for="opp-ta" class="block text-xs font-semibold text-ink">Título (parte resaltada)</label>
+                    <input id="opp-ta" type="text" data-bind="sections.opportunity.titleAccent" class="admin-input mt-1.5" />
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label for="opp-desc" class="block text-xs font-semibold text-ink">Párrafo principal</label>
+                    <textarea id="opp-desc" rows="2" data-bind="sections.opportunity.description" class="admin-input mt-1.5"></textarea>
+                  </div>
+                  {[0, 1].map((i) => (
+                    <div class="space-y-2.5 rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5">
+                      <div>
+                        <label for={`opp-c-t-${i}`} class="block text-xs font-semibold text-ink">Bloque oscuro {i + 1} · Título</label>
+                        <input id={`opp-c-t-${i}`} type="text" data-bind={`sections.opportunity.cards.${i}.title`} class="admin-input mt-1.5 bg-white" />
+                      </div>
+                      <div>
+                        <label for={`opp-c-d-${i}`} class="block text-xs font-semibold text-ink">Descripción</label>
+                        <textarea id={`opp-c-d-${i}`} rows="2" data-bind={`sections.opportunity.cards.${i}.description`} class="admin-input mt-1.5 bg-white"></textarea>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-                <div>
-                  <label for="cls-tp" class="block text-xs font-semibold text-copy">Cierre · Título (parte 1)</label>
-                  <input id="cls-tp" type="text" data-bind="sections.closing.titlePrefix" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+              </div>
+            </details>
+
+            <!-- 04. Benefits -->
+            <details class="admin-accordion">
+              <summary class="admin-accordion-summary">
+                <ChevronDown size={18} aria-hidden="true" class="admin-acc-chevron" />
+                <span class="admin-acc-icon" aria-hidden="true">
+                  <Award size={18} />
+                </span>
+                <span class="min-w-0 flex-1">
+                  <span class="flex flex-wrap items-center gap-2">
+                    <span class="admin-acc-step">04</span>
+                    <span class="font-display text-[0.96875rem] leading-snug font-bold text-ink sm:text-[1.0625rem]">
+                      Beneficios y modales de detalle
+                    </span>
+                  </span>
+                  <span class="mt-0.5 block text-xs leading-snug text-copy">
+                    Encabezado de sección, tarjetas de habilidades y contenido de cada modal
+                  </span>
+                </span>
+                <span class="admin-acc-meta hidden sm:inline-flex">4 tarjetas</span>
+              </summary>
+              <div class="admin-accordion-body">
+                <div class="space-y-4">
+                  <div class="grid gap-4 sm:grid-cols-3">
+                    <div>
+                      <label for="ben-k" class="block text-xs font-semibold text-ink">Kicker</label>
+                      <input id="ben-k" type="text" data-bind="sections.benefits.kicker" class="admin-input mt-1.5" />
+                    </div>
+                    <div class="sm:col-span-2">
+                      <label for="ben-t" class="block text-xs font-semibold text-ink">Título</label>
+                      <input id="ben-t" type="text" data-bind="sections.benefits.title" class="admin-input mt-1.5" />
+                    </div>
+                    <div class="sm:col-span-3">
+                      <label for="ben-s" class="block text-xs font-semibold text-ink">Subtítulo</label>
+                      <input id="ben-s" type="text" data-bind="sections.benefits.subtitle" class="admin-input mt-1.5" />
+                    </div>
+                  </div>
+                  <div id="admin-benefits-list" class="space-y-3"></div>
                 </div>
-                <div>
-                  <label for="cls-ta" class="block text-xs font-semibold text-copy">Cierre · Título (resaltado)</label>
-                  <input id="cls-ta" type="text" data-bind="sections.closing.titleAccent" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-                </div>
-                <div class="sm:col-span-2">
-                  <label for="cls-d" class="block text-xs font-semibold text-copy">Cierre · Descripción</label>
-                  <textarea id="cls-d" rows="2" data-bind="sections.closing.description" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></textarea>
-                </div>
-                <div class="sm:col-span-2 border-t border-slate-200 pt-3">
-                  <label for="ftr-d" class="block text-xs font-semibold text-copy">Footer · Descripción bajo logo</label>
-                  <input id="ftr-d" type="text" data-bind="sections.footer.description" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-                </div>
-                <div>
-                  <label for="ftr-ct" class="block text-xs font-semibold text-copy">Footer · Texto de contacto</label>
-                  <input id="ftr-ct" type="text" data-bind="sections.footer.contactText" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-                </div>
-                <div>
-                  <label for="ftr-cr" class="block text-xs font-semibold text-copy">Footer · Línea legal inferior</label>
-                  <input id="ftr-cr" type="text" data-bind="sections.footer.copyright" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+              </div>
+            </details>
+
+            <!-- 05. Closing & Footer -->
+            <details class="admin-accordion">
+              <summary class="admin-accordion-summary">
+                <ChevronDown size={18} aria-hidden="true" class="admin-acc-chevron" />
+                <span class="admin-acc-icon" aria-hidden="true">
+                  <Flag size={18} />
+                </span>
+                <span class="min-w-0 flex-1">
+                  <span class="flex flex-wrap items-center gap-2">
+                    <span class="admin-acc-step">05</span>
+                    <span class="font-display text-[0.96875rem] leading-snug font-bold text-ink sm:text-[1.0625rem]">
+                      Cierre (CTA final) y Pie de página
+                    </span>
+                  </span>
+                  <span class="mt-0.5 block text-xs leading-snug text-copy">
+                    Bloque final de invitación a postular, mensaje de contacto y línea legal
+                  </span>
+                </span>
+                <span class="admin-acc-meta hidden sm:inline-flex">8 campos</span>
+              </summary>
+              <div class="admin-accordion-body">
+                <div class="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label for="cls-k" class="block text-xs font-semibold text-ink">Cierre · Kicker</label>
+                    <input id="cls-k" type="text" data-bind="sections.closing.kicker" class="admin-input mt-1.5" />
+                  </div>
+                  <div>
+                    <label for="cls-cta" class="block text-xs font-semibold text-ink">Cierre · Botón principal</label>
+                    <input id="cls-cta" type="text" data-bind="sections.closing.ctaLabel" class="admin-input mt-1.5" />
+                  </div>
+                  <div>
+                    <label for="cls-tp" class="block text-xs font-semibold text-ink">Cierre · Título (parte 1)</label>
+                    <input id="cls-tp" type="text" data-bind="sections.closing.titlePrefix" class="admin-input mt-1.5" />
+                  </div>
+                  <div>
+                    <label for="cls-ta" class="block text-xs font-semibold text-ink">Cierre · Título (resaltado)</label>
+                    <input id="cls-ta" type="text" data-bind="sections.closing.titleAccent" class="admin-input mt-1.5" />
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label for="cls-d" class="block text-xs font-semibold text-ink">Cierre · Descripción</label>
+                    <textarea id="cls-d" rows="2" data-bind="sections.closing.description" class="admin-input mt-1.5"></textarea>
+                  </div>
+                  <div class="sm:col-span-2 border-t border-slate-200 pt-4">
+                    <label for="ftr-d" class="block text-xs font-semibold text-ink">Footer · Descripción bajo logo</label>
+                    <input id="ftr-d" type="text" data-bind="sections.footer.description" class="admin-input mt-1.5" />
+                  </div>
+                  <div>
+                    <label for="ftr-ct" class="block text-xs font-semibold text-ink">Footer · Texto de contacto</label>
+                    <input id="ftr-ct" type="text" data-bind="sections.footer.contactText" class="admin-input mt-1.5" />
+                  </div>
+                  <div>
+                    <label for="ftr-cr" class="block text-xs font-semibold text-ink">Footer · Línea legal inferior</label>
+                    <input id="ftr-cr" type="text" data-bind="sections.footer.copyright" class="admin-input mt-1.5" />
+                  </div>
                 </div>
               </div>
             </details>
           </div>
         </section>
 
-        <!-- Panel 3: FORMULARIO DINÁMICO -->
+        <!-- Panel 4: FORMULARIO DINÁMICO -->
         <section role="tabpanel" aria-labelledby="tab-formulario" hidden="until-found" class="admin-panel">
           <div class="mt-5 grid gap-6 lg:grid-cols-[1.25fr_.75fr]">
             <div class="space-y-5">
               <!-- Textos del formulario -->
-              <details class="rounded-3xl border border-[#c9dce8] bg-white p-5 shadow-xs">
-                <summary class="cursor-pointer font-display text-base font-bold text-ink">
-                  Textos del formulario y mensaje de confirmación
+              <details class="admin-accordion">
+                <summary class="admin-accordion-summary">
+                  <ChevronDown size={18} aria-hidden="true" class="admin-acc-chevron" />
+                  <span class="admin-acc-icon" aria-hidden="true">
+                    <Type size={18} />
+                  </span>
+                  <span class="min-w-0 flex-1">
+                    <span class="block font-display text-[0.96875rem] leading-snug font-bold text-ink">
+                      Textos del formulario y confirmación
+                    </span>
+                    <span class="mt-0.5 block text-xs leading-snug text-copy">
+                      Títulos, introducción, botón de envío y mensaje del modal de éxito
+                    </span>
+                  </span>
+                  <span class="admin-acc-meta hidden sm:inline-flex">8 campos</span>
                 </summary>
-                <div class="mt-4 grid gap-3 sm:grid-cols-2">
-                  <div>
-                    <label for="frm-td" class="block text-xs font-semibold text-copy">Título sección (escritorio)</label>
-                    <input id="frm-td" type="text" data-bind="form.titleDesktop" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-                  </div>
-                  <div>
-                    <label for="frm-tm" class="block text-xs font-semibold text-copy">Título sección (móvil)</label>
-                    <input id="frm-tm" type="text" data-bind="form.titleMobile" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-                  </div>
-                  <div class="sm:col-span-2">
-                    <label for="frm-intro" class="block text-xs font-semibold text-copy">Párrafo de introducción</label>
-                    <textarea id="frm-intro" rows="2" data-bind="form.intro" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></textarea>
-                  </div>
-                  <div>
-                    <label for="frm-ct" class="block text-xs font-semibold text-copy">Título de la tarjeta</label>
-                    <input id="frm-ct" type="text" data-bind="form.cardTitle" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-                  </div>
-                  <div>
-                    <label for="frm-cs" class="block text-xs font-semibold text-copy">Subtítulo de la tarjeta</label>
-                    <input id="frm-cs" type="text" data-bind="form.cardSubtitle" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-                  </div>
-                  <div>
-                    <label for="frm-btn" class="block text-xs font-semibold text-copy">Texto del botón Enviar</label>
-                    <input id="frm-btn" type="text" data-bind="form.submitLabel" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-                  </div>
-                  <div>
-                    <label for="frm-okt" class="block text-xs font-semibold text-copy">Modal éxito · Título</label>
-                    <input id="frm-okt" type="text" data-bind="form.successTitle" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-                  </div>
-                  <div class="sm:col-span-2">
-                    <label for="frm-okm" class="block text-xs font-semibold text-copy">Modal éxito · Mensaje</label>
-                    <input id="frm-okm" type="text" data-bind="form.successMessage" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                <div class="admin-accordion-body">
+                  <div class="grid gap-3.5 sm:grid-cols-2">
+                    <div>
+                      <label for="frm-td" class="block text-xs font-semibold text-ink">Título sección (escritorio)</label>
+                      <input id="frm-td" type="text" data-bind="form.titleDesktop" class="admin-input mt-1.5" />
+                    </div>
+                    <div>
+                      <label for="frm-tm" class="block text-xs font-semibold text-ink">Título sección (móvil)</label>
+                      <input id="frm-tm" type="text" data-bind="form.titleMobile" class="admin-input mt-1.5" />
+                    </div>
+                    <div class="sm:col-span-2">
+                      <label for="frm-intro" class="block text-xs font-semibold text-ink">Párrafo de introducción</label>
+                      <textarea id="frm-intro" rows="2" data-bind="form.intro" class="admin-input mt-1.5"></textarea>
+                    </div>
+                    <div>
+                      <label for="frm-ct" class="block text-xs font-semibold text-ink">Título de la tarjeta</label>
+                      <input id="frm-ct" type="text" data-bind="form.cardTitle" class="admin-input mt-1.5" />
+                    </div>
+                    <div>
+                      <label for="frm-cs" class="block text-xs font-semibold text-ink">Subtítulo de la tarjeta</label>
+                      <input id="frm-cs" type="text" data-bind="form.cardSubtitle" class="admin-input mt-1.5" />
+                    </div>
+                    <div>
+                      <label for="frm-btn" class="block text-xs font-semibold text-ink">Texto del botón Enviar</label>
+                      <input id="frm-btn" type="text" data-bind="form.submitLabel" class="admin-input mt-1.5" />
+                    </div>
+                    <div>
+                      <label for="frm-okt" class="block text-xs font-semibold text-ink">Modal éxito · Título</label>
+                      <input id="frm-okt" type="text" data-bind="form.successTitle" class="admin-input mt-1.5" />
+                    </div>
+                    <div class="sm:col-span-2">
+                      <label for="frm-okm" class="block text-xs font-semibold text-ink">Modal éxito · Mensaje</label>
+                      <input id="frm-okm" type="text" data-bind="form.successMessage" class="admin-input mt-1.5" />
+                    </div>
                   </div>
                 </div>
               </details>
@@ -924,19 +1063,178 @@ const bootPayload = JSON.stringify({
       .admin-tab {
         position: relative;
         scroll-snap-align: start;
-        transition: color 150ms ease-out;
+        border-radius: .75rem .75rem 0 0;
+        transition: color 150ms ease-out, background-color 150ms ease-out;
       }
       .admin-tab:hover {
         color: var(--color-ink);
+        background-color: rgb(255 255 255 / 0.55);
       }
       .admin-tab[aria-selected='true'] {
         color: var(--color-ink);
+        background-color: rgb(255 255 255 / 0.85);
       }
       .admin-tab[aria-selected='true']::after {
         content: '';
         position: absolute;
-        inset: auto 0 0;
+        inset: auto .5rem 0;
         border-block-end: 3px solid var(--color-deep);
+        border-radius: 999px;
+      }
+      .admin-toggle-all[aria-expanded='true'] .expand,
+      .admin-toggle-all[aria-expanded='false'] .collapse {
+        display: none;
+      }
+      .admin-accordion {
+        overflow: hidden;
+        border-radius: 1.25rem;
+        border: 1px solid #cce0ec;
+        background: white;
+        box-shadow:
+          0 1px 0 inset white,
+          0 8px 24px -14px rgb(6 25 53 / 0.14);
+        transition: border-color 180ms ease-out, box-shadow 200ms ease-out;
+      }
+      .admin-accordion:hover {
+        border-color: color-mix(in oklab, var(--color-deep) 40%, #cce0ec);
+      }
+      .admin-accordion[open] {
+        border-color: color-mix(in oklab, var(--color-deep) 48%, #cce0ec);
+        box-shadow:
+          0 1px 0 inset white,
+          0 18px 36px -18px rgb(6 25 53 / 0.18),
+          0 2px 6px rgb(6 25 53 / 0.04);
+      }
+      .admin-accordion-summary {
+        list-style: none;
+        display: flex;
+        align-items: center;
+        gap: .75rem;
+        padding: 1rem 1.125rem;
+        cursor: pointer;
+        user-select: none;
+        transition: background-color 160ms ease-out;
+      }
+      @media (width >= 40rem) {
+        .admin-accordion-summary {
+          gap: .875rem;
+          padding: 1.125rem 1.375rem;
+        }
+      }
+      .admin-accordion-summary::-webkit-details-marker {
+        display: none;
+      }
+      .admin-accordion-summary:hover {
+        background: color-mix(in oklab, var(--color-mist) 78%, white);
+      }
+      .admin-accordion-summary:focus-visible {
+        outline: 3px solid var(--color-deep);
+        outline-offset: -3px;
+        border-radius: 1.2rem;
+      }
+      .admin-accordion[open] > .admin-accordion-summary {
+        background: color-mix(in oklab, var(--color-mist) 85%, white);
+        border-bottom: 1px solid #dce8f2;
+      }
+      .admin-acc-chevron {
+        flex-shrink: 0;
+        color: #5b728d;
+        rotate: -90deg;
+        transition: rotate 200ms ease-out, color 160ms ease-out;
+      }
+      .admin-accordion[open] > .admin-accordion-summary .admin-acc-chevron {
+        rotate: 0deg;
+        color: var(--color-deep);
+      }
+      .admin-acc-icon {
+        display: grid;
+        place-items: center;
+        width: 2.375rem;
+        height: 2.375rem;
+        flex-shrink: 0;
+        border-radius: .75rem;
+        border: 1px solid color-mix(in oklab, var(--color-deep) 18%, transparent);
+        background: var(--color-mist);
+        color: var(--color-deep);
+        transition: background-color 180ms ease-out, color 180ms ease-out, border-color 180ms ease-out;
+      }
+      .admin-accordion[open] > .admin-accordion-summary .admin-acc-icon {
+        background: var(--color-ink);
+        border-color: var(--color-ink);
+        color: var(--color-aqua);
+      }
+      .admin-acc-step {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 1.65rem;
+        padding: .125rem .45rem;
+        border-radius: 999px;
+        background: color-mix(in oklab, var(--color-deep) 11%, transparent);
+        color: var(--color-deep);
+        font-size: .6875rem;
+        font-weight: 800;
+        letter-spacing: .04em;
+        font-variant-numeric: tabular-nums;
+      }
+      .admin-acc-meta {
+        align-items: center;
+        flex-shrink: 0;
+        border-radius: 999px;
+        border: 1px solid #d5e4ef;
+        background: white;
+        padding: .25rem .65rem;
+        font-size: .75rem;
+        font-weight: 600;
+        color: var(--color-copy);
+      }
+      .admin-accordion-body {
+        padding: 1.25rem 1.125rem 1.375rem;
+      }
+      @media (width >= 40rem) {
+        .admin-accordion-body {
+          padding: 1.375rem 1.5rem 1.5rem;
+        }
+      }
+      .admin-accordion::details-content {
+        interpolate-size: allow-keywords;
+        overflow: clip;
+        contain: layout;
+      }
+      .admin-accordion:not([open])::details-content {
+        block-size: 0;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .admin-accordion::details-content {
+          transition: block-size, content-visibility, display;
+          transition-duration: 240ms;
+          transition-timing-function: ease-out;
+          transition-behavior: allow-discrete;
+        }
+      }
+      .admin-input {
+        display: block;
+        min-height: 2.75rem;
+        width: 100%;
+        border-radius: .75rem;
+        border: 1px solid #9db2c7;
+        background: white;
+        padding: .55rem .85rem;
+        font-size: .875rem;
+        color: var(--color-ink);
+        transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
+      }
+      .admin-input:hover {
+        border-color: var(--color-deep);
+      }
+      .admin-input:focus {
+        border-color: var(--color-deep);
+        box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-deep) 14%, transparent);
+        outline: none;
+      }
+      .admin-input:focus-visible {
+        outline: 2px solid var(--color-deep);
+        outline-offset: 1px;
       }
       dialog::backdrop {
         background: rgb(6 25 53 / 0.65);
