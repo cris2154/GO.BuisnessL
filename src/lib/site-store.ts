@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import {
   getConfiguredMode,
+  getEnvSpreadsheetUrl,
   readSiteConfigFromSheets,
   sanitizeStoredAdminAuth,
   saveAdminAuthToSheets,
@@ -52,6 +53,7 @@ let writeQueue: Promise<void> = Promise.resolve()
 let currentStorage: ConfigStorageSource = 'default'
 let lastSheetsError: string | null = null
 let lastOutdatedScript = false
+let cachedSpreadsheetUrl: string | null = null
 let cachedHomeHtml: CachedHomeResponse | null = null
 
 let cachedAuth: StoredAdminAuth | null = null
@@ -134,6 +136,9 @@ function startConfigLoad(): Promise<SiteConfig> {
   loadInFlight = (async () => {
     try {
       const sheets = await readSiteConfigFromSheets()
+      if (sheets.spreadsheetUrl) {
+        cachedSpreadsheetUrl = sheets.spreadsheetUrl
+      }
 
       // Sincroniza también la fila encriptada `auth` en el mismo viaje a ConfigSitio (0 peticiones extra).
       if (authSaveEpoch === startAuthEpoch) {
@@ -255,6 +260,9 @@ export async function saveSiteConfig(raw: unknown): Promise<SaveConfigOutcome> {
 
     if (sheetsResult.ok) {
       storage = sheetsResult.mode === 'sheets-api' ? 'sheets-api' : 'sheets-webhook'
+      if (sheetsResult.spreadsheetUrl) {
+        cachedSpreadsheetUrl = sheetsResult.spreadsheetUrl
+      }
       lastSheetsError = null
       lastOutdatedScript = false
       // Mantiene una copia local espejo en dev/local para arranque rápido si hace falta
@@ -370,6 +378,7 @@ export async function getStoreDiagnostics() {
     storage: currentStorage,
     sheetsMode: getConfiguredMode(),
     syncedToSheets: currentStorage === 'sheets-webhook' || currentStorage === 'sheets-api',
+    spreadsheetUrl: cachedSpreadsheetUrl ?? getEnvSpreadsheetUrl(),
     outdatedScript: lastOutdatedScript,
     lastSheetsError
   }

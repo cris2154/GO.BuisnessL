@@ -20,6 +20,7 @@ export interface SheetConfigReadResult {
   mode: 'sheets-api' | 'webhook' | 'demo'
   config: SiteConfig | null
   auth?: StoredAdminAuth | null
+  spreadsheetUrl?: string | null
   error?: string
   outdatedScript?: boolean
 }
@@ -39,8 +40,34 @@ export function sanitizeStoredAdminAuth(raw: unknown): StoredAdminAuth | null {
 export interface SheetConfigWriteResult {
   ok: boolean
   mode: 'sheets-api' | 'webhook' | 'demo'
+  spreadsheetUrl?: string | null
   error?: string
   outdatedScript?: boolean
+}
+
+export function sanitizeSpreadsheetUrl(raw: unknown): string | null {
+  const value = String(raw ?? '').trim()
+  if (!value) return null
+  try {
+    const parsed = new URL(value)
+    if (parsed.protocol !== 'https:') return null
+    if (parsed.hostname !== 'docs.google.com' || !parsed.pathname.startsWith('/spreadsheets/')) {
+      return null
+    }
+    return parsed.href.slice(0, 400)
+  } catch {
+    return null
+  }
+}
+
+export function getEnvSpreadsheetUrl(): string | null {
+  const explicit = sanitizeSpreadsheetUrl(readSecret('GOOGLE_SHEETS_URL') || process.env.GOOGLE_SHEETS_URL)
+  if (explicit) return explicit
+  const sheetId = readSecret('GOOGLE_SHEETS_ID') || process.env.GOOGLE_SHEETS_ID?.trim()
+  if (sheetId && /^[a-zA-Z0-9_-]{16,120}$/.test(sheetId)) {
+    return `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/edit`
+  }
+  return null
 }
 
 interface TokenCache {
@@ -383,7 +410,8 @@ export async function readSiteConfigFromSheets(): Promise<SheetConfigReadResult>
       return {
         mode: 'sheets-api',
         config: found ? sanitizeSiteConfig(assembled) : null,
-        auth
+        auth,
+        spreadsheetUrl: getEnvSpreadsheetUrl()
       }
     } catch (err) {
       return {
@@ -397,7 +425,13 @@ export async function readSiteConfigFromSheets(): Promise<SheetConfigReadResult>
   if (webhookUrl && webhookSecret) {
     try {
       const payloadJson = JSON.stringify({ secret: webhookSecret, action: 'getConfig' })
-      const body = await postWebhookJson<{ ok?: boolean; config?: unknown; auth?: unknown; error?: string }>(
+      const body = await postWebhookJson<{
+        ok?: boolean
+        config?: unknown
+        auth?: unknown
+        spreadsheetUrl?: unknown
+        error?: string
+      }>(
         webhookUrl,
         webhookSecret,
         payloadJson
@@ -413,10 +447,12 @@ export async function readSiteConfigFromSheets(): Promise<SheetConfigReadResult>
           ? (body.config as Record<string, unknown>)
           : null
       const auth = sanitizeStoredAdminAuth(body.auth ?? rawCfgObj?.auth)
+      const spreadsheetUrl = sanitizeSpreadsheetUrl(body.spreadsheetUrl) ?? getEnvSpreadsheetUrl()
       return {
         mode: 'webhook',
         config: body.config ? sanitizeSiteConfig(body.config) : null,
-        auth
+        auth,
+        spreadsheetUrl
       }
     } catch (err) {
       return {
@@ -506,7 +542,7 @@ export async function saveSiteConfigToSheets(config: SiteConfig): Promise<SheetC
         action: 'saveConfig',
         config
       })
-      const body = await postWebhookJson<{ ok?: boolean; error?: string }>(
+      const body = await postWebhookJson<{ ok?: boolean; spreadsheetUrl?: unknown; error?: string }>(
         webhookUrl,
         webhookSecret,
         payloadJson
@@ -517,7 +553,11 @@ export async function saveSiteConfigToSheets(config: SiteConfig): Promise<SheetC
         return { ok: false, mode: 'webhook', error: errMsg, outdatedScript }
       }
       lastWarmupAt = Date.now()
-      return { ok: true, mode: 'webhook' }
+      return {
+        ok: true,
+        mode: 'webhook',
+        spreadsheetUrl: sanitizeSpreadsheetUrl(body.spreadsheetUrl) ?? getEnvSpreadsheetUrl()
+      }
     } catch (err) {
       return {
         ok: false,

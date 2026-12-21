@@ -9,6 +9,7 @@ import Compass from 'lucide-astro/Compass'
 import ExternalLink from 'lucide-astro/ExternalLink'
 import Eye from 'lucide-astro/Eye'
 import EyeOff from 'lucide-astro/EyeOff'
+import FileSpreadsheet from 'lucide-astro/FileSpreadsheet'
 import Film from 'lucide-astro/Film'
 import FileText from 'lucide-astro/FileText'
 import Flag from 'lucide-astro/Flag'
@@ -41,6 +42,7 @@ if (!session) {
 const config = await getSiteConfig()
 const diagnostics = await getStoreDiagnostics()
 const authStatus = await getAdminAuthStatus()
+const sheetsHref = diagnostics.spreadsheetUrl || 'https://docs.google.com/spreadsheets/'
 
 const bootPayload = JSON.stringify({
   config,
@@ -89,6 +91,17 @@ const bootPayload = JSON.stringify({
           >
             Sin guardar
           </span>
+          <a
+            id="admin-sheets-link"
+            href={sheetsHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-400/10 px-3.5 text-xs font-bold text-emerald-200 transition-colors hover:border-emerald-300 hover:bg-emerald-400/20 hover:text-white"
+          >
+            <FileSpreadsheet size={14} aria-hidden="true" />
+            Ver Sheets
+            <ExternalLink size={13} aria-hidden="true" />
+          </a>
           <a
             href="/"
             target="_blank"
@@ -213,34 +226,34 @@ const bootPayload = JSON.stringify({
           <div class="mt-5 grid gap-6 lg:grid-cols-[1.15fr_.85fr]">
             <div class="space-y-5 rounded-3xl border border-[#c9dce8] bg-white p-5 shadow-xs sm:p-7">
               <div>
-                <h2 class="font-display text-xl font-bold text-ink">Plantilla de Video</h2>
+                <h2 class="font-display text-xl font-bold text-ink">Video de presentación</h2>
                 <p class="mt-1 text-sm text-copy">
-                  Cambia el video incrustado (YouTube/Shorts/Vimeo) o enlázalo a un archivo externo HTTPS sin tocar las imágenes del sitio.
+                  Elige qué video verán los postulantes al ingresar o al pulsar el botón de presentación.
                 </p>
               </div>
 
               <fieldset class="space-y-2.5">
-                <legend class="text-xs font-bold tracking-wider text-deep uppercase">Fuente del video</legend>
+                <legend class="text-xs font-bold tracking-wider text-deep uppercase">Origen del video</legend>
                 <div class="grid gap-2.5 sm:grid-cols-3">
-                  <label class="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-slate-300 p-3 has-[:checked]:border-deep has-[:checked]:bg-mist">
+                  <label class="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-slate-300 p-3 transition-colors hover:border-deep/50 has-[:checked]:border-deep has-[:checked]:bg-mist">
                     <input type="radio" name="video-mode" value="embed" data-bind="video.mode" class="mt-0.5 accent-deep" />
                     <span class="text-xs">
-                      <strong class="block text-sm text-ink">Incrustado</strong>
-                      YouTube, Shorts o Vimeo
+                      <strong class="block text-sm text-ink">YouTube o Vimeo</strong>
+                      Pega el enlace del video
                     </span>
                   </label>
-                  <label class="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-slate-300 p-3 has-[:checked]:border-deep has-[:checked]:bg-mist">
+                  <label class="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-slate-300 p-3 transition-colors hover:border-deep/50 has-[:checked]:border-deep has-[:checked]:bg-mist">
                     <input type="radio" name="video-mode" value="external-file" data-bind="video.mode" class="mt-0.5 accent-deep" />
                     <span class="text-xs">
-                      <strong class="block text-sm text-ink">Enlace directo</strong>
-                      MP4/WebM (R2, Cloudinary)
+                      <strong class="block text-sm text-ink">Enlace de video</strong>
+                      Link directo a tu archivo
                     </span>
                   </label>
-                  <label class="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-slate-300 p-3 has-[:checked]:border-deep has-[:checked]:bg-mist">
+                  <label class="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-slate-300 p-3 transition-colors hover:border-deep/50 has-[:checked]:border-deep has-[:checked]:bg-mist">
                     <input type="radio" name="video-mode" value="local" data-bind="video.mode" class="mt-0.5 accent-deep" />
                     <span class="text-xs">
-                      <strong class="block text-sm text-ink">Video local</strong>
-                      Archivo actual del proyecto
+                      <strong class="block text-sm text-ink">Video original</strong>
+                      Video predeterminado
                     </span>
                   </label>
                 </div>
@@ -250,14 +263,14 @@ const bootPayload = JSON.stringify({
               <div id="video-embed-fields" class="hidden space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
                 <div>
                   <label for="video-embed-url" class="block text-xs font-semibold text-ink">
-                    Enlace de YouTube, YouTube Shorts o Vimeo
+                    Enlace de YouTube, Shorts o Vimeo
                   </label>
                   <input
                     id="video-embed-url"
                     type="url"
                     data-bind="video.embedUrl"
-                    placeholder="Ej. https://www.youtube.com/shorts/dQw4w9WgXcQ o https://vimeo.com/123456789"
-                    class="mt-1.5 block min-h-11 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+                    placeholder="Ej. https://www.youtube.com/shorts/... o https://vimeo.com/..."
+                    class="admin-input mt-1.5"
                   />
                   <p id="video-embed-status" class="mt-1.5 text-xs text-copy"></p>
                 </div>
@@ -267,77 +280,77 @@ const bootPayload = JSON.stringify({
               <div id="video-external-fields" class="hidden space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
                 <div>
                   <label for="video-mp4-url" class="block text-xs font-semibold text-ink">
-                    URL directa MP4 (HTTPS) *
+                    Enlace principal del video *
                   </label>
                   <input
                     id="video-mp4-url"
                     type="url"
                     data-bind="video.externalMp4Url"
-                    placeholder="https://cdn.tudominio.pe/campana.mp4"
-                    class="mt-1.5 block min-h-11 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+                    placeholder="https://ejemplo.com/presentacion.mp4"
+                    class="admin-input mt-1.5"
                   />
                 </div>
                 <div class="grid gap-3 sm:grid-cols-2">
                   <div>
                     <label for="video-webm-url" class="block text-xs font-semibold text-copy">
-                      URL WebM opcional (HTTPS)
+                      Enlace alternativo (opcional)
                     </label>
                     <input
                       id="video-webm-url"
                       type="url"
                       data-bind="video.externalWebmUrl"
-                      placeholder="https://cdn.tudominio.pe/campana.webm"
-                      class="mt-1 block min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                      placeholder="https://ejemplo.com/presentacion.webm"
+                      class="admin-input mt-1"
                     />
                   </div>
                   <div>
                     <label for="video-vtt-url" class="block text-xs font-semibold text-copy">
-                      Subtítulos .vtt opcional (HTTPS)
+                      Subtítulos (opcional)
                     </label>
                     <input
                       id="video-vtt-url"
                       type="url"
                       data-bind="video.externalVttUrl"
-                      placeholder="https://cdn.tudominio.pe/campana.vtt"
-                      class="mt-1 block min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                      placeholder="https://ejemplo.com/subtitulos.vtt"
+                      class="admin-input mt-1"
                     />
                   </div>
                 </div>
               </div>
 
               <!-- Mode: Local -->
-              <div id="video-local-info" class="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs text-copy">
-                Usando los archivos optimizados del servidor (<code class="font-mono">/campana.webm</code> y <code class="font-mono">/campana.mp4</code>). Cambia a <strong>Incrustado</strong> o <strong>Enlace directo</strong> para enlazar otro video sin usar tráfico de Railway.
+              <div id="video-local-info" class="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs leading-relaxed text-copy">
+                Se está mostrando el video predeterminado de la campaña. Para cambiarlo, elige <strong>YouTube o Vimeo</strong> o <strong>Enlace de video</strong>.
               </div>
 
               <div class="grid gap-4 sm:grid-cols-3">
                 <div>
-                  <label for="video-aspect" class="block text-xs font-semibold text-ink">Formato del modal</label>
-                  <select id="video-aspect" data-bind="video.aspectRatio" class="mt-1.5 block min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
-                    <option value="9/16">Vertical (9:16 · Shorts/Reels)</option>
-                    <option value="16/9">Horizontal (16:9 · YouTube/Vimeo)</option>
+                  <label for="video-aspect" class="block text-xs font-semibold text-ink">Orientación del video</label>
+                  <select id="video-aspect" data-bind="video.aspectRatio" class="admin-input mt-1.5">
+                    <option value="9/16">Vertical (Shorts / Reels)</option>
+                    <option value="16/9">Horizontal (Panorámico)</option>
                   </select>
                 </div>
                 <div>
-                  <label for="video-duration" class="block text-xs font-semibold text-ink">Duración mostrada</label>
-                  <input id="video-duration" type="text" data-bind="video.durationLabel" placeholder="0:27" class="mt-1.5 block min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                  <label for="video-duration" class="block text-xs font-semibold text-ink">Duración visible</label>
+                  <input id="video-duration" type="text" data-bind="video.durationLabel" placeholder="0:27" class="admin-input mt-1.5" />
                 </div>
                 <div>
-                  <label for="video-hero-label" class="block text-xs font-semibold text-ink">Botón en el Hero</label>
-                  <input id="video-hero-label" type="text" data-bind="video.heroButtonLabel" placeholder="Ver video" class="mt-1.5 block min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                  <label for="video-hero-label" class="block text-xs font-semibold text-ink">Texto del botón</label>
+                  <input id="video-hero-label" type="text" data-bind="video.heroButtonLabel" placeholder="Ver video" class="admin-input mt-1.5" />
                 </div>
               </div>
 
               <label class="inline-flex cursor-pointer items-center gap-2.5 text-sm font-medium text-ink">
                 <input type="checkbox" data-bind="video.autoOpen" class="size-5 accent-deep" />
-                Abrir el modal de video automáticamente al entrar a la landing
+                Abrir el video automáticamente al entrar a la página
               </label>
             </div>
 
             <div class="flex flex-col rounded-3xl border border-white/15 bg-ink p-5 text-white shadow-sm sm:p-6">
               <div class="mb-4 flex items-center justify-between">
                 <h3 class="font-display text-base font-bold text-aqua">Vista previa en vivo</h3>
-                <span class="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] text-mist">Modal</span>
+                <span class="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] text-mist">Video</span>
               </div>
               <div id="video-preview-slot" class="my-auto py-2"></div>
               <p id="video-preview-caption" class="mt-4 text-center text-xs text-mist/85"></p>
@@ -350,59 +363,59 @@ const bootPayload = JSON.stringify({
           <div class="mt-5 grid gap-6 lg:grid-cols-[1.15fr_.85fr]">
             <div class="space-y-5 rounded-3xl border border-[#c9dce8] bg-white p-5 shadow-xs sm:p-7">
               <div>
-                <h2 class="font-display text-xl font-bold text-ink">Imagen principal del Hero</h2>
+                <h2 class="font-display text-xl font-bold text-ink">Imagen principal de la portada</h2>
                 <p class="mt-1 text-sm text-copy">
-                  Usa una <strong>URL externa HTTPS</strong> (0 tráfico en Railway) o <strong>sube una imagen desde tu dispositivo</strong> (se comprime automáticamente a WebP liviano para guardarse en Google Sheets).
+                  Cambia la foto destacada de tu página subiendo una imagen desde tu dispositivo, usando un enlace o manteniendo la foto original.
                 </p>
               </div>
 
               <fieldset class="space-y-2.5">
-                <legend class="text-xs font-bold tracking-wider text-deep uppercase">Fuente de la imagen</legend>
+                <legend class="text-xs font-bold tracking-wider text-deep uppercase">Origen de la imagen</legend>
                 <div class="grid gap-2.5 sm:grid-cols-3">
-                  <label class="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-slate-300 p-3 has-[:checked]:border-deep has-[:checked]:bg-mist">
+                  <label class="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-slate-300 p-3 transition-colors hover:border-deep/50 has-[:checked]:border-deep has-[:checked]:bg-mist">
                     <input type="radio" name="hero-img-mode" value="external" data-bind="sections.hero.image.mode" class="mt-0.5 accent-deep" />
                     <span class="text-xs">
-                      <strong class="block text-sm text-ink">URL externa</strong>
-                      HTTPS (R2, Cloudinary…)
+                      <strong class="block text-sm text-ink">Desde un enlace</strong>
+                      Pega el link de la foto
                     </span>
                   </label>
-                  <label class="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-slate-300 p-3 has-[:checked]:border-deep has-[:checked]:bg-mist">
+                  <label class="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-slate-300 p-3 transition-colors hover:border-deep/50 has-[:checked]:border-deep has-[:checked]:bg-mist">
                     <input type="radio" name="hero-img-mode" value="upload" data-bind="sections.hero.image.mode" class="mt-0.5 accent-deep" />
                     <span class="text-xs">
-                      <strong class="block text-sm text-ink">Subir archivo</strong>
-                      WebP comprimido en Sheets
+                      <strong class="block text-sm text-ink">Subir imagen</strong>
+                      Desde tu equipo o celular
                     </span>
                   </label>
-                  <label class="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-slate-300 p-3 has-[:checked]:border-deep has-[:checked]:bg-mist">
+                  <label class="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-slate-300 p-3 transition-colors hover:border-deep/50 has-[:checked]:border-deep has-[:checked]:bg-mist">
                     <input type="radio" name="hero-img-mode" value="local" data-bind="sections.hero.image.mode" class="mt-0.5 accent-deep" />
                     <span class="text-xs">
-                      <strong class="block text-sm text-ink">Imagen local</strong>
-                      Foto original (Maya)
+                      <strong class="block text-sm text-ink">Imagen original</strong>
+                      Foto predeterminada
                     </span>
                   </label>
                 </div>
               </fieldset>
 
-              <!-- Mode: External HTTPS URL -->
+              <!-- Mode: External URL -->
               <div id="hero-img-external-fields" class="hidden space-y-2.5 rounded-2xl border border-slate-200 bg-slate-50 p-4">
                 <label for="hero-img-external-url" class="block text-xs font-semibold text-ink">
-                  URL directa de la imagen (HTTPS) *
+                  Enlace de la imagen *
                 </label>
                 <input
                   id="hero-img-external-url"
                   type="url"
                   data-bind="sections.hero.image.externalUrl"
-                  placeholder="https://cdn.tudominio.pe/hero-estudiante.webp"
-                  class="block min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm"
+                  placeholder="https://ejemplo.com/foto-portada.png"
+                  class="admin-input"
                 />
                 <p id="hero-img-external-status" class="text-xs text-copy"></p>
               </div>
 
-              <!-- Mode: Compressed Upload -->
+              <!-- Mode: Upload -->
               <div id="hero-img-upload-fields" class="hidden space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <label for="hero-img-file-input" class="text-xs font-semibold text-ink">
-                    Selecciona una imagen (PNG sin fondo, WebP o JPG)
+                    Selecciona una imagen (PNG sin fondo o foto JPG)
                   </label>
                   <button
                     id="hero-img-clear-upload"
@@ -410,7 +423,7 @@ const bootPayload = JSON.stringify({
                     class="hidden items-center gap-1 rounded-full border border-red-200 bg-white px-2.5 py-1 text-[11px] font-bold text-red-700 hover:bg-red-50"
                   >
                     <Trash2 size={12} aria-hidden="true" />
-                    Quitar subida
+                    Quitar imagen
                   </button>
                 </div>
                 <label
@@ -418,8 +431,8 @@ const bootPayload = JSON.stringify({
                   class="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-slate-300 bg-white px-4 py-5 text-center transition-colors hover:border-deep hover:bg-mist/40"
                 >
                   <Upload size={20} class="text-deep" aria-hidden="true" />
-                  <span class="text-xs font-bold text-ink">Elegir archivo desde tu computadora o celular</span>
-                  <span class="text-[11px] text-copy">Se comprime en tu navegador a WebP (≤ 26 KB) conservando transparencia</span>
+                  <span class="text-xs font-bold text-ink">Elegir imagen desde tu computadora o celular</span>
+                  <span class="text-[11px] text-copy">Se ajusta automáticamente para cargar rápido y mantener transparencia</span>
                   <input
                     id="hero-img-file-input"
                     type="file"
@@ -432,25 +445,25 @@ const bootPayload = JSON.stringify({
 
               <!-- Mode: Local Default -->
               <div id="hero-img-local-info" class="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs text-copy">
-                Usando la imagen local precompilada del proyecto (<code class="font-mono">Maya</code> en AVIF + WebP responsivos).
+                Se está mostrando la foto predeterminada de la portada.
               </div>
 
               <div class="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label for="hero-img-fit" class="block text-xs font-semibold text-ink">Estilo de encuadre</label>
-                  <select id="hero-img-fit" data-bind="sections.hero.image.fit" class="mt-1.5 block min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
-                    <option value="cutout">Recorte sin fondo (sobresale del círculo)</option>
-                    <option value="cover">Foto normal (recortada dentro del círculo)</option>
+                  <select id="hero-img-fit" data-bind="sections.hero.image.fit" class="admin-input mt-1.5">
+                    <option value="cutout">Sin fondo (sobresale del círculo)</option>
+                    <option value="cover">Foto completa (dentro del círculo)</option>
                   </select>
                 </div>
                 <div>
-                  <label for="hero-img-alt" class="block text-xs font-semibold text-ink">Texto alternativo (opcional)</label>
+                  <label for="hero-img-alt" class="block text-xs font-semibold text-ink">Descripción de la imagen (opcional)</label>
                   <input
                     id="hero-img-alt"
                     type="text"
                     data-bind="sections.hero.image.alt"
-                    placeholder="Vacío = imagen decorativa"
-                    class="mt-1.5 block min-h-11 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+                    placeholder="Ej. Estudiante sonriendo"
+                    class="admin-input mt-1.5"
                   />
                 </div>
               </div>
@@ -464,7 +477,7 @@ const bootPayload = JSON.stringify({
             <div class="flex flex-col rounded-3xl border border-white/15 bg-ink p-5 text-white shadow-sm sm:p-6">
               <div class="mb-4 flex items-center justify-between">
                 <h3 class="font-display text-base font-bold text-aqua">Vista previa en vivo</h3>
-                <span class="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] text-mist">Hero</span>
+                <span class="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] text-mist">Portada</span>
               </div>
               <div id="hero-img-preview-slot" class="my-auto flex items-center justify-center py-4"></div>
               <p id="hero-img-preview-caption" class="mt-4 text-center text-xs text-mist/85"></p>
@@ -839,7 +852,7 @@ const bootPayload = JSON.stringify({
                 <div class="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h2 class="font-display text-lg font-bold text-ink">Campos del formulario</h2>
-                    <p class="text-xs text-copy">Agrega, ordena, oculta o personaliza validaciones. Al enviar, los nuevos campos crean columnas automáticamente en Google Sheets.</p>
+                    <p class="text-xs text-copy">Agrega, ordena u oculta los datos que pedirás al postulante. Cada campo nuevo aparece automáticamente en tu hoja de postulaciones.</p>
                   </div>
                   <button
                     id="admin-add-field-btn"
@@ -855,11 +868,11 @@ const bootPayload = JSON.stringify({
               </div>
             </div>
 
-            <!-- Columna derecha: Columnas en Google Sheets + Vista previa del formulario -->
+            <!-- Columna derecha: Columnas en tu hoja + Vista previa del formulario -->
             <div class="space-y-4 lg:sticky lg:top-20 lg:self-start">
               <div class="rounded-3xl border border-[#c9dce8] bg-white p-5 shadow-xs">
-                <h3 class="font-display text-sm font-bold text-ink">Columnas en Google Sheets (Postulaciones)</h3>
-                <p class="mt-1 text-xs text-copy">Columnas fijas (gris) + campos activos del formulario (turquesa):</p>
+                <h3 class="font-display text-sm font-bold text-ink">Columnas en tu hoja de postulaciones</h3>
+                <p class="mt-1 text-xs text-copy">Columnas automáticas (gris) + campos activos del formulario (turquesa):</p>
                 <div id="admin-sheets-columns" class="mt-3 flex flex-wrap gap-1.5"></div>
               </div>
 
@@ -876,9 +889,9 @@ const bootPayload = JSON.stringify({
           <div class="mt-5 grid gap-6 lg:grid-cols-[1.15fr_.85fr]">
             <div class="rounded-3xl border border-[#c9dce8] bg-white p-5 shadow-xs sm:p-7">
               <div>
-                <h2 class="font-display text-xl font-bold text-ink">Cambiar contraseña del administrador</h2>
+                <h2 class="font-display text-xl font-bold text-ink">Cambiar contraseña de acceso</h2>
                 <p class="mt-1 text-sm text-copy">
-                  La nueva contraseña se encripta con <code class="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs">scrypt</code> (sal aleatoria de 16 bytes, irreversible) y se guarda en la fila <code class="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs">auth</code> de <strong>ConfigSitio</strong> en Google Sheets.
+                  Actualiza tu contraseña para ingresar al panel. Por seguridad, al guardarla se cerrarán las sesiones abiertas en otros dispositivos.
                 </p>
               </div>
 
@@ -995,19 +1008,15 @@ const bootPayload = JSON.stringify({
                     <ShieldCheck size={20} aria-hidden="true" />
                   </span>
                   <div>
-                    <h3 class="font-display text-base font-bold text-aqua">Estado de credenciales</h3>
-                    <p class="text-xs text-mist/80">Hash irreversible · Cero texto plano</p>
+                    <h3 class="font-display text-base font-bold text-aqua">Acceso protegido</h3>
+                    <p class="text-xs text-mist/80">Cuenta de administración</p>
                   </div>
                 </div>
 
                 <dl class="space-y-2.5 rounded-2xl border border-white/10 bg-white/5 p-4 text-xs">
                   <div class="flex items-center justify-between gap-2">
                     <dt class="text-mist/75">Usuario activo</dt>
-                    <dd id="sec-status-user" class="font-mono font-bold text-white">{authStatus.expectedUser}</dd>
-                  </div>
-                  <div class="flex items-center justify-between gap-2">
-                    <dt class="text-mist/75">Origen de clave</dt>
-                    <dd id="sec-status-source" class="text-right font-semibold text-aqua">Cargando…</dd>
+                    <dd id="sec-status-user" class="font-semibold text-white">{authStatus.expectedUser}</dd>
                   </div>
                   <div class="flex items-center justify-between gap-2">
                     <dt class="text-mist/75">Último cambio</dt>
@@ -1016,9 +1025,8 @@ const bootPayload = JSON.stringify({
                 </dl>
 
                 <ul class="space-y-2 text-xs leading-relaxed text-mist/85">
-                  <li>• En Google Sheets solo se guarda el hash <code class="font-mono text-aqua">scrypt:sal:clave</code>; nadie puede leer tu contraseña real.</li>
-                  <li>• Al cambiarla, <strong>todas las demás sesiones abiertas se cierran automáticamente</strong> mientras esta sesión se mantiene activa.</li>
-                  <li>• <strong>Recuperación:</strong> si olvidas la clave, borra la fila <code class="font-mono text-aqua">auth</code> en la pestaña <code class="font-mono text-aqua">ConfigSitio</code> de tu Google Sheet y reinicia para volver a la clave de entorno.</li>
+                  <li>• Tu contraseña se almacena de forma protegida y nadie puede verla.</li>
+                  <li>• Al cambiarla, <strong>cualquier otra sesión abierta se cierra automáticamente</strong> mientras esta sesión sigue activa.</li>
                 </ul>
               </div>
             </div>

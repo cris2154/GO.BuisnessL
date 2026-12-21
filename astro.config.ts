@@ -46,6 +46,7 @@ export default defineConfig({
   env: {
     schema: {
       GOOGLE_SHEETS_ID: envField.string({ context: 'server', access: 'secret', optional: true }),
+      GOOGLE_SHEETS_URL: envField.string({ context: 'server', access: 'secret', optional: true }),
       GOOGLE_SERVICE_ACCOUNT_EMAIL: envField.string({ context: 'server', access: 'secret', optional: true }),
       GOOGLE_PRIVATE_KEY: envField.string({ context: 'server', access: 'secret', optional: true }),
       GOOGLE_SHEETS_RANGE: envField.string({ context: 'server', access: 'secret', optional: true }),

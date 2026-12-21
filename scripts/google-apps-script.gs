@@ -170,10 +170,16 @@ function getOrCreateConfigSheet(sheetId, createIfMissing) {
   return sheet
 }
 
+function buildSpreadsheetUrl(sheetId) {
+  const id = String(sheetId || '').trim()
+  return id ? 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(id) + '/edit' : null
+}
+
 function handleGetConfig(sheetId) {
+  const spreadsheetUrl = buildSpreadsheetUrl(sheetId)
   const sheet = getOrCreateConfigSheet(sheetId, false)
   if (!sheet || sheet.getLastRow() <= 1) {
-    return jsonOut({ ok: true, config: null, auth: null })
+    return jsonOut({ ok: true, config: null, auth: null, spreadsheetUrl: spreadsheetUrl })
   }
   const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 2).getValues()
   const config = {}
@@ -199,7 +205,12 @@ function handleGetConfig(sheetId) {
       console.warn('[apps-script] JSON inválido en ConfigSitio fila', i + 2, err)
     }
   }
-  return jsonOut({ ok: true, config: foundConfig ? config : null, auth: auth })
+  return jsonOut({
+    ok: true,
+    config: foundConfig ? config : null,
+    auth: auth,
+    spreadsheetUrl: spreadsheetUrl
+  })
 }
 
 function handleSaveConfig(sheetId, config) {
@@ -244,7 +255,12 @@ function handleSaveConfig(sheetId, config) {
     target.setNumberFormat('@')
     target.setValues(rows)
     SpreadsheetApp.flush()
-    return jsonOut({ ok: true, version: config.version || 1, updatedAt: nowIso })
+    return jsonOut({
+      ok: true,
+      version: config.version || 1,
+      updatedAt: nowIso,
+      spreadsheetUrl: buildSpreadsheetUrl(sheetId)
+    })
   } finally {
     lock.releaseLock()
   }

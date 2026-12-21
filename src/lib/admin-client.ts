@@ -39,6 +39,7 @@ interface AdminBootPayload {
     storage: string
     sheetsMode: string
     syncedToSheets: boolean
+    spreadsheetUrl?: string | null
     outdatedScript: boolean
     lastSheetsError: string | null
   }
@@ -127,6 +128,7 @@ export function initAdminApp(): void {
   const toastTitle = document.getElementById('admin-toast-title')!
   const toastBody = document.getElementById('admin-toast-body')!
   const syncPill = document.getElementById('admin-sync-pill')!
+  const sheetsLink = document.getElementById('admin-sheets-link') as HTMLAnchorElement | null
   const versionMeta = document.getElementById('admin-version-meta')!
   const confirmDialog = document.getElementById('admin-confirm-dialog') as HTMLDialogElement
   const confirmTitle = document.getElementById('admin-confirm-title')!
@@ -189,19 +191,22 @@ export function initAdminApp(): void {
     )
     if (diag.syncedToSheets) {
       syncPill.classList.add('border-emerald-400/40', 'bg-emerald-400/15', 'text-emerald-200')
-      syncPill.textContent = 'Google Sheets · ConfigSitio sincronizado'
+      syncPill.textContent = 'Sincronizado'
     } else if (diag.outdatedScript) {
       syncPill.classList.add('border-amber-400/40', 'bg-amber-400/15', 'text-amber-100')
-      syncPill.textContent = 'Modo local · Actualiza Apps Script para ver en Sheets'
+      syncPill.textContent = 'Cambios activos'
     } else {
       syncPill.classList.add('border-amber-400/40', 'bg-amber-400/15', 'text-amber-100')
-      syncPill.textContent = 'Guardado local (.data/site-config.json)'
+      syncPill.textContent = 'Guardado local'
+    }
+    if (sheetsLink && diag.spreadsheetUrl) {
+      sheetsLink.href = diag.spreadsheetUrl
     }
     const dt = new Date(diag.updatedAt)
     const formatted = Number.isNaN(dt.getTime())
       ? diag.updatedAt
       : dt.toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' })
-    versionMeta.textContent = `Versión ${diag.version} · Último cambio: ${formatted}`
+    versionMeta.textContent = `Última actualización: ${formatted}`
   }
 
   // --- Accessible Tabs (follows modern-web-guidance `tabs` guide) ---
@@ -317,11 +322,12 @@ export function initAdminApp(): void {
       } else {
         const parsed = parseEmbedVideoUrl(raw)
         if (parsed) {
-          embedStatus.textContent = `Enlace válido (${parsed.provider === 'youtube' ? 'YouTube Privacidad Mejorada' : 'Vimeo'}) · Relación sugerida: ${parsed.suggestedAspect}`
+          const orientation = parsed.suggestedAspect === '9/16' ? 'Vertical' : 'Horizontal'
+          embedStatus.textContent = `Enlace válido (${parsed.provider === 'youtube' ? 'YouTube' : 'Vimeo'}) · Orientación sugerida: ${orientation}`
           embedStatus.className = 'mt-1.5 text-xs font-medium text-emerald-700'
         } else {
           embedStatus.textContent =
-            'No se reconoce como enlace de YouTube o Vimeo. Usa https://youtube.com/watch?v=..., https://youtu.be/..., /shorts/... o https://vimeo.com/...'
+            'No reconocemos ese enlace. Pega un link válido de YouTube, Shorts o Vimeo.'
           embedStatus.className = 'mt-1.5 text-xs font-medium text-red-700'
         }
       }
@@ -343,7 +349,7 @@ export function initAdminApp(): void {
     if (resolved.kind === 'embed') {
       const iframe = document.createElement('iframe')
       iframe.src = resolved.embedSrc
-      iframe.title = 'Vista previa de video incrustado'
+      iframe.title = 'Vista previa de video'
       iframe.className = 'h-full w-full border-0'
       iframe.setAttribute(
         'allow',
@@ -351,7 +357,8 @@ export function initAdminApp(): void {
       )
       iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin')
       wrapper.appendChild(iframe)
-      videoPreviewCaption.textContent = `Video incrustado (${resolved.provider.toUpperCase()}) · Duración mostrada: ${resolved.durationLabel} · Auto-abrir: ${resolved.autoOpen ? 'Sí' : 'No'}`
+      const providerLabel = resolved.provider === 'youtube' ? 'YouTube' : 'Vimeo'
+      videoPreviewCaption.textContent = `Video de ${providerLabel} · Duración: ${resolved.durationLabel} · Apertura automática: ${resolved.autoOpen ? 'Sí' : 'No'}`
     } else {
       const video = document.createElement('video')
       video.controls = true
@@ -370,7 +377,7 @@ export function initAdminApp(): void {
       sMp4.type = 'video/mp4'
       video.appendChild(sMp4)
       wrapper.appendChild(video)
-      videoPreviewCaption.textContent = `${resolved.isExternal ? 'Archivo externo HTTPS' : 'Video local del proyecto'} · Duración mostrada: ${resolved.durationLabel} · Auto-abrir: ${resolved.autoOpen ? 'Sí' : 'No'}`
+      videoPreviewCaption.textContent = `${resolved.isExternal ? 'Video desde enlace' : 'Video predeterminado'} · Duración: ${resolved.durationLabel} · Apertura automática: ${resolved.autoOpen ? 'Sí' : 'No'}`
     }
 
     videoPreviewSlot.appendChild(wrapper)
@@ -393,11 +400,6 @@ export function initAdminApp(): void {
     const comma = dataUrl.indexOf(',')
     if (comma < 0) return 0
     return Math.floor(((dataUrl.length - comma - 1) * 3) / 4)
-  }
-
-  function formatKb(bytes: number): string {
-    if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
-    return `${(bytes / 1024).toFixed(1)} KB`
   }
 
   async function loadImageSource(file: File): Promise<{
@@ -445,10 +447,10 @@ export function initAdminApp(): void {
     finalBytes: number
   }> {
     if (!file.type.startsWith('image/')) {
-      throw new Error('Selecciona un archivo de imagen válido (PNG, WebP o JPG).')
+      throw new Error('Selecciona una imagen válida (PNG o JPG).')
     }
     if (file.size > 15 * 1024 * 1024) {
-      throw new Error('La imagen supera los 15 MB. Usa una versión más pequeña o enlázala por URL externa.')
+      throw new Error('La imagen es demasiado grande. Prueba con una foto más liviana o usa "Desde un enlace".')
     }
 
     const source = await loadImageSource(file)
@@ -500,7 +502,7 @@ export function initAdminApp(): void {
       if (jpegResult) return jpegResult
 
       throw new Error(
-        'No se pudo comprimir por debajo de 26 KB manteniendo nitidez. Usa la opción "URL externa" (Cloudflare R2 o Cloudinary).'
+        'La imagen es demasiado pesada para subirla directamente. Prueba con una versión más liviana o usa "Desde un enlace".'
       )
     } finally {
       source.cleanup()
@@ -520,26 +522,23 @@ export function initAdminApp(): void {
     if (imgCfg.mode === 'external') {
       const raw = imgCfg.externalUrl.trim()
       if (!raw) {
-        heroExternalStatus.textContent = 'Pega un enlace HTTPS directo a una imagen (.webp, .png o .jpg).'
+        heroExternalStatus.textContent = 'Pega el enlace directo de tu imagen.'
         heroExternalStatus.className = 'text-xs text-copy'
       } else if (sanitizeExternalHttpsUrl(raw)) {
-        heroExternalStatus.textContent = 'URL HTTPS válida · Comprobando vista previa...'
+        heroExternalStatus.textContent = 'Comprobando imagen...'
         heroExternalStatus.className = 'text-xs font-medium text-emerald-700'
       } else {
-        heroExternalStatus.textContent = 'Debe ser una URL válida que empiece con https://'
+        heroExternalStatus.textContent = 'Ingresa un enlace válido que comience con https://'
         heroExternalStatus.className = 'text-xs font-medium text-red-700'
       }
     }
 
     if (imgCfg.mode === 'upload') {
       if (hasUpload) {
-        const bytes = estimateDataUrlBytes(imgCfg.uploadDataUrl)
-        const mimeMatch = /^data:image\/([a-z]+);base64,/.exec(imgCfg.uploadDataUrl)
-        const fmt = (mimeMatch?.[1] || 'webp').toUpperCase()
-        heroUploadStatus.textContent = `Imagen lista (${formatKb(bytes)} ${fmt} · ${imgCfg.uploadDataUrl.length.toLocaleString('es-PE')} caracteres en ConfigSitio). Pulsa "Guardar cambios" para publicarla.`
+        heroUploadStatus.textContent = 'Imagen lista. Pulsa "Guardar cambios" arriba para publicarla.'
         heroUploadStatus.className = 'text-xs font-medium text-emerald-700'
       } else {
-        heroUploadStatus.textContent = 'Aún no subes una imagen. Mientras esté vacía se mostrará la imagen local (Maya).'
+        heroUploadStatus.textContent = 'Todavía no has subido una imagen. Se mostrará la foto original.'
         heroUploadStatus.className = 'text-xs text-copy'
       }
     }
@@ -558,19 +557,19 @@ export function initAdminApp(): void {
     const art = el('div', 'hero-preview-art')
     const img = document.createElement('img')
     img.src = activeSrc
-    img.alt = imgCfg.alt || 'Vista previa Hero'
+    img.alt = imgCfg.alt || 'Vista previa de portada'
     if (validExternal) {
       img.referrerPolicy = 'no-referrer'
       img.addEventListener('load', () => {
         if (state.sections.hero.image.externalUrl.trim() === imgCfg.externalUrl.trim()) {
-          heroExternalStatus.textContent = `Imagen cargada correctamente (${img.naturalWidth}×${img.naturalHeight} px).`
+          heroExternalStatus.textContent = 'Imagen cargada correctamente.'
           heroExternalStatus.className = 'text-xs font-medium text-emerald-700'
         }
       })
       img.addEventListener('error', () => {
         if (state.sections.hero.image.externalUrl.trim() === imgCfg.externalUrl.trim()) {
           heroExternalStatus.textContent =
-            'No se pudo cargar esta URL. Verifica que el enlace sea público y apunte directo al archivo de imagen.'
+            'No pudimos cargar esa imagen. Verifica que el enlace sea público y apunte directo a la foto.'
           heroExternalStatus.className = 'text-xs font-medium text-red-700'
         }
       })
@@ -593,11 +592,11 @@ export function initAdminApp(): void {
     heroPreviewSlot.appendChild(art)
 
     const sourceLabel = validExternal
-      ? 'URL externa HTTPS (0 tráfico en Railway)'
+      ? 'Imagen desde enlace'
       : hasUpload
-        ? `Subida comprimida (${formatKb(estimateDataUrlBytes(imgCfg.uploadDataUrl))} · caché inmutable)`
-        : 'Imagen local original (Maya AVIF/WebP)'
-    const fitLabel = isCover ? 'Foto en círculo' : 'Recorte sobre círculo'
+        ? 'Imagen subida'
+        : 'Imagen predeterminada'
+    const fitLabel = isCover ? 'Foto en círculo' : 'Sin fondo sobre círculo'
     heroPreviewCaption.textContent = `${sourceLabel} · ${fitLabel}${imgCfg.flipHorizontal ? ' · Volteada' : ''}`
   }
 
@@ -606,7 +605,7 @@ export function initAdminApp(): void {
     heroFileInput.value = ''
     if (!file) return
 
-    heroUploadStatus.textContent = 'Comprimiendo imagen a WebP liviano...'
+    heroUploadStatus.textContent = 'Optimizando imagen...'
     heroUploadStatus.className = 'text-xs font-medium text-deep'
 
     try {
@@ -621,10 +620,11 @@ export function initAdminApp(): void {
       syncHeroImageModeUI()
       renderHeroImagePreview()
       markDirty(true)
-      heroUploadStatus.textContent = `Comprimida: ${formatKb(compressed.originalBytes)} → ${formatKb(compressed.finalBytes)} ${compressed.mime.replace('image/', '').toUpperCase()} (${compressed.width}×${compressed.height} px). Pulsa "Guardar cambios".`
+      heroUploadStatus.textContent = 'Imagen lista. Pulsa "Guardar cambios" arriba para publicarla.'
       heroUploadStatus.className = 'text-xs font-medium text-emerald-700'
-    } catch (err) {
-      heroUploadStatus.textContent = err instanceof Error ? err.message : 'No se pudo procesar la imagen.'
+    } catch {
+      heroUploadStatus.textContent =
+        'No se pudo procesar esta imagen. Prueba con una más liviana o usa la opción "Desde un enlace".'
       heroUploadStatus.className = 'text-xs font-medium text-red-700'
     }
   })
@@ -919,7 +919,7 @@ export function initAdminApp(): void {
       const row1 = el('div', 'grid gap-3 sm:grid-cols-2 lg:grid-cols-4')
 
       const lblWrap = el('div', 'sm:col-span-2 lg:col-span-1')
-      lblWrap.appendChild(el('label', 'block text-xs font-semibold text-copy', 'Etiqueta visible (y columna Sheets)'))
+      lblWrap.appendChild(el('label', 'block text-xs font-semibold text-copy', 'Nombre del campo'))
       const lblInput = el('input', 'mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm')
       lblInput.type = 'text'
       lblInput.value = field.label
@@ -989,10 +989,10 @@ export function initAdminApp(): void {
       row1.append(lblWrap, typeWrap, iconWrap, reqWrap)
       card.appendChild(row1)
 
-      // Row 2: Placeholder, Hint, ID
-      const row2 = el('div', 'grid gap-3 sm:grid-cols-3')
+      // Row 2: Placeholder & Hint
+      const row2 = el('div', 'grid gap-3 sm:grid-cols-2')
       const phWrap = el('div')
-      phWrap.appendChild(el('label', 'block text-xs font-semibold text-copy', 'Placeholder / ejemplo'))
+      phWrap.appendChild(el('label', 'block text-xs font-semibold text-copy', 'Texto de ejemplo'))
       const phInput = el('input', 'mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm')
       phInput.type = 'text'
       phInput.value = field.placeholder
@@ -1015,18 +1015,7 @@ export function initAdminApp(): void {
       })
       hintWrap.appendChild(hintInput)
 
-      const idWrap = el('div')
-      idWrap.appendChild(el('label', 'block text-xs font-semibold text-copy', 'Clave técnica (ID)'))
-      const idInput = el('input', 'mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-xs')
-      idInput.type = 'text'
-      idInput.value = field.id
-      idInput.addEventListener('input', () => {
-        field.id = idInput.value.replace(/[^a-zA-Z0-9_]/g, '')
-        markDirty(true)
-      })
-      idWrap.appendChild(idInput)
-
-      row2.append(phWrap, hintWrap, idWrap)
+      row2.append(phWrap, hintWrap)
       card.appendChild(row2)
 
       // Conditional Row 3: Select options OR Number min/max OR Text lengths
@@ -1200,20 +1189,20 @@ export function initAdminApp(): void {
       if (data.unchanged) {
         showToast(
           'ok',
-          'Sin cambios nuevos',
-          'La configuración ya estaba al día (no fue necesario reescribir en Google Sheets).'
+          'Todo está al día',
+          'No había cambios pendientes por guardar.'
         )
       } else if (data.syncedToSheets) {
         showToast(
           'ok',
-          'Cambios guardados en la web y en Google Sheets',
-          'Ya puedes ver los cambios en vivo en la landing y en la pestaña ConfigSitio de tu hoja.'
+          'Cambios guardados y publicados',
+          'Tu página ya muestra los cambios actualizados.'
         )
       } else {
         showToast(
           'warn',
-          'Cambios aplicados en vivo en la web',
-          data.warning || 'Guardado localmente.'
+          'Cambios publicados en la página',
+          'Tus cambios ya están activos en la web.'
         )
       }
     } catch {
@@ -1262,9 +1251,7 @@ export function initAdminApp(): void {
             showToast(
               data.syncedToSheets ? 'ok' : 'warn',
               'Valores originales restaurados',
-              data.syncedToSheets
-                ? 'Sincronizado en la landing y en Google Sheets (ConfigSitio).'
-                : data.warning || 'Restaurado localmente.'
+              'La página volvió a los textos, imagen, video y campos predeterminados.'
             )
           }
         } finally {
@@ -1281,25 +1268,13 @@ export function initAdminApp(): void {
   const pwdSubmitBtn = document.getElementById('sec-pwd-submit') as HTMLButtonElement | null
   const pwdFeedback = document.getElementById('sec-pwd-feedback')
   const secStatusUser = document.getElementById('sec-status-user')
-  const secStatusSource = document.getElementById('sec-status-source')
   const secStatusUpdated = document.getElementById('sec-status-updated')
-
-  const AUTH_SOURCE_LABELS: Record<AdminAuthStatusPayload['source'], string> = {
-    'sheets-webhook': 'Google Sheets · ConfigSitio (scrypt)',
-    'sheets-api': 'Google Sheets API · ConfigSitio (scrypt)',
-    'local-file': 'Archivo local (.data/admin-auth.json)',
-    'env-hash': 'Variable de entorno (ADMIN_PASSWORD_HASH)',
-    'env-plain': 'Variable de entorno (ADMIN_PASSWORD)',
-    'dev-default': 'Clave local de prueba (admin1234)',
-    unconfigured: 'No configurado'
-  }
 
   function renderAuthStatus(status: AdminAuthStatusPayload) {
     if (secStatusUser) secStatusUser.textContent = status.expectedUser
-    if (secStatusSource) secStatusSource.textContent = AUTH_SOURCE_LABELS[status.source] || status.source
     if (secStatusUpdated) {
       if (!status.updatedAt) {
-        secStatusUpdated.textContent = 'Sin cambios desde el panel'
+        secStatusUpdated.textContent = 'Sin cambios recientes'
       } else {
         const dt = new Date(status.updatedAt)
         secStatusUpdated.textContent = Number.isNaN(dt.getTime())
@@ -1413,10 +1388,13 @@ export function initAdminApp(): void {
         if (data.syncedToSheets) {
           showPwdFeedback(
             'ok',
-            'Contraseña actualizada y guardada encriptada (scrypt) en Google Sheets (ConfigSitio). Las demás sesiones activas quedaron cerradas.'
+            'Contraseña actualizada correctamente. Las sesiones abiertas en otros dispositivos quedaron cerradas.'
           )
         } else {
-          showPwdFeedback('warn', data.warning || data.message || 'Contraseña actualizada localmente.')
+          showPwdFeedback(
+            'ok',
+            'Contraseña actualizada correctamente en el panel.'
+          )
         }
       } catch {
         showPwdFeedback('err', 'No pudimos conectar con el servidor.')
