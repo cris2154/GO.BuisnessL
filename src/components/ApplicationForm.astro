@@ -3,6 +3,7 @@ import AlertCircle from 'lucide-astro/AlertCircle'
 import ArrowRight from 'lucide-astro/ArrowRight'
 import BriefcaseBusiness from 'lucide-astro/BriefcaseBusiness'
 import Cake from 'lucide-astro/Cake'
+import Check from 'lucide-astro/Check'
 import CheckSquare from 'lucide-astro/CheckSquare'
 import ChevronDown from 'lucide-astro/ChevronDown'
 import CircleCheck from 'lucide-astro/CircleCheck'
@@ -13,10 +14,12 @@ import Mail from 'lucide-astro/Mail'
 import MapPin from 'lucide-astro/MapPin'
 import MessageCircle from 'lucide-astro/MessageCircle'
 import School from 'lucide-astro/School'
+import Search from 'lucide-astro/Search'
 import ShieldCheck from 'lucide-astro/ShieldCheck'
 import Smartphone from 'lucide-astro/Smartphone'
 import Type from 'lucide-astro/Type'
 import UserRound from 'lucide-astro/UserRound'
+import X from 'lucide-astro/X'
 import { brandLogoSvg } from '../lib/media'
 import { whatsappUrl } from '../lib/contact'
 import {
@@ -171,9 +174,19 @@ const safeFieldsJson = JSON.stringify(activeFields).replace(/</g, '\\u003c')
           }
 
           if (field.type === 'select') {
+            const options = field.options ?? []
+            const searchable = options.length >= 10
+            const placeholderText = field.placeholder || 'Selecciona una opción...'
+            const triggerId = `${field.id}-trigger`
+            const panelId = `${field.id}-panel`
+            const searchId = `${field.id}-search`
+            const listboxId = `${field.id}-listbox`
+            const labelId = `${field.id}-label`
+            const anchorVar = `--select-anchor-${field.id}`
+
             return (
-              <div class="field-group">
-                <label for={field.id} class="block text-[0.9375rem] font-semibold text-ink">
+              <div class="field-group" data-searchable-select={searchable ? field.id : undefined}>
+                <label id={labelId} for={field.id} class="block text-[0.9375rem] font-semibold text-ink">
                   {field.label}
                   {field.required
                     ? <span class="font-bold text-deep" aria-hidden="true"> *</span>
@@ -185,27 +198,128 @@ const safeFieldsJson = JSON.stringify(activeFields).replace(/</g, '\\u003c')
                   </p>
                 )}
                 <div class="relative mt-1.5">
-                  <Icon aria-hidden="true" size={19} class="field-icon pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-slate-500 transition-colors" />
+                  <Icon aria-hidden="true" size={19} class="field-icon pointer-events-none absolute top-1/2 left-4 z-10 -translate-y-1/2 text-slate-500 transition-colors" />
                   <select
                     id={field.id}
                     name={field.id}
                     required={field.required}
+                    autocomplete={field.autocomplete || 'off'}
                     aria-invalid="false"
                     aria-describedby={hintId}
                     data-error={errorId}
                     data-dynamic-field={field.id}
-                    class="field-input block min-h-12 w-full min-w-0 appearance-none rounded-xl border py-3 pr-11 pl-12"
+                    class="field-input field-select block min-h-12 w-full min-w-0 appearance-none rounded-xl border py-3 pr-11 pl-12"
                   >
-                    <option value="">{field.placeholder || 'Selecciona una opción...'}</option>
-                    {(field.options ?? []).map((opt) => (
+                    <option value="" disabled={field.required} selected hidden={field.required}>
+                      {placeholderText}
+                    </option>
+                    {options.map((opt) => (
                       <option value={opt}>{opt}</option>
                     ))}
                   </select>
                   <ChevronDown
                     aria-hidden="true"
                     size={18}
-                    class="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-slate-500"
+                    class="field-select-chevron pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-slate-500 transition-colors"
                   />
+
+                  {searchable && (
+                    <>
+                      <button
+                        type="button"
+                        id={triggerId}
+                        popovertarget={panelId}
+                        hidden
+                        data-select-trigger
+                        data-empty="true"
+                        data-placeholder={placeholderText}
+                        data-error={errorId}
+                        aria-labelledby={`${labelId} ${triggerId}-value`}
+                        aria-describedby={hintId}
+                        aria-haspopup="listbox"
+                        aria-expanded="false"
+                        aria-controls={listboxId}
+                        aria-invalid="false"
+                        style={`anchor-name: ${anchorVar};`}
+                        class="field-input field-select-trigger min-h-12 w-full min-w-0 items-center justify-between gap-3 rounded-xl border py-3 pr-3.5 pl-12 text-left"
+                      >
+                        <span id={`${triggerId}-value`} data-select-value class="min-w-0 truncate">
+                          {placeholderText}
+                        </span>
+                        <ChevronDown
+                          aria-hidden="true"
+                          size={18}
+                          class="field-select-trigger-chevron shrink-0 text-slate-500 transition-transform"
+                        />
+                      </button>
+
+                      <div
+                        id={panelId}
+                        popover="auto"
+                        data-select-panel
+                        style={`position-anchor: ${anchorVar};`}
+                        class="field-select-panel"
+                      >
+                        <div class="field-select-search-wrap">
+                          <div class="field-select-search-box">
+                            <Search aria-hidden="true" size={16} class="field-select-search-icon shrink-0 text-slate-400 transition-colors" />
+                            <input
+                              id={searchId}
+                              type="search"
+                              role="combobox"
+                              aria-label={`Buscar ${field.label.toLowerCase()}`}
+                              aria-autocomplete="list"
+                              aria-expanded="false"
+                              aria-controls={listboxId}
+                              autocomplete="off"
+                              autocorrect="off"
+                              autocapitalize="none"
+                              spellcheck="false"
+                              enterkeyhint="done"
+                              placeholder="Buscar distrito..."
+                              data-select-search
+                              class="field-select-search-input"
+                            />
+                            <button
+                              type="button"
+                              hidden
+                              data-select-clear
+                              aria-label="Limpiar búsqueda"
+                              class="field-select-clear"
+                            >
+                              <X aria-hidden="true" size={14} />
+                            </button>
+                          </div>
+                        </div>
+
+                        <ul
+                          id={listboxId}
+                          role="listbox"
+                          aria-labelledby={labelId}
+                          data-select-listbox
+                          class="field-select-listbox"
+                        >
+                          {options.map((opt, optIdx) => (
+                            <li
+                              id={`${field.id}-opt-${optIdx}`}
+                              role="option"
+                              aria-selected="false"
+                              data-select-option
+                              data-value={opt}
+                              class="field-select-option"
+                            >
+                              <span class="min-w-0 truncate">{opt}</span>
+                              <Check aria-hidden="true" size={16} class="field-select-option-check shrink-0 text-deep" />
+                            </li>
+                          ))}
+                        </ul>
+
+                        <p hidden data-select-empty class="field-select-empty">
+                          No encontramos ese distrito. Prueba con otro nombre o sigla (ej. Surco, SJL).
+                        </p>
+                      </div>
+                    </>
+                  )}
                 </div>
                 <p id={errorId} class="mt-1.5 text-xs leading-snug font-medium text-red-700 empty:hidden"></p>
               </div>
@@ -380,9 +494,9 @@ const safeFieldsJson = JSON.stringify(activeFields).replace(/</g, '\\u003c')
   closedby="any"
   aria-labelledby="confirmacion-titulo"
   aria-describedby="confirmacion-mensaje"
-  class="confirm-dialog fixed inset-0 m-auto max-h-[90dvh] w-[90%] max-w-sm overflow-y-auto rounded-3xl border border-white/15 bg-ink text-center text-white shadow-2xl"
+  class="confirm-dialog fixed inset-0 m-auto max-h-[min(92dvh,calc(100dvh-2rem))] w-[90%] max-w-sm overflow-y-auto rounded-3xl border border-white/15 bg-ink text-center text-white shadow-2xl"
 >
-  <form method="dialog" tabindex="-1" autofocus class="flex flex-col items-center px-6 py-8 sm:p-9">
+  <form method="dialog" tabindex="-1" autofocus class="flex flex-col items-center px-6 py-6 sm:px-8 sm:py-7">
     <img
       src={brandLogoSvg}
       alt="GO.BUSINESS"
@@ -391,21 +505,21 @@ const safeFieldsJson = JSON.stringify(activeFields).replace(/</g, '\\u003c')
       decoding="async"
       class="h-8 w-auto"
     />
-    <div class="mt-7 grid size-18 place-items-center rounded-full border border-aqua/25 bg-aqua/12 text-aqua shadow-[0_0_32px_rgba(50,231,228,0.22)]">
-      <CircleCheck size={40} strokeWidth={1.8} aria-hidden="true" />
+    <div class="mt-5 grid size-16 place-items-center rounded-full border border-aqua/25 bg-aqua/12 text-aqua shadow-[0_0_32px_rgba(50,231,228,0.22)]">
+      <CircleCheck size={36} strokeWidth={1.8} aria-hidden="true" />
     </div>
-    <h1 id="confirmacion-titulo" class="mt-5 font-display text-2xl leading-tight font-bold text-balance">
+    <h1 id="confirmacion-titulo" class="mt-4 font-display text-2xl leading-tight font-bold text-balance">
       {formConfig.successTitle}
     </h1>
-    <p id="confirmacion-mensaje" class="copy-pretty mt-3 text-[0.96875rem] leading-relaxed text-[#d7e8f8]">
+    <p id="confirmacion-mensaje" class="copy-pretty mt-2.5 text-[0.96875rem] leading-relaxed text-[#d7e8f8]">
       {formConfig.successMessage}
     </p>
-    <p class="mt-5 inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/[0.05] px-3.5 py-1.5 text-xs font-medium text-[#cde2f7]">
+    <p class="mt-4 inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/[0.05] px-3.5 py-1.5 text-xs font-medium text-[#cde2f7]">
       <MessageCircle size={14} class="text-aqua" aria-hidden="true" />
       <span>Mantén atento tu WhatsApp o teléfono</span>
     </p>
-    <button type="submit" class="cta mt-7 w-full">{formConfig.successButtonLabel}</button>
-    <div class="mt-5 w-full border-t border-white/12 pt-5">
+    <button type="submit" class="cta mt-5 w-full">{formConfig.successButtonLabel}</button>
+    <div class="mt-4 w-full border-t border-white/12 pt-4">
       <p class="text-sm text-[#cfe2f5]">¿Prefieres agilizar tu postulación? Envíanos tus datos por WhatsApp:</p>
       <a
         href={whatsappUrl}
@@ -433,6 +547,12 @@ const safeFieldsJson = JSON.stringify(activeFields).replace(/</g, '\\u003c')
   }
   .confirm-dialog {
     background-image: radial-gradient(circle 18rem at 50% 18% var(--in-oklab), color-mix(in oklab, var(--color-aqua) 14%, transparent), transparent 70%);
+    scrollbar-width: none;
+  }
+  @supports not (scrollbar-width: none) {
+    .confirm-dialog::-webkit-scrollbar {
+      display: none;
+    }
   }
 </style>
 <script>
@@ -540,7 +660,7 @@ const safeFieldsJson = JSON.stringify(activeFields).replace(/</g, '\\u003c')
     )
   }
 
-  function linkError(el: FormControl, shown: boolean) {
+  function linkError(el: HTMLElement, shown: boolean) {
     const errorId = el.dataset.error
     if (!errorId) return
     const ids = (el.getAttribute('aria-describedby') || '')
@@ -549,6 +669,20 @@ const safeFieldsJson = JSON.stringify(activeFields).replace(/</g, '\\u003c')
     if (shown) ids.push(errorId)
     if (ids.length) el.setAttribute('aria-describedby', ids.join(' '))
     else el.removeAttribute('aria-describedby')
+  }
+
+  const enhancedTriggers = new WeakMap<HTMLSelectElement, HTMLButtonElement>()
+  const resetSearchableSelects: Array<() => void> = []
+
+  function focusFormControl(el: FormControl) {
+    if (el instanceof HTMLSelectElement) {
+      const trigger = enhancedTriggers.get(el)
+      if (trigger) {
+        trigger.focus()
+        return
+      }
+    }
+    el.focus()
   }
 
   function showFieldError(el: FormControl, mensaje: string, announce = false) {
@@ -560,8 +694,20 @@ const safeFieldsJson = JSON.stringify(activeFields).replace(/</g, '\\u003c')
     el.classList.toggle('user-valid-fallback', !mensaje && hasVal)
     linkError(el, Boolean(mensaje))
 
+    if (el instanceof HTMLSelectElement) {
+      const trigger = enhancedTriggers.get(el)
+      if (trigger) {
+        trigger.setAttribute('aria-invalid', mensaje ? 'true' : 'false')
+        trigger.classList.toggle('user-invalid-fallback', Boolean(mensaje))
+        trigger.classList.toggle('user-valid-fallback', !mensaje && hasVal)
+        linkError(trigger, Boolean(mensaje))
+      }
+    }
+
     if (mensaje && announce) {
-      const labelText = el.labels?.[0]?.textContent?.replace(/\s+/g, ' ').trim() || el.id
+      const labelEl =
+        el.labels?.[0] ?? document.getElementById(`${el.id}-label`)
+      const labelText = labelEl?.textContent?.replace(/\s+/g, ' ').trim() || el.id
       window.clearTimeout(announceTimer)
       announcer.textContent = ''
       announcedField = el
@@ -595,6 +741,296 @@ const safeFieldsJson = JSON.stringify(activeFields).replace(/</g, '\\u003c')
   }
 
   const dirty = new WeakSet<FormControl>()
+
+  // Progressive enhancement: searchable popover select for long option lists (e.g. Lima districts)
+  const normalizeSearch = (text: string) =>
+    text
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim()
+
+  const buildInitials = (normalized: string): [string, string] => {
+    const words = normalized.split(/[\s-]+/).filter(Boolean)
+    const all = words.map((w) => w[0]).join('')
+    const significant = words
+      .filter((w) => !['de', 'del', 'la', 'las', 'los'].includes(w))
+      .map((w) => w[0])
+      .join('')
+    return [all, significant]
+  }
+
+  if (Object.hasOwn(HTMLElement.prototype, 'popover')) {
+    const supportsAnchor = CSS.supports('position-area: block-end')
+
+    form.querySelectorAll<HTMLElement>('[data-searchable-select]').forEach((group) => {
+      const selectEl = group.querySelector<HTMLSelectElement>('select[data-dynamic-field]')
+      const labelEl = group.querySelector<HTMLLabelElement>('label')
+      const nativeChevron = group.querySelector<HTMLElement>('.field-select-chevron')
+      const trigger = group.querySelector<HTMLButtonElement>('[data-select-trigger]')
+      const valueSpan = group.querySelector<HTMLElement>('[data-select-value]')
+      const panel = group.querySelector<HTMLElement>('[data-select-panel]')
+      const searchInput = group.querySelector<HTMLInputElement>('[data-select-search]')
+      const clearBtn = group.querySelector<HTMLButtonElement>('[data-select-clear]')
+      const listbox = group.querySelector<HTMLUListElement>('[data-select-listbox]')
+      const emptyState = group.querySelector<HTMLElement>('[data-select-empty]')
+
+      if (!selectEl || !trigger || !valueSpan || !panel || !searchInput || !clearBtn || !listbox || !emptyState) {
+        return
+      }
+
+      const placeholderText = trigger.dataset.placeholder || 'Selecciona una opción...'
+      const optionItems = Array.from(listbox.querySelectorAll<HTMLLIElement>('[data-select-option]')).map((el) => {
+        const value = el.dataset.value || ''
+        const normalized = normalizeSearch(value)
+        const [allInitials, sigInitials] = buildInitials(normalized)
+        return { el, value, normalized, allInitials, sigInitials }
+      })
+
+      // Hide native <select> cleanly from layout, tab order, and accessibility tree while keeping it in <form>
+      selectEl.hidden = true
+      if (nativeChevron) nativeChevron.hidden = true
+      trigger.hidden = false
+      if (labelEl) labelEl.htmlFor = trigger.id
+      enhancedTriggers.set(selectEl, trigger)
+
+      let visibleItems = [...optionItems]
+      let activeIndex = -1
+      let searchAnnounceTimer: number | undefined
+
+      const syncTriggerDisplay = () => {
+        const current = selectEl.value
+        valueSpan.textContent = current || placeholderText
+        trigger.dataset.empty = current ? 'false' : 'true'
+        for (const item of optionItems) {
+          item.el.setAttribute('aria-selected', String(item.value === current))
+        }
+      }
+
+      const setActiveIndex = (nextIdx: number, scroll = true) => {
+        for (const item of optionItems) {
+          item.el.removeAttribute('data-active')
+        }
+        if (nextIdx < 0 || nextIdx >= visibleItems.length) {
+          activeIndex = -1
+          searchInput.removeAttribute('aria-activedescendant')
+          return
+        }
+        activeIndex = nextIdx
+        const activeEl = visibleItems[activeIndex].el
+        activeEl.setAttribute('data-active', 'true')
+        searchInput.setAttribute('aria-activedescendant', activeEl.id)
+        if (scroll) {
+          activeEl.scrollIntoView({ block: 'nearest' })
+        }
+      }
+
+      const applyFilter = (query: string, announceCount = false) => {
+        const norm = normalizeSearch(query)
+        clearBtn.hidden = !query.length
+
+        if (!norm) {
+          visibleItems = [...optionItems]
+          for (const item of optionItems) {
+            item.el.hidden = false
+            listbox.appendChild(item.el)
+          }
+        } else {
+          const scored: Array<{ item: (typeof optionItems)[number]; rank: number }> = []
+          for (const item of optionItems) {
+            let rank = -1
+            if (item.normalized.startsWith(norm) || item.sigInitials === norm || item.allInitials === norm) {
+              rank = 0
+            } else if (
+              item.normalized.includes(` ${norm}`) ||
+              item.normalized.includes(`-${norm}`) ||
+              (norm.length >= 2 && (item.sigInitials.startsWith(norm) || item.allInitials.startsWith(norm)))
+            ) {
+              rank = 1
+            } else if (item.normalized.includes(norm)) {
+              rank = 2
+            }
+
+            if (rank >= 0) {
+              item.el.hidden = false
+              scored.push({ item, rank })
+            } else {
+              item.el.hidden = true
+            }
+          }
+          scored.sort((a, b) => a.rank - b.rank)
+          visibleItems = scored.map((entry) => entry.item)
+          for (const item of visibleItems) {
+            listbox.appendChild(item.el)
+          }
+        }
+
+        emptyState.hidden = visibleItems.length > 0
+        listbox.hidden = visibleItems.length === 0
+
+        if (visibleItems.length === 0) {
+          setActiveIndex(-1, false)
+        } else {
+          const selectedPos = visibleItems.findIndex((item) => item.value === selectEl.value)
+          setActiveIndex(selectedPos >= 0 ? selectedPos : 0, selectedPos >= 0)
+        }
+
+        if (announceCount) {
+          window.clearTimeout(searchAnnounceTimer)
+          searchAnnounceTimer = window.setTimeout(() => {
+            if (!panel.matches(':popover-open')) return
+            announcer.textContent =
+              visibleItems.length === 0
+                ? 'Sin distritos coincidentes'
+                : visibleItems.length === 1
+                  ? `1 distrito encontrado: ${visibleItems[0].value}`
+                  : `${visibleItems.length} distritos encontrados`
+          }, 350)
+        }
+      }
+
+      const positionFallback = () => {
+        if (supportsAnchor || !panel.matches(':popover-open')) return
+        const rect = trigger.getBoundingClientRect()
+        const gap = 6
+        const margin = 12
+        const spaceBelow = window.innerHeight - rect.bottom - margin
+        const spaceAbove = rect.top - margin
+        const estimatedHeight = Math.min(320, panel.offsetHeight || 300)
+        const openAbove = spaceBelow < Math.min(240, estimatedHeight) && spaceAbove > spaceBelow
+
+        panel.style.left = `${Math.round(rect.left)}px`
+        panel.style.width = `${Math.round(rect.width)}px`
+        if (openAbove) {
+          panel.style.top = 'auto'
+          panel.style.bottom = `${Math.round(window.innerHeight - rect.top + gap)}px`
+        } else {
+          panel.style.bottom = 'auto'
+          panel.style.top = `${Math.round(rect.bottom + gap)}px`
+        }
+      }
+
+      const chooseValue = (nextVal: string) => {
+        selectEl.value = nextVal
+        syncTriggerDisplay()
+        panel.hidePopover()
+        dirty.add(selectEl)
+        selectEl.dispatchEvent(new Event('change', { bubbles: true }))
+        trigger.focus({ preventScroll: true })
+      }
+
+      panel.addEventListener('toggle', (event) => {
+        const toggleEvt = event as ToggleEvent
+        const isOpen = toggleEvt.newState === 'open'
+        trigger.setAttribute('aria-expanded', String(isOpen))
+        searchInput.setAttribute('aria-expanded', String(isOpen))
+
+        if (isOpen) {
+          searchInput.value = ''
+          applyFilter('', false)
+          positionFallback()
+          if (!supportsAnchor) {
+            window.addEventListener('scroll', positionFallback, { passive: true, capture: true })
+            window.addEventListener('resize', positionFallback, { passive: true })
+          }
+          if (!window.matchMedia('(pointer: coarse)').matches) {
+            searchInput.focus({ preventScroll: true })
+          }
+        } else {
+          window.clearTimeout(searchAnnounceTimer)
+          if (!supportsAnchor) {
+            window.removeEventListener('scroll', positionFallback, true)
+            window.removeEventListener('resize', positionFallback)
+          }
+          if (panel.contains(document.activeElement)) {
+            trigger.focus({ preventScroll: true })
+          }
+        }
+      })
+
+      trigger.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          event.preventDefault()
+          if (!panel.matches(':popover-open')) {
+            panel.showPopover()
+          }
+        }
+      })
+
+      searchInput.addEventListener('input', () => {
+        applyFilter(searchInput.value, true)
+      })
+
+      searchInput.addEventListener('keydown', (event) => {
+        if (event.isComposing) return
+        if (event.key === 'ArrowDown') {
+          event.preventDefault()
+          if (visibleItems.length > 0) {
+            setActiveIndex((activeIndex + 1) % visibleItems.length)
+          }
+        } else if (event.key === 'ArrowUp') {
+          event.preventDefault()
+          if (visibleItems.length > 0) {
+            setActiveIndex((activeIndex - 1 + visibleItems.length) % visibleItems.length)
+          }
+        } else if (event.key === 'Enter') {
+          event.preventDefault()
+          if (activeIndex >= 0 && activeIndex < visibleItems.length) {
+            chooseValue(visibleItems[activeIndex].value)
+          }
+        } else if (event.key === 'Escape') {
+          if (searchInput.value) {
+            event.preventDefault()
+            event.stopPropagation()
+            searchInput.value = ''
+            applyFilter('', true)
+          } else {
+            panel.hidePopover()
+            trigger.focus({ preventScroll: true })
+          }
+        }
+      })
+
+      clearBtn.addEventListener('click', () => {
+        searchInput.value = ''
+        applyFilter('', true)
+        searchInput.focus({ preventScroll: true })
+      })
+
+      listbox.addEventListener('click', (event) => {
+        const optionEl = (event.target as Element | null)?.closest<HTMLLIElement>('[data-select-option]')
+        if (!optionEl || optionEl.hidden) return
+        const val = optionEl.dataset.value
+        if (val !== undefined) chooseValue(val)
+      })
+
+      listbox.addEventListener('pointermove', (event) => {
+        if (event.pointerType !== 'mouse') return
+        const optionEl = (event.target as Element | null)?.closest<HTMLLIElement>('[data-select-option]')
+        if (!optionEl || optionEl.hidden) return
+        const idx = visibleItems.findIndex((item) => item.el === optionEl)
+        if (idx >= 0 && idx !== activeIndex) {
+          setActiveIndex(idx, false)
+        }
+      })
+
+      syncTriggerDisplay()
+      resetSearchableSelects.push(() => {
+        syncTriggerDisplay()
+        trigger.setAttribute('aria-invalid', 'false')
+        trigger.classList.remove('user-invalid-fallback', 'user-valid-fallback')
+        linkError(trigger, false)
+      })
+    })
+  }
+
+  function matchesUserInvalid(el: FormControl): boolean {
+    try {
+      return el.matches(':user-invalid')
+    } catch {
+      return false
+    }
+  }
 
   let warmupTriggered = false
   form.addEventListener(
@@ -668,7 +1104,7 @@ const safeFieldsJson = JSON.stringify(activeFields).replace(/</g, '\\u003c')
       const target = event.target
       if (!isFormControl(target)) return
       if (target instanceof HTMLInputElement && (target.type === 'hidden' || target.name === 'website')) return
-      if (!dirty.has(target)) return
+      if (!dirty.has(target) && !matchesUserInvalid(target)) return
       const errores = validateDynamicSubmission(fields, readFormValues())
       showFieldError(target, errores[target.id] || '', true)
     },
@@ -725,7 +1161,7 @@ const safeFieldsJson = JSON.stringify(activeFields).replace(/</g, '\\u003c')
 
     const firstInvalid = form.querySelector<FormControl>('[aria-invalid="true"]')
     if (firstInvalid) {
-      firstInvalid.focus()
+      focusFormControl(firstInvalid)
       return
     }
 
@@ -773,7 +1209,8 @@ const safeFieldsJson = JSON.stringify(activeFields).replace(/</g, '\\u003c')
             const el = document.getElementById(id)
             if (isFormControl(el) && msg) showFieldError(el, msg, false)
           }
-          form.querySelector<FormControl>('[aria-invalid="true"]')?.focus()
+          const firstServerInvalid = form.querySelector<FormControl>('[aria-invalid="true"]')
+          if (firstServerInvalid) focusFormControl(firstServerInvalid)
         }
         statusErr.classList.remove('hidden')
         statusErr.classList.add('flex')
@@ -785,12 +1222,14 @@ const safeFieldsJson = JSON.stringify(activeFields).replace(/</g, '\\u003c')
       form
         .querySelectorAll<FormControl>('input[name]:not([type="hidden"]), select[name], textarea[name]')
         .forEach(control => {
+          dirty.delete(control)
           control.setAttribute('aria-invalid', 'false')
           control.classList.remove('user-invalid-fallback', 'user-valid-fallback')
           linkError(control, false)
           const errorEl = document.getElementById(`${control.id}-error`)
           if (errorEl) errorEl.textContent = ''
         })
+      for (const resetSelect of resetSearchableSelects) resetSelect()
       submissionInput.value = makeId()
 
       showConfirmation(result.mode === 'demo', datos.values)

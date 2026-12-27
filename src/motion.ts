@@ -114,7 +114,7 @@ class LandingPage extends HTMLElement {
           touchInertiaExponent: 1.72,
           allowNestedScroll: true,
           stopInertiaOnNavigate: true,
-          prevent: node => node.matches('dialog, nav.open, textarea, select')
+          prevent: node => node.matches('dialog, nav.open, textarea, select, [popover]')
         })
         this.lenisInstance = lenis
         const tick = (seconds: number) => lenis.raf(seconds * 1000)

@@ -2,6 +2,7 @@ import {
   BENEFIT_ICONS,
   FIELD_ICONS,
   FIELD_TYPES,
+  LIMA_DISTRICTS,
   MAX_HERO_UPLOAD_DATA_URL_CHARS,
   parseEmbedVideoUrl,
   resolveVideoPlayback,
@@ -944,7 +945,7 @@ export function initAdminApp(): void {
       typeSel.addEventListener('change', () => {
         field.type = typeSel.value as FieldType
         if (field.type === 'select' && (!field.options || field.options.length === 0)) {
-          field.options = ['Mañana', 'Tarde', 'Noche']
+          field.options = field.id === 'distrito' ? [...LIMA_DISTRICTS] : ['Mañana', 'Tarde', 'Noche']
         }
         if (field.type === 'number') {
           field.min ??= 0
@@ -1020,20 +1021,39 @@ export function initAdminApp(): void {
 
       // Conditional Row 3: Select options OR Number min/max OR Text lengths
       if (field.type === 'select') {
-        const optWrap = el('div')
-        optWrap.appendChild(el('label', 'block text-xs font-semibold text-copy', 'Opciones de la lista (una por línea)'))
+        const optWrap = el('div', 'space-y-3')
+        const optField = el('div')
+        const optLabel = el(
+          'label',
+          'block text-xs font-semibold text-copy',
+          `Opciones de la lista (${(field.options ?? []).length}) — una por línea`
+        )
         const optTa = el('textarea', 'mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm')
-        optTa.rows = 3
+        optTa.rows = Math.min(6, Math.max(3, (field.options ?? []).length))
         optTa.value = (field.options ?? []).join('\n')
         optTa.addEventListener('input', () => {
           field.options = optTa.value
             .split('\n')
             .map((line) => line.trim())
             .filter(Boolean)
+          optLabel.textContent = `Opciones de la lista (${field.options.length}) — una por línea`
           markDirty(true)
           renderFormPreview()
         })
-        optWrap.appendChild(optTa)
+        optField.append(optLabel, optTa)
+
+        const errW = el('div')
+        errW.appendChild(el('label', 'block text-xs font-semibold text-copy', 'Mensaje de error (opcional)'))
+        const errIn = el('input', 'mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm')
+        errIn.type = 'text'
+        errIn.value = field.errorMessage ?? ''
+        errIn.addEventListener('input', () => {
+          field.errorMessage = errIn.value
+          markDirty(true)
+        })
+        errW.appendChild(errIn)
+
+        optWrap.append(optField, errW)
         card.appendChild(optWrap)
       } else if (field.type === 'number') {
         const numRow = el('div', 'grid gap-3 sm:grid-cols-3')

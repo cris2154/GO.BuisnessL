@@ -215,6 +215,52 @@ export const FIELD_ICONS: readonly FieldIconKey[] = [
 
 export const BENEFIT_ICONS: readonly BenefitIconKey[] = ['messages', 'briefcase', 'sprout', 'wallet']
 
+export const LIMA_DISTRICTS: readonly string[] = [
+  'Ancón',
+  'Ate',
+  'Barranco',
+  'Breña',
+  'Carabayllo',
+  'Cercado de Lima',
+  'Chaclacayo',
+  'Chorrillos',
+  'Cieneguilla',
+  'Comas',
+  'El Agustino',
+  'Independencia',
+  'Jesús María',
+  'La Molina',
+  'La Victoria',
+  'Lince',
+  'Los Olivos',
+  'Lurigancho-Chosica',
+  'Lurín',
+  'Magdalena del Mar',
+  'Miraflores',
+  'Pachacámac',
+  'Pucusana',
+  'Pueblo Libre',
+  'Puente Piedra',
+  'Punta Hermosa',
+  'Punta Negra',
+  'Rímac',
+  'San Bartolo',
+  'San Borja',
+  'San Isidro',
+  'San Juan de Lurigancho',
+  'San Juan de Miraflores',
+  'San Luis',
+  'San Martín de Porres',
+  'San Miguel',
+  'Santa Anita',
+  'Santa María del Mar',
+  'Santa Rosa',
+  'Santiago de Surco',
+  'Surquillo',
+  'Villa El Salvador',
+  'Villa María del Triunfo'
+]
+
 const RESERVED_FIELD_IDS = new Set([
   'submissionId',
   'website',
@@ -463,16 +509,15 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
       {
         id: 'distrito',
         label: 'Distrito de residencia',
-        type: 'text',
+        type: 'select',
         icon: 'pin',
         required: true,
         enabled: true,
-        placeholder: 'Ej. Santiago de Surco',
+        placeholder: 'Selecciona tu distrito',
         hint: 'Indica el distrito donde vives actualmente.',
         autocomplete: 'address-level2',
-        minLength: 2,
-        maxLength: 80,
-        errorMessage: 'Indica el distrito donde resides.'
+        options: [...LIMA_DISTRICTS],
+        errorMessage: 'Selecciona el distrito donde resides.'
       },
       {
         id: 'institucionEducativa',
@@ -695,9 +740,12 @@ function sanitizeFields(rawFields: unknown, fallback: FormFieldConfig[]): FormFi
     }
     usedIds.add(id)
 
-    const type: FieldType = FIELD_TYPES.includes(item.type as FieldType)
+    const rawType: FieldType = FIELD_TYPES.includes(item.type as FieldType)
       ? (item.type as FieldType)
       : 'text'
+    const isLegacyTextDistrict = id === 'distrito' && rawType === 'text'
+    const type: FieldType = isLegacyTextDistrict ? 'select' : rawType
+
     const icon: FieldIconKey = FIELD_ICONS.includes(item.icon as FieldIconKey)
       ? (item.icon as FieldIconKey)
       : type === 'email'
@@ -712,23 +760,53 @@ function sanitizeFields(rawFields: unknown, fallback: FormFieldConfig[]): FormFi
                 ? 'check'
                 : 'text'
 
-    const options =
+    const parsedOptions =
       type === 'select' && Array.isArray(item.options)
-        ? item.options
-            .map((opt) => cleanText(opt, '', 80, true))
-            .filter(Boolean)
-            .slice(0, 30)
-        : type === 'select'
-          ? ['Opción 1', 'Opción 2']
-          : undefined
+        ? Array.from(
+            new Set(
+              item.options
+                .map((opt) => cleanText(opt, '', 80, true))
+                .filter(Boolean)
+            )
+          ).slice(0, 80)
+        : undefined
 
-    const maxLength = cleanOptionalInt(item.maxLength, 1, type === 'textarea' ? 1000 : 250)
-    const minLength = cleanOptionalInt(item.minLength, 0, maxLength ?? 250)
+    const options =
+      type === 'select'
+        ? parsedOptions && parsedOptions.length > 0
+          ? parsedOptions
+          : id === 'distrito'
+            ? [...LIMA_DISTRICTS]
+            : ['Opción 1', 'Opción 2']
+        : undefined
+
+    const maxLength =
+      type === 'select' || type === 'checkbox'
+        ? undefined
+        : cleanOptionalInt(item.maxLength, 1, type === 'textarea' ? 1000 : 250)
+    const minLength =
+      type === 'select' || type === 'checkbox'
+        ? undefined
+        : cleanOptionalInt(item.minLength, 0, maxLength ?? 250)
     const min = type === 'number' ? cleanOptionalInt(item.min, -999999, 999999) : undefined
     const max =
       type === 'number'
         ? cleanOptionalInt(item.max, min ?? -999999, 999999)
         : undefined
+
+    const rawPlaceholder = cleanText(item.placeholder, '', 140, true)
+    const placeholder =
+      isLegacyTextDistrict && (!rawPlaceholder || /^ej\./i.test(rawPlaceholder))
+        ? 'Selecciona tu distrito'
+        : rawPlaceholder
+
+    const rawErrorMessage = cleanText(item.errorMessage, '', 180, true)
+    const errorMessage =
+      isLegacyTextDistrict && (!rawErrorMessage || /^(escribe|indica)\b/i.test(rawErrorMessage))
+        ? 'Selecciona el distrito donde resides.'
+        : rawErrorMessage
+
+    const safePattern = type === 'select' || type === 'checkbox' ? undefined : sanitizeSafePattern(item.pattern)
 
     result.push({
       id,
@@ -737,18 +815,16 @@ function sanitizeFields(rawFields: unknown, fallback: FormFieldConfig[]): FormFi
       icon,
       required: Boolean(item.required),
       enabled: item.enabled === undefined ? true : Boolean(item.enabled),
-      placeholder: cleanText(item.placeholder, '', 140, true),
+      placeholder,
       hint: cleanText(item.hint, '', 180, true),
       autocomplete: cleanText(item.autocomplete, 'off', 40, true) || 'off',
       ...(minLength !== undefined ? { minLength } : {}),
       ...(maxLength !== undefined ? { maxLength } : {}),
       ...(min !== undefined ? { min } : {}),
       ...(max !== undefined ? { max } : {}),
-      ...(sanitizeSafePattern(item.pattern) ? { pattern: sanitizeSafePattern(item.pattern) } : {}),
+      ...(safePattern ? { pattern: safePattern } : {}),
       ...(options ? { options } : {}),
-      ...(cleanText(item.errorMessage, '', 180, true)
-        ? { errorMessage: cleanText(item.errorMessage, '', 180, true) }
-        : {})
+      ...(errorMessage ? { errorMessage } : {})
     })
   }
 

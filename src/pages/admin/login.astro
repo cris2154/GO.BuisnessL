@@ -58,17 +58,6 @@ const initialError =
           </div>
         </div>
 
-        {authStatus.usingDevFallback && (
-          <div class="mb-5 rounded-2xl border border-teal-200 bg-mist p-3.5 text-xs leading-relaxed text-ink">
-            <p class="font-bold text-deep">Modo local de prueba activo</p>
-            <p class="mt-1">
-              Usuario: <code class="rounded bg-white px-1.5 py-0.5 font-mono font-bold">admin</code> ·
-              Contraseña: <code class="rounded bg-white px-1.5 py-0.5 font-mono font-bold">admin1234</code>
-            </p>
-            <p class="mt-1 text-copy">En producción (Railway) define <code class="font-mono">ADMIN_PASSWORD_HASH</code> en las variables de entorno.</p>
-          </div>
-        )}
-
         {!authStatus.configured && (
           <div role="alert" class="mb-5 flex items-start gap-2.5 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
             <AlertCircle size={18} class="mt-0.5 shrink-0" aria-hidden="true" />

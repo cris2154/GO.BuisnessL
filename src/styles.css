@@ -222,7 +222,7 @@
 .field-input:hover {
   border-color: var(--color-deep);
 }
-.field-input:focus {
+.field-input:is(:focus, :open, [aria-expanded="true"]) {
   border-color: var(--color-deep);
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-deep) 14%, transparent);
 }
@@ -238,7 +238,12 @@
 .field-input:is(:user-invalid, .user-invalid-fallback, [aria-invalid="true"]):focus-visible {
   outline-color: #b91c1c;
 }
-.field-input:is(input:not(:placeholder-shown):user-valid, textarea:not(:placeholder-shown):user-valid, .user-valid-fallback):not([aria-invalid="true"]) {
+.field-input:is(
+  input:not(:placeholder-shown):user-valid,
+  textarea:not(:placeholder-shown):user-valid,
+  select:user-valid:has(option:checked:not([value=""])),
+  .user-valid-fallback
+):not([aria-invalid="true"]) {
   border-color: #0f766e;
 }
 @media (pointer: coarse) {
@@ -246,14 +251,389 @@
     min-height: 3.25rem;
   }
 }
-.field-group:has(.field-input:focus) .field-icon {
+.field-group:has(.field-input:is(:focus, :open, [aria-expanded="true"])) .field-icon {
   color: var(--color-deep);
 }
 .field-group:has(.field-input:is(:user-invalid, .user-invalid-fallback, [aria-invalid="true"])) .field-icon {
   color: #b91c1c;
 }
-.field-group:has(.field-input:is(input:not(:placeholder-shown):user-valid, textarea:not(:placeholder-shown):user-valid, .user-valid-fallback):not([aria-invalid="true"])) .field-icon {
+.field-group:has(.field-input:is(
+  input:not(:placeholder-shown):user-valid,
+  textarea:not(:placeholder-shown):user-valid,
+  select:user-valid:has(option:checked:not([value=""])),
+  .user-valid-fallback
+):not([aria-invalid="true"])) .field-icon {
   color: #0f766e;
+}
+
+/* Branded customizable <select> with graceful native fallback */
+.field-select {
+  cursor: pointer;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.field-select:has(option[value=""]:checked) {
+  color: #64748b;
+}
+.field-select option {
+  color: var(--color-ink);
+  background-color: #ffffff;
+}
+.field-group:has(.field-select:is(:hover, :focus, :open)) .field-select-chevron {
+  color: var(--color-deep);
+}
+.field-group:has(.field-select:is(:user-invalid, .user-invalid-fallback, [aria-invalid="true"])) .field-select-chevron {
+  color: #b91c1c;
+}
+.field-group:has(.field-select:is(
+  :user-valid:has(option:checked:not([value=""])),
+  .user-valid-fallback
+):not([aria-invalid="true"])) .field-select-chevron {
+  color: #0f766e;
+}
+
+@supports (appearance: base-select) {
+  .field-select,
+  .field-select::picker(select) {
+    appearance: base-select;
+  }
+  .field-select {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-inline-end: 0.95rem;
+  }
+  .field-select + .field-select-chevron {
+    display: none;
+  }
+  .field-select::picker-icon {
+    content: '';
+    flex-shrink: 0;
+    width: 1.125rem;
+    height: 1.125rem;
+    margin-inline-start: auto;
+    background-color: #64748b;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+    transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1), background-color 160ms ease-out;
+  }
+  .field-select:is(:hover, :focus, :open)::picker-icon {
+    background-color: var(--color-deep);
+  }
+  .field-select:is(:user-invalid, .user-invalid-fallback, [aria-invalid="true"])::picker-icon {
+    background-color: #b91c1c;
+  }
+  .field-select:is(
+    :user-valid:has(option:checked:not([value=""])),
+    .user-valid-fallback
+  ):not([aria-invalid="true"])::picker-icon {
+    background-color: #0f766e;
+  }
+  .field-select:open::picker-icon {
+    transform: rotate(180deg);
+  }
+  .field-select::picker(select) {
+    box-sizing: border-box;
+    width: anchor-size(width);
+    max-block-size: min(17.5rem, 42dvh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #b4cde0 transparent;
+    margin-block: 0.375rem;
+    padding: 0.375rem;
+    border: 1px solid #c5dbe9;
+    border-radius: 1rem;
+    background-color: #ffffff;
+    color: var(--color-ink);
+    box-shadow:
+      0 1px 0 inset white,
+      0 20px 44px -12px rgb(6 25 53 / 0.18),
+      0 4px 12px -2px rgb(6 25 53 / 0.08);
+    opacity: 0;
+    transform: translateY(-4px) scale(0.99);
+    transform-origin: top center;
+    transition-property: opacity, transform, display, overlay;
+    transition-duration: 180ms;
+    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    transition-behavior: allow-discrete;
+  }
+  .field-select:open::picker(select) {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  .field-select option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.625rem;
+    padding: 0.625rem 0.75rem;
+    border-radius: 0.625rem;
+    color: var(--color-ink);
+    background-color: transparent;
+    font-size: 0.9375rem;
+    font-weight: 400;
+    line-height: 1.35;
+    cursor: pointer;
+    transition: background-color 120ms ease-out, color 120ms ease-out;
+  }
+  .field-select option[value=""][disabled] {
+    display: none;
+  }
+  .field-select option:hover,
+  .field-select option:focus-visible {
+    background-color: var(--color-mist);
+    color: #00565f;
+  }
+  .field-select option:focus-visible {
+    outline: 2px solid var(--color-deep);
+    outline-offset: -2px;
+  }
+  .field-select option:checked {
+    background-color: color-mix(in oklab, var(--color-deep) 11%, var(--color-mist));
+    color: var(--color-ink);
+    font-weight: 700;
+  }
+  .field-select option::checkmark {
+    order: 1;
+    margin-inline-start: auto;
+    content: '';
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+    background-color: var(--color-deep);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  .field-select option:not(:checked)::checkmark {
+    visibility: hidden;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .field-select::picker(select),
+    .field-select::picker-icon {
+      transition: none !important;
+    }
+  }
+}
+
+@starting-style {
+  .field-select:open::picker(select) {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.99);
+  }
+  .field-select-panel:popover-open {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.99);
+  }
+}
+
+/* Searchable select trigger & popover panel (progressive enhancement) */
+.field-select-trigger {
+  display: flex;
+  background-color: #ffffff;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: max(1rem, 1em);
+  line-height: 1.5;
+  cursor: pointer;
+}
+.field-select-trigger[hidden] {
+  display: none;
+}
+.field-select-trigger[data-empty="true"] {
+  color: #64748b;
+}
+.field-select-trigger-chevron {
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1), color 160ms ease-out;
+}
+.field-select-trigger:is(:hover, :focus, [aria-expanded="true"]) .field-select-trigger-chevron {
+  color: var(--color-deep);
+}
+.field-select-trigger[aria-expanded="true"] .field-select-trigger-chevron {
+  transform: rotate(180deg);
+}
+.field-select-trigger:is(.user-invalid-fallback, [aria-invalid="true"]) .field-select-trigger-chevron {
+  color: #b91c1c;
+}
+.field-select-trigger.user-valid-fallback:not([aria-invalid="true"]) .field-select-trigger-chevron {
+  color: #0f766e;
+}
+
+.field-select-panel[popover] {
+  box-sizing: border-box;
+  padding: 0;
+  border: 1px solid #c5dbe9;
+  border-radius: 1rem;
+  background-color: #ffffff;
+  color: var(--color-ink);
+  box-shadow:
+    0 1px 0 inset white,
+    0 20px 44px -12px rgb(6 25 53 / 0.18),
+    0 4px 12px -2px rgb(6 25 53 / 0.08);
+  overflow: visible;
+  opacity: 0;
+  transform: translateY(-4px) scale(0.99);
+  transform-origin: top center;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 180ms;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  transition-behavior: allow-discrete;
+}
+.field-select-panel[popover]:popover-open {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+@supports (position-area: block-end) {
+  .field-select-panel[popover] {
+    inset: auto;
+    margin: 0;
+    margin-block: 0.375rem;
+    width: anchor-size(width);
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-block;
+  }
+}
+
+@supports not (position-area: block-end) {
+  .field-select-panel[popover] {
+    position: fixed;
+    margin: 0;
+    max-width: calc(100vw - 1.5rem);
+  }
+}
+
+.field-select-search-wrap {
+  padding: 0.5rem;
+  border-bottom: 1px solid #e2edf5;
+  background-color: #ffffff;
+  border-radius: 1rem 1rem 0 0;
+}
+.field-select-search-box {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.625rem;
+  padding: 0 0.625rem 0 0.75rem;
+  border: 1px solid #c5dbe9;
+  border-radius: 0.75rem;
+  background-color: color-mix(in oklab, var(--color-mist) 75%, white);
+  transition: border-color 150ms ease-out, background-color 150ms ease-out, box-shadow 150ms ease-out;
+}
+.field-select-search-box:focus-within {
+  border-color: var(--color-deep);
+  background-color: #ffffff;
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-deep) 14%, transparent);
+}
+.field-select-search-box:focus-within .field-select-search-icon {
+  color: var(--color-deep);
+}
+.field-select-search-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 0.45rem 0;
+  font: inherit;
+  font-size: max(1rem, 1em);
+  line-height: 1.35;
+  color: var(--color-ink);
+}
+.field-select-search-input::placeholder {
+  color: #64748b;
+}
+.field-select-search-input:focus {
+  outline: none;
+}
+.field-select-search-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+.field-select-clear {
+  display: grid;
+  place-items: center;
+  min-width: 1.75rem;
+  min-height: 1.75rem;
+  border-radius: 999px;
+  color: #64748b;
+  transition: background-color 140ms ease-out, color 140ms ease-out;
+}
+.field-select-clear[hidden] {
+  display: none;
+}
+.field-select-clear:hover,
+.field-select-clear:focus-visible {
+  background-color: #e2edf5;
+  color: var(--color-ink);
+}
+.field-select-listbox {
+  margin: 0;
+  padding: 0.375rem;
+  list-style: none;
+  max-block-size: min(15.5rem, 36dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #b4cde0 transparent;
+}
+.field-select-listbox[hidden] {
+  display: none;
+}
+.field-select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.625rem;
+  min-height: 2.625rem;
+  padding: 0.5625rem 0.75rem;
+  border-radius: 0.625rem;
+  color: var(--color-ink);
+  font-size: 0.9375rem;
+  line-height: 1.35;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 120ms ease-out, color 120ms ease-out;
+}
+.field-select-option[hidden] {
+  display: none;
+}
+.field-select-option:hover,
+.field-select-option[data-active="true"] {
+  background-color: var(--color-mist);
+  color: #00565f;
+}
+.field-select-option[aria-selected="true"] {
+  background-color: color-mix(in oklab, var(--color-deep) 11%, var(--color-mist));
+  color: var(--color-ink);
+  font-weight: 700;
+}
+.field-select-option[aria-selected="true"][data-active="true"] {
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--color-deep) 45%, transparent);
+}
+.field-select-option-check {
+  opacity: 0;
+  transition: opacity 120ms ease-out;
+}
+.field-select-option[aria-selected="true"] .field-select-option-check {
+  opacity: 1;
+}
+.field-select-empty {
+  margin: 0;
+  padding: 1.25rem 1rem;
+  text-align: center;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--color-copy);
+}
+.field-select-empty[hidden] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .field-select-panel[popover],
+  .field-select-trigger-chevron {
+    transition: none !important;
+  }
 }
 
 /* Evita que el desplazamiento en el diálogo o su fondo mueva la página detrás. */
