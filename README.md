@@ -64,6 +64,22 @@
 
 ---
 
+## Tecnologías utilizadas
+
+| Logo | Tecnología | Cómo se utiliza en GO.BUSINESS |
+| :---: | :--- | :--- |
+| <img src="https://cdn.simpleicons.org/astro/BC52EE" alt="Astro" width="28" height="28" /> | **Astro 7.5** | Framework principal en modo híbrido (`output: 'static'` + `@astrojs/node`), CSP SHA-256 nativa, Fonts API local y `@astrojs/sitemap`. |
+| <img src="https://cdn.simpleicons.org/typescript/3178C6" alt="TypeScript" width="28" height="28" /> | **TypeScript 5.9** | Tipado estricto en endpoints API, motor del formulario dinámico (`form-engine.ts`), almacenamiento (`site-store.ts`) y panel `/admin`. |
+| <img src="https://cdn.simpleicons.org/tailwindcss/06B6D4" alt="Tailwind CSS" width="28" height="28" /> | **Tailwind CSS 4** | Diseño responsive *mobile-first* con tokens de marca (`#061935`, `#32e7e4`, `#006f79`, `#f2f8fc`) compilado vía `@tailwindcss/vite`. |
+| <img src="https://cdn.simpleicons.org/greensock/88CE02" alt="GSAP" width="28" height="28" /> | **GSAP 3 + ScrollTrigger + Lenis** | Animaciones de entrada, paralaje, barra de progreso y desplazamiento suave en `<landing-page>`, con respeto a `prefers-reduced-motion`. |
+| <img src="https://cdn.simpleicons.org/nodedotjs/339933" alt="Node.js" width="28" height="28" /> | **Node.js (`server.mjs`)** | Servidor standalone con caché HTML en RAM, compresión Brotli/Gzip, `ETag` y criptografía nativa (`node:crypto`: `scrypt`, HMAC y JWT). |
+| <img src="https://cdn.simpleicons.org/googlesheets/34A853" alt="Google Sheets" width="28" height="28" /> | **Google Sheets + Apps Script** | Persistencia de postulaciones y configuración editable del panel `/admin` sin base de datos externa ni SDKs pesados. |
+| <img src="https://cdn.simpleicons.org/vite/646CFF" alt="Vite" width="28" height="28" /> | **Vite 8** | Empaquetado rápido, *code-splitting* dedicado para `gsap` y generación de activos estáticos listos para producción. |
+| <img src="https://cdn.simpleicons.org/ffmpeg/007808" alt="FFmpeg" width="28" height="28" /> | **FFmpeg + Sharp** | Conversión automática de imágenes a `AVIF`/`WebP` responsivos (`optimize-images.mjs`) y video vertical HD `WebM`/`MP4` (`importar.ts`). |
+| <img src="https://cdn.simpleicons.org/railway/8B5CF6" alt="Railway" width="28" height="28" /> | **Railway** | Despliegue en producción con monitoreo en `/api/health` y consumo optimizado de ~90–105 MB de RAM. |
+
+---
+
 ## Arquitectura general
 
 ```mermaid
@@ -77,42 +93,6 @@ flowchart LR
   STORE <-->|Configuración| GS["Google Sheets<br/>Apps Script o API v4"]
   API -->|Nueva postulación| GS
 ```
-
----
-
-## Inicio rápido en local
-
-### Requisitos
-- **Node.js 22+** y **npm 11+** (opcionalmente **FFmpeg** solo si regeneras el video con `npm run importar`).
-
-### Instalación y ejecución
-
-```bash
-# 1. Instalar dependencias
-npm ci
-
-# 2. Crear archivo de entorno local
-cp .env.example .env
-
-# 3. Iniciar servidor de desarrollo (puerto 4321)
-npm run dev
-```
-
-- **Landing local:** `http://localhost:4321`
-- **Panel Admin local:** `http://localhost:4321/admin` *(en `astro dev` sin variables de admin, usa `admin` / `admin1234`)*
-- **Diagnóstico de conexión:** `http://localhost:4321/api/health`
-
-### Comandos disponibles
-
-| Comando | Descripción |
-| :--- | :--- |
-| `npm run dev` | Inicia Astro en modo desarrollo con recarga en vivo. |
-| `npm run check` | Ejecuta validación de tipos TypeScript y plantillas Astro (`astro check`). |
-| `npm run optimize-images` | Genera variantes responsivas `AVIF`/`WebP` y el mapa `src/lib/static-images.generated.json`. |
-| `npm run build` | Optimiza imágenes, compila Astro y precomprime estáticos (`.br` y `.gz`). |
-| `npm run preview` | Previsualiza el build compilado localmente. |
-| `npm start` | Ejecuta `server.mjs` en modo producción con optimización de memoria para Linux/Railway. |
-| `npm run importar -- "ruta"` | Importa y codifica video vertical (`WebM` VP9 + `MP4` H.264 + `VTT`) usando FFmpeg. |
 
 ---
 
@@ -167,29 +147,9 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 
 ## Estructura del proyecto
 
-```text
-GO.BuisnessL/
-├── astro.config.ts                  # Astro 7, CSP SHA-256, Fonts API, Sitemap y schema de env
-├── server.mjs                       # Servidor Node standalone con caché RAM, Brotli/Gzip y cabeceras
-├── docs/screenshots/                # Banner Gemini y capturas reales de Playwright para documentación
-├── public/                          # Logo SVG, favicons, video HD (WebM/MP4/VTT) y media responsiva
-├── scripts/
-│   ├── google-apps-script.gs        # Script listo para pegar en Google Sheets (Web App)
-│   ├── optimize-images.mjs          # Generador de variantes AVIF/WebP
-│   ├── precompress-dist.mjs         # Precompresión Brotli + Gzip tras astro build
-│   └── importar.ts                  # Importación/codificación de video con FFmpeg
-└── src/
-    ├── components/                  # BaseHead, Header, Hero, Opportunity, Benefits, ApplicationForm, Footer...
-    ├── lib/                         # admin-auth, google-sheets, site-store, site-config, form-engine, media
-    ├── pages/
-    │   ├── index.astro              # Landing principal (SSR con caché RAM)
-    │   ├── privacidad.astro         # Política de privacidad (SSG)
-    │   ├── admin/                   # Panel CMS (/admin) y autenticación (/admin/login)
-    │   └── api/                     # /api/postulacion, /api/health, /api/warmup y /api/admin/*
-    ├── middleware.ts                # Seguridad Fetch Metadata y aislamiento
-    ├── motion.ts                    # GSAP 3 + ScrollTrigger + Lenis (<landing-page>)
-    └── styles.css                   # Tokens de marca GO.BUSINESS y Tailwind CSS 4
-```
+<div align="center">
+  <img src="docs/screenshots/estructura-proyecto.jpg" alt="Estructura del Proyecto — GO.BUSINESS" width="100%" />
+</div>
 
 ---
 
